@@ -37,6 +37,12 @@ const BUILTIN: &[(&str, &str)] = &[
     ("youtube-thumbnail", include_str!("../skills/youtube-thumbnail/SKILL.md")),
     ("marketplace-cards", include_str!("../skills/marketplace-cards/SKILL.md")),
     ("prompt-guide", include_str!("../skills/prompt-guide/SKILL.md")),
+    ("production-team", include_str!("../skills/production-team/SKILL.md")),
+    ("microdrama", include_str!("../skills/microdrama/SKILL.md")),
+    ("mini-studio", include_str!("../skills/mini-studio/SKILL.md")),
+    ("edit-tools", include_str!("../skills/edit-tools/SKILL.md")),
+    ("mcp-client", include_str!("../skills/mcp-client/SKILL.md")),
+    ("templates", include_str!("../skills/templates/SKILL.md")),
 ];
 
 /// Parse a SKILL.md: a YAML frontmatter between `---` lines, then the body.
@@ -160,4 +166,5 @@ mod tests {
             assert!(!s.description.is_empty(), "{name} has no description");
         }
     }
+
 }

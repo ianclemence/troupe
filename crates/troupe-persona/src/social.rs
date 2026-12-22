@@ -150,11 +150,16 @@ fn post_youtube(ctx: &Ctx, file: &str, caption: &str) -> Result<PostResult> {
         .get("location")
         .and_then(Value::as_str)
         .ok_or_else(|| TroupeError::provider("YouTube start returned no upload location"))?;
+    // The resumable session expects the media bytes themselves in this PUT.
+    // (Sending JSON null here uploaded nothing while reporting success.)
     let (_, done) = ctx
         .http
-        .put_json(location, &access, &Value::Null)
+        .put_bytes_json(location, Some(&access), &bytes, "video/mp4")
         .map_err(TroupeError::provider)?;
     let id = done.get("id").and_then(Value::as_str).map(str::to_string);
+    if id.is_none() {
+        return Err(TroupeError::provider(format!("YouTube upload finished without a video id: {done}")));
+    }
     Ok(PostResult {
         platform: "youtube".into(),
         posted: true,
@@ -179,10 +184,60 @@ fn post_instagram(ctx: &Ctx, file: &str, caption: &str) -> Result<PostResult> {
             post_url: None,
         });
     };
-    let url = format!("https://graph.facebook.com/v21.0/{user}/media?media_type=REELS&video_url={video_url}&caption={caption}&access_token={access}");
+    let url = format!(
+        "https://graph.facebook.com/v21.0/{}/media?media_type=REELS&video_url={}&caption={}&access_token={}",
+        url_encode(&user),
+        url_encode(&video_url),
+        url_encode(caption),
+        url_encode(&access)
+    );
     let (_, created) = ctx.http.post_json(&url, None, &json!({})).map_err(TroupeError::provider)?;
-    let creation = created.get("id").and_then(Value::as_str).unwrap_or("");
-    let publish = format!("https://graph.facebook.com/v21.0/{user}/media_publish?creation_id={creation}&access_token={access}");
+    let creation = created.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+    if creation.is_empty() {
+        return Err(TroupeError::provider(format!("Instagram container creation returned no id: {created}")));
+    }
+    // A container must finish processing before it can be published; poll
+    // its status instead of publishing immediately (which Meta rejects).
+    let status_url = format!(
+        "https://graph.facebook.com/v21.0/{}?fields=status_code&access_token={}",
+        url_encode(&creation),
+        url_encode(&access)
+    );
+    let mut finished = false;
+    for _ in 0..12 {
+        let (_, st) = ctx.http.get(&status_url, None).map_err(TroupeError::provider)?;
+        match st.get("status_code").and_then(Value::as_str).unwrap_or("") {
+            "FINISHED" => {
+                finished = true;
+                break;
+            }
+            "ERROR" => {
+                return Ok(PostResult {
+                    platform: "instagram".into(),
+                    posted: false,
+                    detail: format!("Instagram container {creation} failed processing: {st}"),
+                    post_id: Some(creation),
+                    post_url: None,
+                });
+            }
+            _ => std::thread::sleep(std::time::Duration::from_secs(5)),
+        }
+    }
+    if !finished {
+        return Ok(PostResult {
+            platform: "instagram".into(),
+            posted: false,
+            detail: format!("Instagram container {creation} was not ready after polling; publish it later once processing finishes"),
+            post_id: Some(creation),
+            post_url: None,
+        });
+    }
+    let publish = format!(
+        "https://graph.facebook.com/v21.0/{}/media_publish?creation_id={}&access_token={}",
+        url_encode(&user),
+        url_encode(&creation),
+        url_encode(&access)
+    );
     let (_, done) = ctx.http.post_json(&publish, None, &json!({})).map_err(TroupeError::provider)?;
     let id = done.get("id").and_then(Value::as_str).map(str::to_string);
     Ok(PostResult {
@@ -192,6 +247,18 @@ fn post_instagram(ctx: &Ctx, file: &str, caption: &str) -> Result<PostResult> {
         post_url: None,
         post_id: id,
     })
+}
+
+/// Percent-encode a query value (everything except unreserved characters).
+fn url_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
 }
 
 pub fn register(registry: &mut Registry) -> Result<()> {

@@ -495,12 +495,12 @@ fn script_value_for(ctx: &Ctx, script: &Value, character: Option<&str>, look: Op
 
 fn plan_beat_plan(ctx: &Ctx, a: &BeatPlanArgs) -> Result<Plan> {
     let v = script_value_for(ctx, &a.script, a.character.as_deref(), a.look.as_deref())?;
-    render::plan(ctx, &v)
+    render::plan(ctx, &v, None)
 }
 
 fn apply_beat_plan(ctx: &Ctx, a: &BeatPlanArgs) -> Result<Outcome> {
     let v = script_value_for(ctx, &a.script, a.character.as_deref(), a.look.as_deref())?;
-    let p = render::plan(ctx, &v)?;
+    let p = render::plan(ctx, &v, None)?;
     let data = p.data.clone();
     let est = p.estimated_usd.unwrap_or(0.0);
     Ok(Outcome::with_data(format!("{} (est ${est:.2})", p.summary), data))
@@ -508,14 +508,14 @@ fn apply_beat_plan(ctx: &Ctx, a: &BeatPlanArgs) -> Result<Outcome> {
 
 fn plan_generate(ctx: &Ctx, a: &BeatGenerateArgs) -> Result<Plan> {
     let v = script_value_for(ctx, &a.script, a.character.as_deref(), a.look.as_deref())?;
-    let mut v = v;
     if let Some(m) = &a.mode {
         if m != "live" && m != "preview" {
             return Err(TroupeError::invalid("`mode` must be `live` or `preview`"));
         }
     }
-    let _ = &mut v;
-    render::plan(ctx, &v)
+    // The plan must describe the mode that will actually run.
+    let mode = a.mode.as_ref().map(|m| render::Mode::parse_for(ctx, &Some(m.clone())));
+    render::plan(ctx, &v, mode)
 }
 
 fn apply_generate(ctx: &Ctx, a: &BeatGenerateArgs) -> Result<Outcome> {
@@ -657,7 +657,7 @@ fn apply_compose(ctx: &Ctx, a: &ScriptComposeArgs) -> Result<Outcome> {
     let mut inner = Registry::new();
     troupe_media::register(&mut inner)?;
     let run_id = format!("compose_{}", uuid::Uuid::new_v4().simple());
-    let pctx = Ctx { store: ctx.store.clone(), paths: ctx.paths.clone(), settings: ctx.settings.clone(), actor: Actor::agent("packs"), surface: Surface::Agent, run_id: Some(run_id.clone()), dry_run: false, http: ctx.http.clone() };
+    let pctx = Ctx { store: ctx.store.clone(), paths: ctx.paths.clone(), settings: ctx.settings.clone(), actor: Actor::agent("packs"), surface: Surface::Agent, run_id: Some(run_id.clone()), dry_run: false, approval_granted: ctx.approval_granted, http: ctx.http.clone() };
     let _ = ctx.store.create_run(&run_id, &format!("script.compose for {}", a.character), "compose");
     let text = {
         let req = InvokeRequest::new("media.text").args(json!({"prompt": prompt, "model": a.model.clone(), "max_tokens": 2500, "run": run_id}));

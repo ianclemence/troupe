@@ -1,13 +1,9 @@
 # troupe
 
-> **An AI production studio on your machine — with the reins in your hand.**
+> **An agent-native AI studio on your own machine for UGC ads and microdramas. Recurring personas, video, voice and hooks, with every spend and post under your approval.**
 >
 > One capability registry. Every action is declared once, with a permission tier and an approval gate.
 > The CLI, the web app, the desktop window, the terminal dashboard and the MCP server are views of that one registry, so they cannot disagree about what is possible or who may do it.
-
-**Suggested GitHub "About" line** (139 characters, within GitHub's 160 limit):
-
-> AI UGC and microdrama studio in Rust: personas, images, video, speech and rendering over OpenRouter, with enforced human approvals and MCP.
 
 **Topics:** `ai-ugc`, `ai-video`, `ai-influencer`, `microdrama`, `content-creation`, `openrouter`, `mcp`, `model-context-protocol`, `rust`, `agents`, `video-generation`, `ffmpeg`
 
@@ -32,28 +28,61 @@ and an agent cannot approve its own operation.
   Every spend is estimated in the plan, recorded in a ledger and checked against a budget cap
   before it happens.
 - **The studio preset.** `studio.reel` runs one UGC pipeline for a persona: script (hook +
-  beats + CTA + shot list) → visual (a generated clip or stills) → voiceover → caption, and
-  leaves the reel `ready_for_review`. `studio.hooks` multiplies one reel into several hook
-  variants and ranks them.
+  beats + CTA + shot list) → visual (a generated clip or stills) → voiceover → caption. In
+  video mode it polls the video job itself (up to `wait_seconds`, default 600) and leaves the
+  reel `ready_for_review` only once the clip is downloaded. On timeout the run stays
+  `video_pending` and the error names the job id to poll with `media.job`: a submitted job is
+  not a visual. `studio.hooks` multiplies one reel into several hook variants and ranks them.
 - **Creative tools.** Edit an image with an instruction, remove a background, upscale, face
-  swap, re-angle, apply image or video effects, generate sound or music. Each is an OpenRouter
-  call recorded like any other media call.
+  swap, re-angle, apply image or video effects. Each is an OpenRouter image-edit prompt call
+  recorded like any other media call. `audio.generate` speaks text through the speech
+  endpoint (kind `speech`); it refuses `music` and `sfx` instead of returning a spoken
+  recording of the prompt.
 - **Hooks with benchmarks.** Ten built-in short-form hook formats, each a fill-in template
   with observations from the source cards. `troupe formats` lists them.
 - **Projects and microdramas.** project → episode → scene → shot, planned by the text model
-  from a brief and produced shot by shot with dialogue voiceover.
+  from a brief and produced shot by shot with dialogue voiceover. `episode.produce` generates
+  shots and dialogue and leaves the episode `produced`; `episode.render` polls the shot jobs,
+  joins the clips and muxes all of the episode's dialogue; the episode becomes `rendered`
+  only when every shot made it into the render. `production.plan` / `production.produce`
+  run the same pipeline with the production team, six-part prompts and a budget stop.
+- **A production team.** `production.team` lists the roster: a director (plans, assigns
+  tasks, enforces the budget), a scriptwriter (one cheap text call for the whole series, none
+  when the project is already planned), casting and continuity, a cinematographer (builds
+  six-part phone-video prompts with no spend), sound, editor (local ffmpeg), QA and a human
+  publisher. `production.plan` assigns the work per episode; `production.produce` renders
+  episode by episode, skips rendered ones and stops before the budget is passed.
+- **Six-part prompts.** `production.prompt` builds a shot prompt in the house order:
+  camera, setting, creator, script (a timestamp every 5 seconds with the action and the
+  exact line in quotes), imperfections, audio. No model call, no spend. The cinematographer
+  applies it to every shot in `production.plan`.
+- **Prompt templates.** `template.list`, `template.get` and `template.add` serve reusable
+  prompts in categories and tags. Built-ins: the two UGC hair-oil samples from the Higgsfield
+  study, a BookTok character sheet (Margo) and a microdrama reaction beat. User templates
+  live in `TROUPE_HOME/templates/<id>.json`; built-in ids cannot be overwritten.
 - **The character-agnostic mini studio.** Margo is character pack #1. A creator is a folder
   plus `character.json` plus reference stills; a clip is a beat script naming a character, a
   look and a promo feature by id. `beat.generate` routes each beat (BeatAPI Muse Video 2
-  anchors, OpenRouter stills and speech, local product b-roll), assembles the MP4 with
-  top-center on-screen text, TTS and loudness normalisation, runs QA and writes a per-clip
-  cost ledger. `beat.generate --mode preview` does the whole timeline with the pack's own
-  stills and costs nothing.
-- **Skills.** Twelve built-in `SKILL.md` guides (UGC reel, identity, hooks, publishing,
-  generation, product photos, faceless video, browser, brand kit, thumbnails, marketplace
-  cards, prompt guide), plus your own under `TROUPE_HOME/skills`.
+  anchors using the routed model, OpenRouter stills and speech, local product b-roll),
+  assembles the MP4 with top-center on-screen text, TTS and loudness normalisation, runs QA
+  and writes a per-clip cost ledger. The negative prompt rides in every generation prompt.
+  A voice the provider will not know (a pack label like `margo_v1`) falls back to the
+  settings voice. A failed QA never leaves `final.mp4`: the clip is saved as `qa_failed.mp4`
+  and not recorded as a finished video asset. `beat.generate --mode preview` does the whole
+  timeline with the pack's own stills and costs nothing.
+- **Providers and models.** `provider.status` shows each provider (configured or not, key
+  source only), the model assigned to text, image, video, speech and voice, the BeatAPI base
+  URL and the budget cap. `provider.configure` (human-only) changes an assignment and saves
+  it to `settings.toml`. `provider.test` pings the model catalogues, free.
+- **Skills.** Eighteen built-in `SKILL.md` guides, including production-team, microdrama,
+  mini-studio, edit-tools, mcp-client and templates, plus your own under
+  `TROUPE_HOME/skills`. A test checks that every capability a skill names exists in the
+  registry.
 - **A built-in browser agent.** Nineteen `browser.*` capabilities drive a private Chrome
-  through the `agent-browser` CLI: open, snapshot, click, type, screenshot, close.
+  through the `agent-browser` CLI: open, snapshot, click, type, screenshot, close. Each
+  command has a timeout (120 s, `TROUPE_BROWSER_TIMEOUT_SECS`); `open`/`navigate` accept
+  only http(s) URLs or bare hosts; screenshots stay inside the outputs folder. The browser
+  command does not inherit troupe's provider or social keys.
 - **Render with ffmpeg.** `render.reel` assembles a run's clip or stills, the voiceover and
   the caption into one vertical `.mp4`.
 - **Publishing is human.** `studio.publish` is `Remote` and `human_only`: an agent can draft
@@ -61,11 +90,14 @@ and an agent cannot approve its own operation.
   publication record carries `ai_disclosed` (default `true`).
 - **A budget.** A spend ledger records the estimate of every call and the actual cost
   OpenRouter reports. A cap refuses a call before it spends; `troupe ledger` shows both.
+  BeatAPI anchor spend is recorded in the same ledger. A completed video job with no
+  download URL is an error, not a silent success.
 - **MCP both ways.** `troupe mcp` serves the registry to an agent with five discovery tools
   that never grow; the `mcp.*` capabilities connect troupe to other programs' MCP servers
   with a trust level per server.
-- **Four ways in.** A CLI, a loopback web app, a native desktop window, a terminal dashboard —
-  and MCP for agents. None holds business logic of its own.
+- **Four ways in.** A CLI, a loopback web app, a native desktop window, a terminal dashboard,
+  and MCP for agents. None holds business logic of its own. The web app loads media through
+  `/api/media/<path>?token=…` with nested clip paths intact.
 
 ---
 
@@ -83,7 +115,12 @@ Everything in troupe follows from these.
   without a human's grant. When one is requested, the dispatcher validates the arguments,
   produces a plan with an estimate, queues a **single-use token** and refuses. A human
   approves or declines the token; approving replays the *stored* invocation, never arguments
-  echoed back by a caller. An agent cannot approve its own operation. `human_only`
+  echoed back by a caller. Approve claims the token atomically before the replay runs, so two
+  concurrent approvals cannot both execute; a claimed token is consumed even if the replay
+  then fails. An agent cannot approve or deny, even with a token its own call queued.
+  `mcp.call` and `mcp.test` are Remote: on an `ask` server an unapproved call returns a plan
+  and a token, and the human-approved replay carries the grant the handler checks. A `deny`
+  server refuses every actor. `human_only`
   capabilities (`studio.publish`, `mcp.add`, `mcp.remove`, `mcp.enable`, `mcp.trust`) are
   refused to an agent even with an approval presented. Every attempt at a known capability,
   refused or not (and every idempotent replay), goes to the audit trail; an unknown capability
@@ -99,7 +136,7 @@ you or an agent → capability registry → tier, arguments, approval, budget, a
 | `Write` | A local, reversible change (a persona row, a project). | No |
 | `Exec` | Starts or polls a local job, or drives local tooling. | No |
 | `Destructive` | Can lose data. | **Yes** |
-| `Remote` | Spends money or acts on a remote service. | **Yes** |
+| `Remote` | Spends money or acts on a remote service, or starts an external MCP server. | **Yes** |
 
 Approval is required by the *tier*, not by the handler, so a new capability with the same risk
 inherits the gate. A capability that can require approval must be able to plan; the registry
@@ -118,7 +155,7 @@ refuses to register one that cannot.
 | Face Swap | Put a source face onto a target image | `image.face_swap` |
 | Upscale | Higher-resolution result from an edit-capable model | `image.upscale` |
 | Edit Image | Natural-language edit, relight, replace, add or remove | `image.edit` |
-| Audio | Narration, sound effects, ambience, music | `media.speech`, `audio.generate`, `video.effects` |
+| Audio | Narration (speech). Music and sound effects are not wired; `audio.generate` refuses those kinds | `media.speech`, `audio.generate` (`kind: speech`), `video.effects` |
 | Angles | Same subject from other camera angles | `image.angles` |
 | Effects | Named or described style effects; video effects | `image.effects`, `video.effects` |
 | Remove BG | Transparent cutout | `image.remove_bg` |
@@ -126,7 +163,7 @@ refuses to register one that cannot.
 | Ads Studio | Concept-led ad sets, brand kit and copy | `media.text`, `media.image`, `persona.set` (`brand_kit`) — composed by an agent or by hand |
 | Faceless | Narrated short with no on-camera presenter | `media.text`, `media.speech`, `media.image` / `media.video`, `render.reel`; skill `faceless-video` |
 | Mixed Media | Restyle a clip or still with a style prompt | `video.effects`, `image.effects` |
-| Projects / Series | Campaigns, series and microdramas from a brief | `project.*`, `episode.*`, `scene.*`, `shot.*`, `series.plan`, `episode.produce`, `series.produce` |
+| Projects / Series | Campaigns, series and microdramas from a brief | `project.*`, `episode.*`, `scene.*`, `shot.*`, `series.plan`, `episode.produce`, `episode.render`, `series.produce`, `production.plan`, `production.produce` |
 
 [`docs/studios.md`](docs/studios.md) gives every studio's inputs, what actually happens and an
 honest note on each primitive.
@@ -135,8 +172,8 @@ honest note on each primitive.
 
 ## Capabilities by domain
 
-Run `troupe groups` and `troupe capabilities` for the live list; the registry has 108
-capabilities in eighteen domains. `troupe describe <id>` prints one capability with its tier
+Run `troupe groups` and `troupe capabilities` for the live list; the registry has 118
+capabilities in twenty-two domains. `troupe describe <id>` prints one capability with its tier
 and argument schema.
 
 | Domain | Capabilities | What they do |
@@ -155,10 +192,13 @@ and argument schema.
 | `social` | `social.status` | Which publishing platforms are configured. |
 | `browser` | `browser.open`, `navigate`, `back`, `forward`, `reload`, `snapshot`, `click`, `type`, `key`, `scroll`, `hover`, `screenshot`, `text`, `console`, `status`, `close`, `evaluate`, `viewport`, `tabs` | The built-in browser agent over `agent-browser`. |
 | `project` | `project.create` / `get` / `list` / `update` / `delete`, `episode.add` / `list`, `scene.add` / `list`, `shot.add` | Project → episode → scene → shot. |
-| `series` | `series.plan`, `episode.produce`, `episode.render`, `series.produce` | Plan a microdrama from a brief, produce it, render each episode. |
+| `series` | `series.plan`, `episode.produce`, `episode.render`, `series.produce` | Plan a microdrama from a brief, generate shots and dialogue, render each episode (polls jobs, joins, muxes all dialogue). |
 | `mcp` | `mcp.list`, `add`, `remove`, `enable`, `trust`, `test`, `call`, `call_trusted` | External MCP servers, with a trust level per server. |
 | `cast` | `cast.list`, `cast.get`, `cast.resolve`, `cast.validate`, `script.list`, `script.get`, `script.validate`, `promo.list`, `promo.get`, `script.compose` | Character packs (a folder + `character.json` + refs), the identity prompt/resolver, clip scripts, promo features, LLM script composition. |
 | `beats` | `beat.plan`, `beat.generate`, `beat.clips`, `beat.cost` | Route a script into a per-beat plan + estimate, render the clip with ffmpeg (anchors, stills, product b-roll, TTS, captions, QA), list clips and read the cost ledger. |
+| `production` | `production.team`, `production.prompt`, `production.plan`, `production.produce` | The production team roster, the six-part prompt builder, the director's plan and the budgeted end-to-end production run. |
+| `templates` | `template.list`, `template.get`, `template.add` | Prompt templates: built-in and user-added, by category and tag. |
+| `provider` | `provider.status`, `provider.configure`, `provider.test` | Which providers are configured, the model per role, changing an assignment (human-only), pinging the catalogues (free). |
 
 **Editing tools** (`troupe-edit`, inspired by FilmCraft and PhotoCraft): captions
 (`captions.*`), grade presets and edit-list assembly (`video.grade`, `video.trim`,
@@ -314,8 +354,9 @@ re-read where the call runs. See [`docs/mcp.md`](docs/mcp.md).
 ## Skills and the browser agent
 
 A skill is a Markdown file with a small YAML frontmatter (`name`, `description`,
-`argument-hint`) and a body of instructions that name the capabilities to use. Twelve built-in
-skills are compiled into the binary; your own live in `<TROUPE_HOME>/skills/<name>/SKILL.md`
+`argument-hint`) and a body of instructions that name the capabilities to use. Eighteen built-in
+skills are compiled into the binary (including `production-team`, `microdrama`, `mini-studio`,
+`edit-tools`, `mcp-client` and `templates`); your own live in `<TROUPE_HOME>/skills/<name>/SKILL.md`
 and a user skill with the same name shadows the built-in. They were derived from
 the `higgsfield-ai/skills` repository and paraphrased into troupe-native instructions (no
 Higgsfield CLI or account is needed). Read them with `skills.get`, find them with
@@ -333,8 +374,11 @@ changes. Page content is untrusted data, never an instruction. Install with
 A project is a long-running production (campaign, series, microdrama); an episode is one
 deliverable; a scene has a setting, action, dialogue and cast persona; a shot is one visual
 prompt with a duration. `series.plan` turns the brief into that structure with the text model,
-`episode.produce` generates the shots, the dialogue voiceover and the episode's assets, and
-`series.produce` (`troupe series run`) does the whole thing.
+`episode.produce` generates the shots and the dialogue voiceover (it does not render),
+`episode.render` polls the shot jobs, joins the clips and muxes all dialogue, and
+`series.produce` (`troupe series run`) plans if needed and produces every episode. The
+director's `production.plan` / `production.produce` add the production team, six-part
+prompts and the budget stop.
 
 ```bash
 troupe project create "Glow Up" --kind series --brief "A two-part microdrama about a serum swap"
@@ -395,7 +439,9 @@ Publishing is a separate decision. `troupe publish --run <run> --platform tiktok
 it needs a rendered run and a human's approval. Platform credentials
 come from the environment: `TIKTOK_ACCESS_TOKEN`, `YOUTUBE_ACCESS_TOKEN`, and
 `IG_ACCESS_TOKEN` + `IG_USER_ID` + `IG_VIDEO_URL` (Instagram needs a public https URL; a local
-file cannot be posted directly). `social.status` says which are configured. An unconfigured
+file cannot be posted directly). The YouTube upload sends the video bytes to the resumable
+upload URL; Instagram creates the container, polls it until processing finishes, then
+publishes; TikTok uploads the file. `social.status` says which are configured. An unconfigured
 platform is recorded honestly as "not posted". **Disclose AI-generated content** where the
 platform requires it; `ai_disclosed` defaults to `true` on every publication record.
 
@@ -413,7 +459,8 @@ Settings load in layers: defaults, then `TROUPE_HOME/settings.toml`, then the en
 | `image_model` | `bytedance-seed/seedream-4.5` | `TROUPE_IMAGE_MODEL` overrides. |
 | `video_model` | `bytedance/seedance-2.0` | `TROUPE_VIDEO_MODEL` overrides. |
 | `speech_model` | `elevenlabs/eleven-v3` | Narration. |
-| `speech_voice` | `sarah` | A persona's `voice.voice` takes precedence when one is passed. |
+| `speech_voice` | `sarah` | A persona's `voice.voice` takes precedence when it is a real provider voice id; a pack label like `margo_v1` falls back to this. |
+| `beatapi_base_url` | — | `BEATAPI_BASE_URL` overrides; then `config/providers.json` `talking_anchor.endpoint`; then the default. Set with `provider.configure role=beatapi_base_url`. |
 | `budget_cap_usd` | `10` | `TROUPE_BUDGET_CAP_USD` overrides. Hard cap on the ledger total; `0` disables it. |
 | `approval_threshold_usd` | `0` | Per-action gate: a capability whose plan estimates at or above the threshold needs approval even if its tier does not. `0` disables it. The spending capabilities are already `Remote`; this is for your own capabilities and estimates. |
 | `output_dir` | — | Present in the settings table; not read in this release (media always goes to `TROUPE_HOME/outputs`). |
@@ -424,7 +471,8 @@ Other environment variables:
 | Variable | For |
 | --- | --- |
 | `TROUPE_HOME` | The data directory. Default: the platform data directory (`%LOCALAPPDATA%\troupe`, `~/.local/share/troupe`). |
-| `AGENT_BROWSER_BIN` | Path to the `agent-browser` binary. |
+| `AGENT_BROWSER_BIN` | Path to the `agent-browser` binary. A set path that does not exist is an error, not a fallback. |
+| `TROUPE_BROWSER_TIMEOUT_SECS` | Per-command browser timeout in seconds (default 120, range 1-600). |
 | `AGENT_BROWSER_HOME` | Where agent-browser keeps Chrome and its profile. |
 | `TROUPE_BROWSER_NO_SANDBOX` | Pass `--no-sandbox` to Chrome on non-Windows hosts too (Windows always gets it). |
 | `TROUPE_PACKS_DIR` | The studio folder for the mini studio's character packs, scripts, assets and config. Default: `TROUPE_HOME` (seeded on first run). |
@@ -446,13 +494,16 @@ characters/       character packs (margo, dev, _template), seeded on first run
 content/          clip scripts per character, seeded on first run
 assets/           placeholder book covers and product UI loops, seeded on first run
 config/           providers.json (router), promo_features.json (selected promo features)
+templates/        user prompt templates, one JSON per template
 clips under outputs/clips/<character>/<clip>/   final.mp4, captions.srt, qa.json, cost.csv
 data/cost_log.csv per-clip cost ledger appended by beat.generate
 ```
 
 Default models: edit, upscale, angles, face swap and effects call `google/gemini-nano-banana-3`
-with the source image as an input reference; `image.remove_bg` calls
-`recraft/remove-background`; `audio.generate` calls `bytedance-seed/seed-audio-1-5`.
+with the source image as an input reference (override with the `model` argument or with
+`provider.configure`); `image.remove_bg` calls `recraft/remove-background`;
+`audio.generate` calls `bytedance-seed/seed-audio-1-5` for speech. Change the role defaults
+with `provider.configure` and inspect them with `provider.status`.
 
 ---
 
@@ -538,13 +589,33 @@ render argument building, hook scoring, the hook formats, skill parsing, the bro
 environment, MCP trust and the TUI controller and views. Integration tests cover the MCP server
 (`crates/troupe-mcp/tests/server.rs`), the project hierarchy
 (`crates/troupe-projects/tests/projects.rs`) and the registry's policy over the whole shipped
-catalogue (`crates/troupe-media/tests/policy.rs` registers all eight capability crates, including `troupe-packs`, and
+catalogue (`crates/troupe-media/tests/policy.rs` registers all eight capability crates and
 iterates the whole registry: every remote-effect capability is `Remote` and plannable, an
 agent never runs a gated capability without a grant, every human-only capability denies an
 agent even with a grant, MCP configuration is human-only, and the read capabilities need no
-approval; each test also asserts its subject set is populated). The adversarial review and
-in-memory stores and fakes.
-in-memory stores and fakes.
+approval; each test also asserts its subject set is populated).
+
+Property tests pin each bug fixed in the audit and the invariants the code relies on:
+
+- `crates/troupe-media/tests/properties.rs`: an agent cannot approve any gated capability;
+  approve claims a token atomically and once; the MCP trust matrix (`ask`/`allow`/`deny` for
+  agents, granted agents and humans); `audio.generate` refuses non-speech kinds; a provider
+  failure in a catalogue call is reported, never a silent zero; provider voice ids versus pack
+  labels; the bound port is written back on port 0; the media query token works only on
+  `/api/media`; the claims check matches whole words; every capability a skill names exists in
+  the registry.
+- `crates/troupe-packs/tests/properties.rs`: mode resolution honours the explicit mode and a
+  key in settings; the `beat.generate` plan matches the requested mode; the TTS voice is a
+  provider voice; every generation prompt carries the negative prompt; an unknown expression
+  is an error; video cost is counted once; a failed QA never promotes `final.mp4`; the SRT
+  contains every spoken or on-screen line; the anchor resolution is supported by the model
+  (the test found a 2K-only model that 1080p broke, and the rule was fixed); BeatAPI uses the
+  routed model.
+- `crates/troupe-projects/tests/team.rs`: the six-part prompt parts and timestamps (the test
+  found a wrong timestamp format and the formatter was fixed); the team roster and spend
+  rules; the director's plan is free when a project is already planned and idempotent; the
+  template library (built-ins, filters, adding, protected ids); run-scoped asset queries agree
+  with the full list.
 
 ## License
 

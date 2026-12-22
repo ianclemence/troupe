@@ -37,7 +37,11 @@ face in every take, its voice speaks the script, and its brand kit sets the tone
    duration to the platform (5-15s) and the model's supported durations.
 3. **Submit the reel.** `troupe_invoke` `studio.reel` with `persona`, `product`,
    `brief`, `platform`, `seconds`, `mode`. It returns the run id and every asset.
-   This spends credits: it requires a human approval token.
+   This spends credits: it requires a human approval token. In `video` mode
+   `studio.reel` polls the video job itself (up to `wait_seconds`, default 600)
+   and only returns `ready_for_review` once the clip is downloaded; on timeout
+   it leaves the run `video_pending` and names the `job_id` — poll it with
+   `media.job` and then render.
 4. **Render.** `render.reel` with the `run_id` assembles one vertical `.mp4`
    from the clip or stills, the voiceover and the caption burn-in.
 5. **Hand off.** Show the caption and the render path. Publishing is a separate

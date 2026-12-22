@@ -2,8 +2,11 @@
 //!
 //! Configuration (`mcp.add`, `mcp.trust`, `mcp.remove`, `mcp.enable`) is
 //! human-only: an agent can never add a server for troupe to run or widen its
-//! own access. Calling a tool is an `Exec` capability; an agent's call is
-//! gated by the server's trust level.
+//! own access. `mcp.call` is Remote: for an `ask` server the dispatcher
+//! queues a single-use approval token before the handler runs, and the
+//! human-approved replay carries `approval_granted` for the trust check.
+//! `mcp.call_trusted` stays Exec for `allow` servers. `mcp.test` is Remote
+//! too, because testing starts the server process.
 
 use std::collections::BTreeMap;
 
@@ -122,18 +125,18 @@ pub fn register(registry: &mut Registry) -> Result<()> {
 
     registry
         .define::<IdArgs>("mcp.test", "Test an MCP server")
-        .description("Starts or reaches the server, performs the initialize handshake and asks for its tools. Calls no tool. Costs nothing.")
+        .description("Starts or reaches the server, performs the initialize handshake and asks for its tools. Calls no tool. Costs nothing. Refuses disabled/denied servers; an agent testing an `ask` server needs a human's approval token like a call.")
         .group("mcp")
-        .tier(Tier::Exec)
+        .tier(Tier::Remote)
         .effect(Effect::Process)
         .agent_safe()
         .handlers(plan_test, apply_test)?;
 
     registry
         .define::<CallArgs>("mcp.call", "Call a tool on an MCP server")
-        .description("Calls one tool on an external server and returns its result as data. An agent's call is gated by the server's trust: `ask` needs a human's approval, `allow` uses the trusted path, `deny` refuses.")
+        .description("Calls one tool on an external server and returns its result as data. Remote-tier: an unapproved call (agent or human without a grant) returns the plan and a single-use approval token instead of running. On an `ask` server the human-approved replay carries the grant the handler checks; `allow` servers should use mcp.call_trusted; `deny` always refuses.")
         .group("mcp")
-        .tier(Tier::Exec)
+        .tier(Tier::Remote)
         .effect(Effect::Process)
         .agent_safe()
         .handlers(plan_call, apply_call)?;
@@ -302,8 +305,9 @@ fn plan_call(_: &Ctx, a: &CallArgs) -> Result<Plan> {
 
 fn apply_call(ctx: &Ctx, a: &CallArgs) -> Result<Outcome> {
     let def = find(ctx, &a.server)?;
-    // For an agent, `ask` is refused; `allow` needs the trusted path; `deny`
-    // refuses both. This is the gate.
+    // `deny` refuses everyone; an agent on `ask` runs only with a granted
+    // approval on this invocation (Remote tier queued the token; the
+    // dispatcher set ctx.approval_granted on the approved replay).
     client::enforce_trust(ctx, &def, a.trusted.unwrap_or(false))
         .map_err(|e| match e {
             TroupeError::ApprovalRequired { reason, .. } => TroupeError::ApprovalRequired {
@@ -336,9 +340,6 @@ fn apply_call_trusted(ctx: &Ctx, a: &CallArgs) -> Result<Outcome> {
             "server `{}` is not trusted (`{}`); mcp.call_trusted only works for `allow`",
             def.id, def.trust
         )));
-    }
-    if ctx.actor.is_agent() && def.trust != "allow" {
-        return Err(TroupeError::denied(format!("server `{}` is not trusted", def.id)));
     }
     let result = client::call_tool(ctx, &def, &a.tool, a.arguments.clone().unwrap_or_else(|| json!({})))?;
     let text = result

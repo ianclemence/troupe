@@ -3213,12 +3213,14 @@ dependencies = [
 name = "troupe-media"
 version = "0.1.0"
 dependencies = [
+ "axum",
  "base64",
  "chrono",
  "schemars",
  "serde",
  "serde_json",
  "tempfile",
+ "tokio",
  "troupe-browser",
  "troupe-core",
  "troupe-edit",
@@ -3226,7 +3228,9 @@ dependencies = [
  "troupe-packs",
  "troupe-persona",
  "troupe-projects",
+ "troupe-server",
  "troupe-skills",
+ "ureq",
  "uuid",
 ]
 
@@ -3271,6 +3275,7 @@ dependencies = [
  "troupe-core",
  "troupe-edit",
  "troupe-media",
+ "troupe-packs",
  "uuid",
 ]
 

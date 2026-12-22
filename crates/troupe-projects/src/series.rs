@@ -2,9 +2,11 @@
 //!
 //! `series.plan` turns a project brief into a structure (episodes → scenes →
 //! shots) with the text model. `episode.produce` generates the shots (images
-//! or clips with the cast persona's identity), the dialogue voiceover and
-//! renders the episode into one `.mp4`. `series.produce` does the whole thing:
-//! plan (if needed), produce every episode, and report the assets.
+//! or submitted clips with the cast persona's identity) and the dialogue
+//! voiceover. It does not render: `episode.render` polls any submitted jobs,
+//! downloads the clips, joins them and muxes *all* the dialogue audio.
+//! `series.produce` plans if needed and produces every episode (likewise
+//! without rendering).
 
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -76,7 +78,7 @@ pub fn register(registry: &mut Registry) -> Result<()> {
 
     registry
         .define::<ProduceArgs>("episode.produce", "Produce one episode into a video")
-        .description("Generates the shots (clips or stills with the cast persona's identity), dialogue voiceover and renders an episode into one vertical .mp4.")
+        .description("Generates the shots (submitted clips or stills with the cast persona's identity) and the dialogue voiceover. Does not render: call episode.render afterwards to poll/download clips and assemble the .mp4.")
         .group("series")
         .tier(Tier::Remote)
         .effect(Effect::Remote)
@@ -94,7 +96,7 @@ pub fn register(registry: &mut Registry) -> Result<()> {
 
     registry
         .define::<ProduceArgs>("series.produce", "Produce a whole series start to finish")
-        .description("Plans if needed, generates every shot and voiceover, and renders each episode. The full microdrama-from-brief pipeline.")
+        .description("Plans if needed, generates every shot and voiceover for every episode. Does not render: call episode.render per episode afterwards. The full microdrama-from-brief pipeline up to assembly.")
         .group("series")
         .tier(Tier::Remote)
         .effect(Effect::Remote)
@@ -118,10 +120,17 @@ fn inner(inner: &Registry, ctx: &Ctx, id: &str, args: Value) -> Result<Outcome> 
         surface: Surface::Agent,
         run_id: ctx.run_id.clone(),
         dry_run: false,
+        approval_granted: ctx.approval_granted,
         http: ctx.http.clone(),
     };
     let r = inner.dispatch(&pipeline_ctx, &InvokeRequest::new(id).args(args), Approval::Granted)?;
     r.outcome.ok_or_else(|| TroupeError::internal(format!("`{id}` returned no outcome")))
+}
+
+/// Dispatch a capability for the production-team (director) pipelines in
+/// `team.rs`, with the same pipeline-actor conventions as `series`.
+pub fn inner_call_for_team(registry: &Registry, ctx: &Ctx, id: &str, args: Value) -> Result<Value> {
+    Ok(inner(registry, ctx, id, args)?.data)
 }
 
 fn extract_json(text: &str) -> Option<Value> {
@@ -222,6 +231,18 @@ fn apply_plan(ctx: &Ctx, a: &PlanArgs) -> Result<Outcome> {
 
 // ---- episode.produce ----------------------------------------------------
 
+/// Total shots across the given episodes (for honest plan estimates).
+fn count_shots(ctx: &Ctx, episode_ids: &[String]) -> Result<usize> {
+    let mut n = 0;
+    for ep_id in episode_ids {
+        for sc in ctx.store.list_scenes(ep_id)? {
+            let sc_id = sc.get("id").and_then(Value::as_str).unwrap_or("");
+            n += ctx.store.list_shots(sc_id)?.len();
+        }
+    }
+    Ok(n)
+}
+
 fn plan_produce(ctx: &Ctx, a: &ProduceArgs) -> Result<Plan> {
     if a.plan_first.unwrap_or(false) {
         return Ok(Plan::new("Plan if needed, then produce the episode").estimated(1.0));
@@ -234,11 +255,13 @@ fn plan_produce(ctx: &Ctx, a: &ProduceArgs) -> Result<Plan> {
     if eps.is_empty() {
         return Err(TroupeError::invalid("project has no episodes; call series.plan first or pass plan_first"));
     }
+    let shots = count_shots(ctx, &eps)?;
+    let per_shot = if a.mode.as_deref() == Some("image") { 0.05 } else { 0.25 };
     Ok(Plan::new(format!("Produce {} episode(s)", eps.len()))
-        .step("Generate each shot (clip or still) with the cast persona's identity")
+        .step("Generate each shot (clip submitted as a job, or a still) with the cast persona's identity")
         .step("Synthesise the dialogue as voiceover")
-        .step("Render the episode into one vertical .mp4")
-        .estimated(1.0 * eps.len() as f64))
+        .step("Leave the episode `produced` (awaiting render); episode.render assembles the .mp4")
+        .estimated(0.02 + shots as f64 * per_shot))
 }
 
 fn apply_produce(ctx: &Ctx, a: &ProduceArgs) -> Result<Outcome> {
@@ -249,11 +272,14 @@ fn plan_produce_series(ctx: &Ctx, a: &ProduceArgs) -> Result<Plan> {
     if ctx.store.get_project(&a.project)?.is_none() {
         return Err(TroupeError::not_found(format!("no project `{}`", a.project)));
     }
+    let eps: Vec<String> = ctx.store.list_episodes(&a.project)?.iter().filter_map(|e| e.get("id").and_then(Value::as_str).map(str::to_string)).collect();
+    let shots = count_shots(ctx, &eps).unwrap_or(0);
+    let per_shot = if a.mode.as_deref() == Some("image") { 0.05 } else { 0.25 };
     Ok(Plan::new(format!("Produce the whole series for project {}", a.project))
         .step("Plan if the project has no episodes")
-        .step("For every episode: generate shots, voiceover, render")
-        .step("Report the episodes and their renders")
-        .estimated(1.5))
+        .step("For every episode: generate shots and voiceover")
+        .step("Report the episodes; render each with episode.render")
+        .estimated(0.05 + shots as f64 * per_shot))
 }
 
 fn apply_produce_series(ctx: &Ctx, a: &ProduceArgs) -> Result<Outcome> {
@@ -295,7 +321,7 @@ fn produce(ctx: &Ctx, a: &ProduceArgs, mut plan_first: bool) -> Result<Outcome> 
         // it to find the shots' downloaded clips and the dialogue voiceover.
         let mut ep_row = ep.clone();
         ep_row["run_id"] = json!(run_id);
-        ep_row["state"] = json!("produced");
+        ep_row["state"] = json!("producing");
         ctx.store.upsert_episode(&ep_row)?;
         let mut shot_paths = Vec::new();
         let mut dialogue_audio: Vec<String> = Vec::new();
@@ -341,7 +367,12 @@ fn produce(ctx: &Ctx, a: &ProduceArgs, mut plan_first: bool) -> Result<Outcome> 
                 }
             }
         }
-        let result = json!({"episode": ep_id, "title": ep.get("title"), "run_id": run_id, "mode": mode, "visuals": visuals, "shot_files": shot_paths, "dialogue_audio": dialogue_audio});
+        // Shots are submitted/generated and dialogue is synthesised; the
+        // episode is produced but not rendered until episode.render runs.
+        let mut done_row = ep_row.clone();
+        done_row["state"] = json!("produced");
+        ctx.store.upsert_episode(&done_row)?;
+        let result = json!({"episode": ep_id, "title": ep.get("title"), "run_id": run_id, "mode": mode, "state": "produced", "next_step": "Call episode.render to poll/download any video jobs, join the shots and mux all dialogue audio.", "visuals": visuals, "shot_files": shot_paths, "dialogue_audio": dialogue_audio});
         results.push(result);
     }
     Ok(Outcome::with_data(format!("produced {} episode(s)", results.len()), json!({"project": a.project, "episodes": results})))
@@ -369,16 +400,25 @@ fn apply_render_episode(ctx: &Ctx, a: &RenderEpisodeArgs) -> Result<Outcome> {
     troupe_edit::register(&mut edit)?;
 
     let mut files: Vec<String> = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
+    let mut unresolved: Vec<String> = Vec::new();
+    // All of this episode's dialogue audio, in production order (assets are
+    // listed newest-first, so reverse). Muxing only the first track used to
+    // silently discard every scene after the first.
     let mut audio: Option<String> = None;
     if let Some(run) = &episode_run {
-        let assets = ctx.store.list_assets(None, 500)?;
-        audio = assets
+        let assets = ctx.store.list_assets_for_run(run, 500)?;
+        let mut dialogue: Vec<String> = assets
             .iter()
-            .find(|asset| {
-                asset.get("kind").and_then(Value::as_str) == Some("audio")
-                    && asset.get("run_id").and_then(Value::as_str) == Some(run.as_str())
-            })
-            .and_then(|asset| asset.get("path").and_then(Value::as_str).map(str::to_string));
+            .filter(|asset| asset.get("kind").and_then(Value::as_str) == Some("audio"))
+            .filter_map(|asset| asset.get("path").and_then(Value::as_str).map(str::to_string))
+            .collect();
+        dialogue.reverse();
+        audio = match dialogue.len() {
+            0 => None,
+            1 => dialogue.into_iter().next(),
+            _ => Some(concat_audio_files(ctx, &dialogue)?),
+        };
     }
     for sc in &scenes {
         let sc_id = sc.get("id").and_then(Value::as_str).unwrap_or("").to_string();
@@ -389,16 +429,29 @@ fn apply_render_episode(ctx: &Ctx, a: &RenderEpisodeArgs) -> Result<Outcome> {
             if (state == "submitted" || state == "rendering") && poll {
                 if let Some(job_id) = &job {
                     let pctx = Ctx { actor: Actor::agent("series"), surface: Surface::Agent, ..ctx.clone() };
-                    if let Ok(out) = inner(&media, &pctx, "media.job", json!({"job_id": job_id})) {
-                        if let Some(f) = out.data.get("file").and_then(Value::as_str) {
-                            path = Some(f.to_string());
-                            sh["state"] = json!("downloaded");
-                            sh["asset_path"] = json!(f);
-                            ctx.store.upsert_shot(&sh)?;
-                            files.push(f.to_string());
+                    match inner(&media, &pctx, "media.job", json!({"job_id": job_id})) {
+                        Ok(out) => {
+                            if let Some(f) = out.data.get("file").and_then(Value::as_str) {
+                                path = Some(f.to_string());
+                                sh["state"] = json!("downloaded");
+                                sh["asset_path"] = json!(f);
+                                ctx.store.upsert_shot(&sh)?;
+                                files.push(f.to_string());
+                            } else {
+                                let st = out.data.get("status").and_then(Value::as_str).unwrap_or("unknown");
+                                notes.push(format!("shot {} job {job_id} is still {st}; not in this render", sh.get("id").and_then(Value::as_str).unwrap_or("?")));
+                                unresolved.push(job_id.clone());
+                            }
+                        }
+                        Err(e) => {
+                            notes.push(format!("polling job {job_id} failed: {e}"));
+                            unresolved.push(job_id.clone());
                         }
                     }
                 }
+            } else if (state == "submitted" || state == "rendering") && !poll {
+                notes.push(format!("shot {} still submitted (poll_jobs=false); not in this render", sh.get("id").and_then(Value::as_str).unwrap_or("?")));
+                unresolved.push(job.clone().unwrap_or_default());
             } else if let Some(p) = &path {
                 files.push(p.clone());
             }
@@ -419,7 +472,44 @@ fn apply_render_episode(ctx: &Ctx, a: &RenderEpisodeArgs) -> Result<Outcome> {
         let pctx = Ctx { actor: Actor::agent("series"), surface: Surface::Agent, ..ctx.clone() };
         inner(&edit, &pctx, "video.concat", args)?
     };
-    Ok(Outcome::with_data(format!("rendered episode {} from {} shot(s)", a.episode, files.len()), json!({"episode": a.episode, "shots": files.len(), "voiceover": audio, "output": out.data})))
+    // Only call the episode rendered when every shot made it in; a partial
+    // render stays `produced` with the unresolved jobs named.
+    let complete = unresolved.is_empty();
+    if complete {
+        let mut row = episode.clone();
+        row["state"] = json!("rendered");
+        row["render_output"] = out.data.get("file").cloned().unwrap_or(Value::Null);
+        let _ = ctx.store.upsert_episode(&row);
+    }
+    let suffix = if complete { String::new() } else { format!(" ({} shot job(s) unresolved; see notes)", unresolved.len()) };
+    Ok(Outcome::with_data(
+        format!("rendered episode {} from {} shot(s){suffix}", a.episode, files.len()),
+        json!({"episode": a.episode, "state": if complete { "rendered" } else { "produced" }, "shots": files.len(), "unresolved_jobs": unresolved, "notes": notes, "voiceover": audio, "output": out.data}),
+    ))
+}
+
+/// Concatenate per-scene dialogue files into one track with ffmpeg's concat
+/// filter (argv array, never a shell), returning the joined file's path.
+fn concat_audio_files(ctx: &Ctx, files: &[String]) -> Result<String> {
+    let out_path = ctx.paths.outputs().join(format!("episode_dialogue_{}.wav", uuid::Uuid::new_v4().simple()));
+    let mut cmd = std::process::Command::new("ffmpeg");
+    cmd.arg("-y");
+    for f in files {
+        cmd.arg("-i").arg(f);
+    }
+    let filter: Vec<String> = (0..files.len()).map(|i| format!("[{i}:a]")).collect();
+    cmd.arg("-filter_complex")
+        .arg(format!("{}concat=n={}:v=0:a=1[out]", filter.join(""), files.len()))
+        .arg("-map").arg("[out]")
+        .arg("-c:a").arg("pcm_s16le")
+        .arg(&out_path);
+    let output = cmd.output().map_err(|e| TroupeError::provider(format!("cannot run ffmpeg to join dialogue audio: {e}")))?;
+    if !output.status.success() {
+        let err = String::from_utf8_lossy(&output.stderr).to_string();
+        let tail: Vec<&str> = err.lines().rev().take(4).collect();
+        return Err(TroupeError::provider(format!("ffmpeg failed joining dialogue audio: {}", tail.join(" | "))));
+    }
+    Ok(out_path.to_string_lossy().to_string())
 }
 
 /// The registry that has both media and the series capabilities, for calling

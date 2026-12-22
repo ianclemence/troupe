@@ -39,7 +39,10 @@ pub struct AppState {
     pub registry: Arc<Registry>,
     pub ctx: Ctx,
     pub token: String,
-    pub port: u16,
+    /// The bound port. Starts as the requested port (0 = OS-chosen) and is
+    /// replaced with the actual bound port by `serve` before routing, which
+    /// is what the host allow-list must compare against.
+    pub port: std::sync::atomic::AtomicU16,
     /// The model catalogue is fetched from OpenRouter (three network calls);
     /// cache it for a few minutes so a page load does not pay for it.
     models_cache: std::sync::Mutex<Option<(std::time::Instant, Value)>>,
@@ -49,7 +52,12 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(registry: Arc<Registry>, ctx: Ctx, port: u16) -> Self {
-        Self { registry, ctx, token: new_token(), port, models_cache: std::sync::Mutex::new(None), models_ttl: std::time::Duration::from_secs(600) }
+        Self { registry, ctx, token: new_token(), port: std::sync::atomic::AtomicU16::new(port), models_cache: std::sync::Mutex::new(None), models_ttl: std::time::Duration::from_secs(600) }
+    }
+
+    /// The port the host allow-list and origin check compare against.
+    pub fn bound_port(&self) -> u16 {
+        self.port.load(std::sync::atomic::Ordering::SeqCst)
     }
 }
 
@@ -120,7 +128,7 @@ async fn guard(
     // A missing or empty Host is refused, not waved through (HTTP/1.0 clients
     // can omit it).
     let host = headers.get("host").and_then(|h| h.to_str().ok()).unwrap_or("").to_lowercase();
-    let allowed = [format!("127.0.0.1:{}", state.port), format!("localhost:{}", state.port), format!("[::1]:{}", state.port)];
+    let allowed = [format!("127.0.0.1:{}", state.bound_port()), format!("localhost:{}", state.bound_port()), format!("[::1]:{}", state.bound_port())];
     if !allowed.iter().any(|a| a == &host) {
         return (StatusCode::FORBIDDEN, "host not allowed").into_response();
     }
@@ -130,9 +138,9 @@ async fn guard(
     if let Some(origin) = headers.get("origin").and_then(|o| o.to_str().ok()) {
         let origin = origin.to_lowercase();
         let origins = [
-            format!("http://127.0.0.1:{}", state.port),
-            format!("http://localhost:{}", state.port),
-            format!("http://[::1]:{}", state.port),
+            format!("http://127.0.0.1:{}", state.bound_port()),
+            format!("http://localhost:{}", state.bound_port()),
+            format!("http://[::1]:{}", state.bound_port()),
             "http://127.0.0.1".to_string(),
             "http://localhost".to_string(),
             "http://[::1]".to_string(),
@@ -141,16 +149,30 @@ async fn guard(
             return (StatusCode::FORBIDDEN, "origin not allowed").into_response();
         }
     }
-    // A bearer token on every /api/* call.
-    let path = request.uri().path();
+    // A bearer token on every /api/* call. Media subresources (<img>/<video>
+    // src) cannot carry a header, so GET /api/media/* also accepts the same
+    // token as a `?token=` query parameter — and nothing else does.
+    let path = request.uri().path().to_string();
     if path.starts_with("/api/") {
-        let ok = headers
+        let header_ok = headers
             .get("authorization")
             .and_then(|h| h.to_str().ok())
             .and_then(|h| h.strip_prefix("Bearer "))
             .map(|t| constant_time_eq(t, &state.token))
             .unwrap_or(false);
-        if !ok {
+        let query_ok = path.starts_with("/api/media/")
+            && request.method() == axum::http::Method::GET
+            && request
+                .uri()
+                .query()
+                .map(|q| {
+                    q.split('&').any(|kv| {
+                        let mut it = kv.splitn(2, '=');
+                        it.next() == Some("token") && it.next().map(|t| constant_time_eq(t, &state.token)).unwrap_or(false)
+                    })
+                })
+                .unwrap_or(false);
+        if !header_ok && !query_ok {
             return (StatusCode::UNAUTHORIZED, "missing or bad token").into_response();
         }
     }
@@ -188,7 +210,7 @@ fn err_response(e: &TroupeError) -> Response {
 async fn api_session(State(state): State<Arc<AppState>>) -> Response {
     Json(json!({
         "version": env!("CARGO_PKG_VERSION"),
-        "port": state.port,
+        "port": state.bound_port(),
         "home": state.ctx.paths.root.display().to_string(),
         "groups": state.registry.groups(),
         "pending_approvals": state.ctx.store.list_approvals(Some("pending")).map(|l| l.len()).unwrap_or(0),
@@ -454,17 +476,13 @@ struct ModelsQuery {
 }
 
 async fn api_stats(State(state): State<Arc<AppState>>) -> Response {
-    let assets = state.ctx.store.list_assets(None, 1000).unwrap_or_default();
+    let by_kind = state.ctx.store.asset_counts_by_kind().unwrap_or_default();
+    let asset_total: usize = by_kind.values().sum();
     let personas = state.ctx.store.list_personas().unwrap_or_default();
     let runs = state.ctx.store.list_runs(500).unwrap_or_default();
     let total = state.ctx.store.spend_total(None).unwrap_or(0.0);
-    let mut by_kind = std::collections::BTreeMap::<String, usize>::new();
-    for a in &assets {
-        let k = a.get("kind").and_then(Value::as_str).unwrap_or("other").to_string();
-        *by_kind.entry(k).or_default() += 1;
-    }
     Json(json!({
-        "assets": assets.len(),
+        "assets": asset_total,
         "personas": personas.len(),
         "runs": runs.len(),
         "spend_usd": total,
@@ -520,6 +538,10 @@ pub async fn serve(state: Arc<AppState>, port: u16) -> Result<(SocketAddr, tokio
         .await
         .map_err(|e| TroupeError::internal(format!("cannot bind {addr}: {e}")))?;
     let bound = listener.local_addr().map_err(|e| TroupeError::internal(e.to_string()))?;
+    // Write the OS-chosen port back so the host allow-list (which compares
+    // against AppState's port) accepts the real Host header. Without this,
+    // port 0 (desktop app, `troupe web --port 0`) 403s every request.
+    state.port.store(bound.port(), std::sync::atomic::Ordering::SeqCst);
     let app = router(state);
     let handle = tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;

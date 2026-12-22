@@ -11,7 +11,7 @@ use schemars::JsonSchema;
 
 use troupe_core::{Effect, Outcome, Plan, Registry, Result, Tier};
 
-use crate::{binary, run};
+use crate::{binary, run, validate_url};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct OpenArgs {
@@ -113,6 +113,7 @@ pub fn register(registry: &mut Registry) -> Result<()> {
         .handlers(
             |_, a| Ok(Plan::new(format!("Open {}", a.url))),
             |ctx, a| {
+                validate_url(&a.url)?;
                 let out = run(ctx, &["open", &a.url])?;
                 Ok(Outcome::with_data(format!("opened {}", a.url), json!({"url": a.url, "output": out})))
             },
@@ -128,6 +129,7 @@ pub fn register(registry: &mut Registry) -> Result<()> {
         .handlers(
             |_, a| Ok(Plan::new(format!("Navigate to {}", a.url))),
             |ctx, a| {
+                validate_url(&a.url)?;
                 let out = run(ctx, &["open", &a.url])?;
                 Ok(Outcome::with_data(format!("navigated to {}", a.url), json!({"url": a.url, "output": out})))
             },
@@ -259,9 +261,30 @@ pub fn register(registry: &mut Registry) -> Result<()> {
         .handlers(
             |_, _| Ok(Plan::new("Take a screenshot")),
             |ctx, a| {
-                let path = a.path.clone().unwrap_or_else(|| {
-                    ctx.paths.outputs().join(format!("browser_{}.png", uuid::Uuid::new_v4().simple())).to_string_lossy().to_string()
-                });
+                // Screenshots stay inside the outputs folder: an agent-chosen
+                // absolute path must not write over arbitrary files.
+                let outputs = ctx.paths.outputs();
+                let _ = std::fs::create_dir_all(&outputs);
+                let candidate = match &a.path {
+                    Some(p) if std::path::Path::new(p).is_absolute() => std::path::PathBuf::from(p),
+                    Some(p) => outputs.join(p),
+                    None => outputs.join(format!("browser_{}.png", uuid::Uuid::new_v4().simple())),
+                };
+                if candidate.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+                    return Err(troupe_core::TroupeError::invalid("screenshot path must stay inside the outputs folder (no `..`)"));
+                }
+                let out_root = outputs.canonicalize().unwrap_or_else(|_| outputs.clone());
+                let inside = candidate.parent().map(|parent| {
+                    let abs = if parent.is_absolute() { parent.to_path_buf() } else { std::env::current_dir().unwrap_or_default().join(parent) };
+                    abs.starts_with(&out_root) || abs == out_root
+                }).unwrap_or(false);
+                if !inside {
+                    return Err(troupe_core::TroupeError::invalid(format!(
+                        "screenshot path `{}` is outside the outputs folder `{}`",
+                        candidate.display(), out_root.display()
+                    )));
+                }
+                let path = candidate.to_string_lossy().to_string();
                 let out = run(ctx, &["screenshot", &path])?;
                 Ok(Outcome::with_data("screenshot saved", json!({"path": path, "output": out})))
             },

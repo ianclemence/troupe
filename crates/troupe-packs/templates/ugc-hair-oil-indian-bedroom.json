@@ -1,0 +1,19 @@
+{
+  "id": "ugc-hair-oil-indian-bedroom",
+  "name": "UGC hair oil: Indian bedroom (30s vertical)",
+  "description": "The Higgsfield sample: a normal household girl filming on a phone propped on a dresser, ceiling fan, mustard kurti, 0-30s scripted.",
+  "category": "ugc",
+  "tags": [
+    "ugc",
+    "hair-oil",
+    "haircare",
+    "vertical-9:16",
+    "30s",
+    "android-phone",
+    "ceiling-fan",
+    "testimonial"
+  ],
+  "prompt": "Vertical 9:16 ultra-realistic UGC video, 30 seconds, filmed on a phone propped on a dresser at chest height, completely static except tiny wobbles when she bumps the dresser. Looks like a real TikTok from a normal household girl, not an ad.\n\n1. Camera. Propped on a dresser at chest height, static except tiny wobbles when she bumps the dresser. Locked-off phone camera, not an ad.\n\n2. Setting. A modest, lived-in Indian middle-class bedroom in the afternoon. A ceiling fan turns steadily overhead, its moving shadow flickering softly across the wall and her face. Faded floral curtains move slightly in the fan breeze. Clothes on a chair, a steel water bottle, a small wooden table to her side. Warm natural daylight from a window, slightly overexposed. Phone-camera quality: mild sharpening, flat HDR, slight noise, a little compression.\n\n3. Creator. A really beautiful young woman in her early 20s, warm brown skin with real texture, visible pores, a few tiny bumps on her forehead, natural shine on her nose. Big dark expressive eyes, thick natural brows, full lips. Almost no makeup, just kajal and lip balm. Long thick dark wavy hair, a little frizzy at the ends. She wears a loose faded mustard cotton kurti top and a thin black hair tie on her wrist.\n\n4. Script.\n00:00-00:05: She sits on the edge of the bed, already holding a small bottle of hair oil, fan whirring above. Flat, tired, half-laughing: \"I've had this hair oil for six months and I've been scared to try it.\"\n00:05-00:11: She looks at the bottle, turns it in her hands, then at the camera. \"Because everyone says hair oil makes your hair fall out more. So I finally just... did it.\"\n00:11-00:18: She parts her hair, pours a small amount into her palm and works it into the ends while she talks. \"Look, my hair is so dry it's basically straw on the ends. Watch this.\"\n00:18-00:25: She presses her hands together, smooths the oil from mid-length to ends, runs her fingers through once, holds up a section to the window light. \"Okay wait. It's soft. It's actually soft.\" She laughs, embarrassed.\n00:25-00:30: She leans to the camera, voice lowered: \"Give it a week. Then tell me I was wrong.\" She makes a small pointing gesture at the lens, smiles, and reaches toward the phone as the clip cuts.\n\n5. Imperfections. Natural blinking, small breaths between lines, uneven conversational pacing, little hesitations, hair strands falling across her face, eyes flicking to the bottle and back, a quick lip press before speaking. Lip movement matches speech exactly. No beauty filter, no airbrushed skin, no plastic look.\n\n6. Audio. Her voice only, recorded on a phone mic in a small room with slight echo. Ceiling fan whir throughout, faint street noise and a distant pressure-cooker whistle outside, the soft clink of the bottle. No music.",
+  "negative": "beauty filter, airbrushed skin, plastic look, music, corporate polish, studio lighting",
+  "uses_six_parts": true
+}

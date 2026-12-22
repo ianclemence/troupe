@@ -5,7 +5,7 @@
   "age_range": "early 30s",
   "voice_profile": {
     "provider": "openrouter_tts",
-    "voice_id": "dev_v1",
+    "voice_id": "",
     "pace": "slow_measured",
     "notes": "deeper, slower, deliberate; tells the twist like a secret",
     "instructions": "Calm, low, measured early-30s male voice. Slow build, deliberate pauses, dry humour."

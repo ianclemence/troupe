@@ -158,7 +158,14 @@ pub fn run_qa(ctx: &troupe_core::Ctx, character: &Character, script: &Script, lo
         for b in &script.beats {
             let all = format!("{} {}", b.vo.clone().unwrap_or_default(), b.on_screen.clone().unwrap_or_default()).to_lowercase();
             for p in BANNED_PHRASES {
-                if all.contains(p) {
+                // Single-word phrases match whole words only, so "cure" does
+                // not false-positive on "secure".
+                let found = if p.contains(' ') {
+                    all.contains(p)
+                } else {
+                    all.split(|c: char| !c.is_alphanumeric() && c != '#').any(|w| w == *p)
+                };
+                if found && !hits.contains(&p.to_string()) {
                     hits.push(p.to_string());
                 }
             }
@@ -199,13 +206,17 @@ pub fn run_qa(ctx: &troupe_core::Ctx, character: &Character, script: &Script, lo
     // 6. Collage guard: every whitelisted reference is a pack ref or a studio asset.
     {
         let root = pack::packs_root(ctx);
-        let allowed_dirs = [root.join("characters").join(&character.id), root.join("assets")];
+        // Canonicalize the two allowed roots once, not per reference.
+        let allowed_dirs: Vec<std::path::PathBuf> = [root.join("characters").join(&character.id), root.join("assets")]
+            .into_iter()
+            .filter_map(|d| d.canonicalize().ok())
+            .collect();
         let mut bad = Vec::new();
         for g in log {
             for r in &g.references {
                 let rp = pack::ref_path(ctx, &character.id, r);
                 let rp = rp.canonicalize().unwrap_or(rp);
-                if !allowed_dirs.iter().any(|d| d.canonicalize().map(|dd| rp.starts_with(&dd)).unwrap_or(false)) {
+                if !allowed_dirs.iter().any(|d| rp.starts_with(d)) {
                     bad.push(r.clone());
                 }
             }

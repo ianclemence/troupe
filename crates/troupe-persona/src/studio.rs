@@ -38,6 +38,10 @@ pub struct ReelArgs {
     pub speech_model: Option<String>,
     /// Whether to generate the voiceover (default true).
     pub voiceover: Option<bool>,
+    /// Seconds to wait for a submitted video job to finish before giving up
+    /// (default 600). On timeout the run is left `video_pending` and the
+    /// job id is returned in the error so the caller can poll `media.job`.
+    pub wait_seconds: Option<u64>,
     /// Text model for script and caption.
     pub text_model: Option<String>,
 }
@@ -87,7 +91,15 @@ fn plan_reel(ctx: &Ctx, a: &ReelArgs) -> Result<Plan> {
     }
     let seconds = a.seconds.unwrap_or(20);
     let mode = a.mode.clone().unwrap_or_else(|| "video".into());
-    let est_video = if mode == "video" { 0.6 } else { 0.15 };
+    let est_video = if mode == "video" {
+        let model = a.video_model.clone().unwrap_or_else(|| ctx.settings.video_model.clone());
+        troupe_media::models::estimate_video_usd(&model, seconds.clamp(4, 15), Some("1080p"))
+            .unwrap_or(0.05 * seconds as f64)
+            + troupe_media::models::estimate_speech_usd(&"x".repeat((seconds.max(1) * 15) as usize))
+            + 0.02
+    } else {
+        0.15
+    };
     Ok(Plan::new(format!("Produce a {seconds}s UGC reel for `{}`", a.persona))
         .step("Write a script with a hook, beats and a CTA")
         .step(format!("Generate the {mode} visual(s) using the persona's identity references"))
@@ -117,6 +129,7 @@ fn apply_reel(ctx: &Ctx, a: &ReelArgs) -> Result<Outcome> {
         surface: Surface::Agent,
         run_id: Some(run_id.clone()),
         dry_run: false,
+        approval_granted: ctx.approval_granted,
         http: ctx.http.clone(),
     };
 
@@ -165,16 +178,49 @@ fn apply_reel(ctx: &Ctx, a: &ReelArgs) -> Result<Outcome> {
     } else {
         let video_model = a.video_model.clone().unwrap_or_else(|| ctx.settings.video_model.clone());
         let duration = a.seconds.unwrap_or(20).clamp(4, 15);
-        inner_call(&inner, &pipeline_ctx, "media.video", json!({
+        let submitted = inner_call(&inner, &pipeline_ctx, "media.video", json!({
             "prompt": visual_prompt,
             "model": video_model,
             "duration": duration,
-            "resolution": "1080p",
+            "resolution": pick_resolution(&a.video_model.clone().unwrap_or_else(|| ctx.settings.video_model.clone())),
             "aspect_ratio": "9:16",
             "generate_audio": false,
             "persona": a.persona,
             "run": run_id,
-        }))?
+        }))?;
+        // Poll the job to completion (or the deadline) before the run can
+        // become ready_for_review: a submitted job is not a visual yet.
+        let job_id = submitted.pointer("/data/job_id").and_then(Value::as_str).unwrap_or("").to_string();
+        if job_id.is_empty() {
+            return Err(TroupeError::provider(format!("media.video returned no job_id: {submitted}")));
+        }
+        let wait = a.wait_seconds.unwrap_or(600);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(wait.max(1));
+        loop {
+            let job = inner_call(&inner, &pipeline_ctx, "media.job", json!({"job_id": job_id}))?;
+            let st = job.pointer("/data/status").and_then(Value::as_str).unwrap_or("").to_string();
+            if st == "completed" {
+                if job.pointer("/data/file").and_then(Value::as_str).is_none() {
+                    // media.job errors on this now; defence in depth.
+                    return Err(TroupeError::provider(format!("video job {job_id} completed without a file")));
+                }
+                break job;
+            }
+            if matches!(st.as_str(), "failed" | "cancelled" | "expired") {
+                let _ = ctx.store.set_run_state(&run_id, "failed");
+                return Err(TroupeError::provider(format!(
+                    "video job {job_id} ended as {st}: {}",
+                    job.pointer("/data/error").and_then(Value::as_str).unwrap_or("")
+                )));
+            }
+            if std::time::Instant::now() >= deadline {
+                let _ = ctx.store.set_run_state(&run_id, "video_pending");
+                return Err(TroupeError::provider(format!(
+                    "video job {job_id} is still `{st}` after {wait}s (run {run_id} left video_pending); poll it with media.job job_id={job_id} — the run is not ready_for_review until the clip is downloaded"
+                )));
+            }
+            std::thread::sleep(std::time::Duration::from_secs(5));
+        }
     };
 
     // 3. Voiceover.
@@ -274,16 +320,14 @@ fn apply_publish(ctx: &Ctx, a: &PublishArgs) -> Result<Outcome> {
     });
 
     // Find the file to post: the render first, then a video asset, then an image.
-    let assets = ctx.store.list_assets(None, 500)?;
+    let assets = ctx.store.list_assets_for_run(&a.run, 500)?;
     let file = assets
         .iter()
-        .filter(|x| x.get("run_id").and_then(Value::as_str) == Some(a.run.as_str()))
         .filter_map(|x| x.get("path").and_then(Value::as_str).map(|p| (x.get("kind").and_then(Value::as_str).unwrap_or(""), p)))
         .find(|(kind, _)| *kind == "render")
         .or_else(|| {
             assets
                 .iter()
-                .filter(|x| x.get("run_id").and_then(Value::as_str) == Some(a.run.as_str()))
                 .filter_map(|x| x.get("path").and_then(Value::as_str).map(|p| (x.get("kind").and_then(Value::as_str).unwrap_or(""), p)))
                 .find(|(kind, _)| *kind == "video")
         })
@@ -333,6 +377,28 @@ fn apply_publish(ctx: &Ctx, a: &PublishArgs) -> Result<Outcome> {
             "ai_disclosed": a.ai_disclosed.unwrap_or(true),
         }),
     ))
+}
+
+/// The highest resolution the model supports that is no higher than 1080p
+/// (unknown models keep the 1080p request; the provider validates).
+fn pick_resolution(model: &str) -> String {
+    let Some(m) = troupe_media::models::video_model(model) else {
+        return "1080p".into();
+    };
+    // Highest supported resolution at or below 1080p; if the model supports
+    // none (a 2K-only model), its lowest.
+    let rank = |r: &str| match r {
+        "480p" => 480,
+        "720p" => 720,
+        "768p" => 768,
+        "1080p" => 1080,
+        "2K" => 2000,
+        "4K" => 4000,
+        _ => -1,
+    };
+    let mut ranked: Vec<(i32, &str)> = m.resolutions.iter().map(|r| (rank(r), *r)).filter(|(k, _)| *k > 0).collect();
+    ranked.sort_by_key(|(k, _)| *k);
+    ranked.iter().rev().find(|(k, _)| *k <= 1080).or_else(|| ranked.first()).map(|(_, r)| r.to_string()).unwrap_or_else(|| "1080p".into())
 }
 
 /// Call another capability through the registry as a human-approved pipeline

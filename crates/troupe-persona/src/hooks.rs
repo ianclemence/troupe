@@ -95,7 +95,7 @@ fn apply_hooks(ctx: &Ctx, a: &HooksArgs) -> Result<Outcome> {
                 product = a.product,
             );
             let raw = inner.dispatch(
-                &Ctx { store: ctx.store.clone(), paths: ctx.paths.clone(), settings: ctx.settings.clone(), actor: Actor::agent("studio"), surface: Surface::Agent, run_id: None, dry_run: false, http: ctx.http.clone() },
+                &Ctx { store: ctx.store.clone(), paths: ctx.paths.clone(), settings: ctx.settings.clone(), actor: Actor::agent("studio"), surface: Surface::Agent, run_id: None, dry_run: false, approval_granted: ctx.approval_granted, http: ctx.http.clone() },
                 &InvokeRequest::new("media.text").args(json!({"prompt": prompt, "model": text_model})),
                 Approval::Granted,
             )?;
@@ -110,7 +110,7 @@ fn apply_hooks(ctx: &Ctx, a: &HooksArgs) -> Result<Outcome> {
     let mut variants: Vec<Variant> = Vec::new();
     for hook in hooks.into_iter().take(10) {
         let raw = inner.dispatch(
-            &Ctx { store: ctx.store.clone(), paths: ctx.paths.clone(), settings: ctx.settings.clone(), actor: Actor::agent("studio"), surface: Surface::Agent, run_id: None, dry_run: false, http: ctx.http.clone() },
+            &Ctx { store: ctx.store.clone(), paths: ctx.paths.clone(), settings: ctx.settings.clone(), actor: Actor::agent("studio"), surface: Surface::Agent, run_id: None, dry_run: false, approval_granted: ctx.approval_granted, http: ctx.http.clone() },
             &InvokeRequest::new("studio.reel").args(json!({
                 "persona": a.persona,
                 "product": a.product,

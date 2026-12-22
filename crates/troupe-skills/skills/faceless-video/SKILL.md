@@ -34,5 +34,6 @@ sequence of visuals, captions and an assembled vertical or landscape clip.
 - Style consistency matters more than any single image: reuse one style phrase
   across all beats.
 - Captions: burn them in for muted autoplay platforms.
-- A faceless video is not a slideshow: put motion (zoom/pan, the clip) into the
-  render so it does not read as static images.
+- `render.reel` turns stills into a slideshow at a fixed 2.5 s per still, with
+  no zoom/pan. For motion, generate beats as clips with `media.video` and
+  assemble those, or pass the clips directly to the render.

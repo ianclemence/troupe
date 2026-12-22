@@ -37,6 +37,8 @@ pub struct Segment {
     pub t_start: f64,
     pub t_end: f64,
     pub on_screen: Option<String>,
+    /// The spoken line for this beat (SRT fallback when no on-screen text).
+    pub vo: Option<String>,
     pub source: Source,
     /// Voice-over file for this beat (already synthesised), if any.
     pub vo_file: Option<String>,
@@ -250,6 +252,7 @@ pub fn write_srt(segments: &[Segment], path: &Path) -> Result<()> {
             .on_screen
             .clone()
             .filter(|t| !t.trim().is_empty())
+            .or_else(|| seg.vo.clone().filter(|t| !t.trim().is_empty()))
             .or_else(|| segments.get(seg.index).and_then(|s| s.source_label().map(str::to_string)));
         let Some(text) = text else { continue };
         n += 1;
@@ -305,13 +308,13 @@ mod tests {
     fn an_srt_lists_each_beat_with_text() {
         let dir = tempfile::tempdir().unwrap();
         let segs = vec![
-            Segment { index: 0, kind: "talking_anchor".into(), t_start: 0.0, t_end: 4.0, on_screen: Some("People hate Happy Place. Hear me out.".into()), source: Source::Placeholder { label: "x".into() }, vo_file: None },
-            Segment { index: 1, kind: "still_push_in".into(), t_start: 4.0, t_end: 14.0, on_screen: None, source: Source::Placeholder { label: "label".into() }, vo_file: None },
+            Segment { index: 0, kind: "talking_anchor".into(), t_start: 0.0, t_end: 4.0, on_screen: Some("People hate Happy Place. Hear me out.".into()), vo: None, source: Source::Placeholder { label: "x".into() }, vo_file: None },
+            Segment { index: 1, kind: "still_push_in".into(), t_start: 4.0, t_end: 14.0, on_screen: None, vo: Some("spoken line".into()), source: Source::Placeholder { label: "label".into() }, vo_file: None },
         ];
         let p = dir.path().join("captions.srt");
         write_srt(&segs, &p).unwrap();
         let t = std::fs::read_to_string(&p).unwrap();
         assert!(t.contains("1\n00:00:00,000 --> 00:00:04,000\nPeople hate Happy Place. Hear me out.\n"));
-        assert!(t.contains("2\n00:00:04,000 --> 00:00:14,000\nlabel\n"));
+        assert!(t.contains("2\n00:00:04,000 --> 00:00:14,000\nspoken line\n"), "{t}");
     }
 }

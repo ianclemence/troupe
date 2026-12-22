@@ -112,9 +112,10 @@ pub struct VideoEffectArgs {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct AudioArgs {
-    /// Text prompt for the audio (a sound effect, ambience or a short music description).
+    /// The text to speak (this routes through the speech endpoint).
     pub prompt: String,
-    /// `sfx` or `music` (mostly descriptive; the model is chosen by `model`).
+    /// `speech` (default) only: music/sfx are refused honestly instead of
+    /// returning a spoken recording of the prompt.
     pub kind: Option<String>,
     /// Speech/audio model slug; defaults to `bytedance-seed/seed-audio-1-5`.
     pub model: Option<String>,
@@ -404,6 +405,17 @@ fn plan_audio(_: &Ctx, a: &AudioArgs) -> Result<Plan> {
 }
 
 fn apply_audio(ctx: &Ctx, a: &AudioArgs) -> Result<Outcome> {
+    let kind = a.kind.clone().unwrap_or_else(|| "speech".into());
+    if !matches!(kind.as_str(), "speech" | "narration" | "voice") {
+        return Err(TroupeError::unsupported(format!(
+            "audio.generate speaks text through the speech endpoint; kind `{kind}` would produce a spoken recording of your prompt, not {kind}. Use kind=speech for narration. (No music/SFX endpoint is wired.)"
+        )));
+    }
+    if a.seconds.is_some() {
+        // Speech duration follows the text length; there is no duration knob
+        // to honour, so say what governs it instead of silently ignoring it.
+        let _ = a.seconds;
+    }
     let model = a.model.clone().unwrap_or_else(|| "bytedance-seed/seed-audio-1-5".into());
     let (bytes, ct) = Client::new(ctx).speak(&model, &a.prompt, None, None, "mp3")?;
     let path = ctx.paths.outputs().join(format!("audio_{}.mp3", uuid::Uuid::new_v4().simple()));

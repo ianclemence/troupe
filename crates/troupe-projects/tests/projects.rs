@@ -84,9 +84,14 @@ fn deleting_a_project_is_destructive_and_needs_approval_for_an_agent() {
         .unwrap_err();
     assert_eq!(err.code(), "approval_required");
 
-    // The human approves the stored invocation (same store).
+    // The human approves the stored invocation (same store); an agent
+    // presenting the token must be refused.
     let token = c.store.list_approvals(Some("pending")).unwrap()[0].token.clone();
-    reg.approve(&c, &token).unwrap();
+    assert!(reg.approve(&c, &token).is_err(), "an agent must not approve");
+    let mut hc = c.clone();
+    hc.actor = Actor::human(Surface::Cli);
+    hc.surface = Surface::Cli;
+    reg.approve(&hc, &token).unwrap();
     assert!(c.store.get_project(&pid).unwrap().is_none());
 }
 

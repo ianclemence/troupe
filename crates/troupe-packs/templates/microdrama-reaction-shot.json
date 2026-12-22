@@ -1,0 +1,17 @@
+{
+  "id": "microdrama-reaction-shot",
+  "name": "Microdrama beat: phone-video reaction shot",
+  "description": "A short vertical microdrama beat in the house six-part format: one 5-6 second line, a lived-in room, handheld phone camera, real-person imperfections, room tone only.",
+  "category": "microdrama",
+  "tags": [
+    "microdrama",
+    "reaction",
+    "vertical-9:16",
+    "6s",
+    "phone-video",
+    "dialogue"
+  ],
+  "prompt": "1. Camera. Phone propped on a stack of books on the table, chest height, static with tiny wobbles when she bumps the table. Locked-off phone camera, not a polished short film.\n\n2. Setting. A lived-in apartment kitchen at dusk: a small table with a bowl of oranges, a water bottle, a discarded letter and a phone charger. Warm overhead bulb, window with evening blue outside. Phone-camera quality: mild sharpening, flat HDR, slight noise in the shadows, light compression.\n\n3. Creator. A woman in her late 20s on camera: beautiful, with real skin, visible pores, a few tiny bumps on her forehead, shine on her nose, almost no makeup, hair a little frizzy at the ends, wearing a worn grey cardigan.\n\n4. Script.\n00:00-00:06: She is reading the letter, freezes mid-breath, looks up at the lens and holds it there: \"You knew. This whole time, you knew.\" She presses her lips together and looks away before the shot ends.\n\n5. Imperfections. Natural blinking, a small breath before the line, a lip press first, uneven pacing, strands of hair falling across her face, eyes flicking to the letter and back. Lip movement matches speech exactly. No beauty filter, no airbrushed skin, no plastic look.\n\n6. Audio. Her voice only, on a phone mic in a small room with a little echo. Room tone: fridge hum, faint street noise, the rustle of paper. No music.",
+  "negative": "beauty filter, plastic skin, cinematic lighting, music, multiple people, studio background",
+  "uses_six_parts": true
+}

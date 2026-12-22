@@ -172,7 +172,9 @@ pub fn register(registry: &mut Registry) -> Result<()> {
             |ctx, a| {
                 let prefix = a.prefix.clone().unwrap_or_default();
                 let mut live: Vec<Value> = Vec::new();
-                if let Ok(v) = Client::new(ctx).image_models() {
+                let mut live_error: Option<String> = None;
+                match Client::new(ctx).image_models() {
+                    Ok(v) => {
                     for m in v {
                         let id = m.get("id").and_then(Value::as_str).unwrap_or("");
                         if !prefix.is_empty() && !id.starts_with(&prefix) {
@@ -188,8 +190,14 @@ pub fn register(registry: &mut Registry) -> Result<()> {
                             "seed": sp.get("seed").is_some(),
                         }));
                     }
+                    }
+                    Err(e) => live_error = Some(e.to_string()),
                 }
-                Ok(Outcome::with_data(format!("{} image model(s)", live.len()), json!({"models": live})))
+                let mut data = json!({"models": live});
+                if let Some(e) = &live_error {
+                    data["openrouter_error"] = json!(e);
+                }
+                Ok(Outcome::with_data(format!("{} image model(s){}", data["models"].as_array().map(|a| a.len()).unwrap_or(0), if live_error.is_some() { " (online catalogue failed; see openrouter_error)" } else { "" }), data))
             },
         )?;
 
@@ -206,7 +214,9 @@ pub fn register(registry: &mut Registry) -> Result<()> {
             |ctx, a| {
                 let prefix = a.prefix.clone().unwrap_or_default();
                 let mut live = Vec::new();
-                if let Ok(v) = Client::new(ctx).speech_models() {
+                let mut live_error: Option<String> = None;
+                match Client::new(ctx).speech_models() {
+                    Ok(v) => {
                     for m in v {
                         let id = m.get("id").and_then(Value::as_str).unwrap_or("");
                         if !prefix.is_empty() && !id.starts_with(&prefix) {
@@ -214,8 +224,14 @@ pub fn register(registry: &mut Registry) -> Result<()> {
                         }
                         live.push(json!({"id": id, "name": m.get("name")}));
                     }
+                    }
+                    Err(e) => live_error = Some(e.to_string()),
                 }
-                Ok(Outcome::with_data(format!("{} audio model(s)", live.len()), json!({"models": live})))
+                let mut data = json!({"models": live});
+                if let Some(e) = &live_error {
+                    data["openrouter_error"] = json!(e);
+                }
+                Ok(Outcome::with_data(format!("{} audio model(s){}", data["models"].as_array().map(|a| a.len()).unwrap_or(0), if live_error.is_some() { " (online catalogue failed; see openrouter_error)" } else { "" }), data))
             },
         )?;
 
@@ -445,11 +461,26 @@ fn apply_job(ctx: &Ctx, a: &JobArgs) -> Result<Outcome> {
     let status = client.poll_video(&poll)?;
     let mut output = None;
     if status.status == "completed" {
-        if let Some(url) = status.unsigned_urls.first() {
-            let bytes = client.download_video(url)?;
-            let path = ctx.paths.outputs().join(format!("{}.mp4", a.job_id));
-            std::fs::write(&path, &bytes)?;
-            output = Some(path.to_string_lossy().to_string());
+        // Unsigned URLs first, then the provider-signed ones. A completed
+        // job with no downloadable URL is an error, never a silent
+        // "completed" outcome with file=null.
+        let url = status.unsigned_urls.first().or_else(|| status.signed_urls.first());
+        match url {
+            Some(url) => {
+                let bytes = client.download_video(url)?;
+                let path = ctx.paths.outputs().join(format!("{}.mp4", a.job_id));
+                std::fs::write(&path, &bytes)?;
+                output = Some(path.to_string_lossy().to_string());
+            }
+            None => {
+                if let Some(row) = ctx.store.get_spend_by_job(&a.job_id)? {
+                    ctx.store.update_spend(&row.id, "completed_no_file", status.cost, None)?;
+                }
+                return Err(TroupeError::provider(format!(
+                    "video job {} completed but returned no download URL (unsigned_urls and signed urls both empty); the spend is recorded as completed_no_file",
+                    a.job_id
+                )));
+            }
         }
         // Record the actual cost against the ledger row.
         if let Some(row) = ctx.store.get_spend_by_job(&a.job_id)? {
@@ -503,22 +534,26 @@ fn plan_speech(ctx: &Ctx, a: &SpeechArgs) -> Result<Plan> {
 }
 
 fn apply_speech(ctx: &Ctx, a: &SpeechArgs) -> Result<Outcome> {
-    let model = a.model.clone().unwrap_or_else(|| ctx.settings.speech_model.clone());
+    // A DB persona's voice block is {model, voice, instructions}: fill any
+    // argument the caller left unset from it (previously model/instructions
+    // were dead configuration). A persona voice that is a pack-local label
+    // rather than a provider voice falls back to the settings voice.
+    let persona = a.persona.as_ref().and_then(|id| ctx.store.get_persona(id).ok().flatten());
+    let persona_voice = |key: &str| persona.as_ref().and_then(|p| p.pointer(&format!("/voice/{key}")).and_then(Value::as_str).map(str::to_string));
+    let model = a
+        .model
+        .clone()
+        .or_else(|| persona_voice("model").filter(|m| !m.trim().is_empty()))
+        .unwrap_or_else(|| ctx.settings.speech_model.clone());
+    let instructions = a.instructions.clone().or_else(|| persona_voice("instructions").filter(|i| !i.trim().is_empty()));
     let voice = a
         .voice
         .clone()
-        .or_else(|| {
-            a.persona.as_ref().and_then(|id| {
-                ctx.store
-                    .get_persona(id)
-                    .ok()
-                    .flatten()
-                    .and_then(|p| p.pointer("/voice/voice").and_then(Value::as_str).map(str::to_string))
-            })
-        })
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| persona_voice("voice").filter(|v| models::is_provider_voice(v)))
         .unwrap_or_else(|| ctx.settings.speech_voice.clone());
     let format = a.format.clone().unwrap_or_else(|| "mp3".into());
-    let (bytes, ct) = Client::new(ctx).speak(&model, &a.text, Some(&voice), a.instructions.as_deref(), &format)?;
+    let (bytes, ct) = Client::new(ctx).speak(&model, &a.text, Some(&voice), instructions.as_deref(), &format)?;
     let ext = if format == "mp3" { "mp3" } else { format.as_str() };
     let path = ctx.paths.outputs().join(format!("speech_{}.{}", uuid::Uuid::new_v4().simple(), ext));
     std::fs::write(&path, &bytes)?;
@@ -550,12 +585,16 @@ fn plan_models(_: &Ctx, _: &ModelsArgs) -> Result<Plan> {
 fn apply_models(ctx: &Ctx, a: &ModelsArgs) -> Result<Outcome> {
     let prefix = a.prefix.clone().unwrap_or_default();
     let mut live: Vec<Value> = Vec::new();
-    if let Ok(v) = Client::new(ctx).video_models() {
-        for m in v {
-            if prefix.is_empty() || m.get("id").and_then(Value::as_str).unwrap_or("").starts_with(&prefix) {
-                live.push(m);
+    let mut live_error: Option<String> = None;
+    match Client::new(ctx).video_models() {
+        Ok(v) => {
+            for m in v {
+                if prefix.is_empty() || m.get("id").and_then(Value::as_str).unwrap_or("").starts_with(&prefix) {
+                    live.push(m);
+                }
             }
         }
+        Err(e) => live_error = Some(e.to_string()),
     }
     let known: Vec<Value> = models::video_models_json()
         .as_array()
@@ -564,10 +603,13 @@ fn apply_models(ctx: &Ctx, a: &ModelsArgs) -> Result<Outcome> {
         .into_iter()
         .filter(|m| prefix.is_empty() || m.get("id").and_then(Value::as_str).unwrap_or("").starts_with(&prefix))
         .collect();
-    Ok(Outcome::with_data(
-        format!("{} known, {} online", known.len(), live.len()),
-        json!({"known": known, "openrouter": live}),
-    ))
+    let mut data = json!({"known": known, "openrouter": live});
+    if let Some(e) = &live_error {
+        // A failed catalogue fetch is reported, not silently turned into
+        // "0 models online" success.
+        data["openrouter_error"] = json!(e);
+    }
+    Ok(Outcome::with_data(format!("{} known, {} online{}", data["known"].as_array().map(|a| a.len()).unwrap_or(0), data["openrouter"].as_array().map(|a| a.len()).unwrap_or(0), if live_error.is_some() { " (online catalogue failed; see openrouter_error)" } else { "" }), data))
 }
 
 // ---- helpers ------------------------------------------------------------

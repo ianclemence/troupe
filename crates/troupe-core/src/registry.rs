@@ -258,6 +258,7 @@ impl Registry {
             surface: ctx.surface,
             run_id: req.run_id.clone().or_else(|| ctx.run_id.clone()),
             dry_run: req.dry_run,
+            approval_granted: has_granted,
             http: ctx.http.clone(),
         };
         let result = if req.dry_run {
@@ -325,13 +326,24 @@ impl Registry {
     /// `Approval::Granted`. What was displayed and what executes cannot differ
     /// because the executing arguments never come back from the client.
     pub fn approve(&self, ctx: &Ctx, token: &str) -> Result<InvokeResult> {
-        let row = ctx
-            .store
-            .get_approval(token)?
-            .ok_or_else(|| TroupeError::not_found(format!("no approval token `{token}`")))?;
-        if row.state != "pending" {
-            return Err(TroupeError::conflict(format!("approval token `{token}` is already {}", row.state)));
+        if ctx.actor.is_agent() {
+            return Err(TroupeError::denied("an agent cannot approve its own operation"));
         }
+        // Atomically claim the token *before* running anything: the UPDATE
+        // is guarded by state='pending', so concurrent approves (two HTTP
+        // requests, CLI + web on the same store) cannot both execute. A
+        // claimed token is consumed even if the replay then fails — the
+        // error is recorded on the token and a fresh call must be queued.
+        let row = match ctx.store.claim_approval(token)? {
+            Some(row) => row,
+            None => {
+                let existing = ctx.store.get_approval(token)?;
+                return Err(match existing {
+                    None => TroupeError::not_found(format!("no approval token `{token}`")),
+                    Some(r) => TroupeError::conflict(format!("approval token `{token}` is already {}", r.state)),
+                });
+            }
+        };
         let cap = self
             .get(&row.capability)
             .ok_or_else(|| TroupeError::not_found(format!("no capability `{}`", row.capability)))?;
@@ -339,20 +351,31 @@ impl Registry {
             store: ctx.store.clone(),
             paths: ctx.paths.clone(),
             settings: ctx.settings.clone(),
-            actor: Actor::human(Surface::Cli),
-            surface: Surface::Cli,
-            run_id: None,
+            actor: Actor::human(ctx.surface),
+            surface: ctx.surface,
+            run_id: ctx.run_id.clone(),
             dry_run: false,
+            approval_granted: false,
             http: ctx.http.clone(),
         };
-        let req = InvokeRequest { id: cap.id.clone(), args: row.args.clone(), dry_run: false, run_id: None, idempotency_key: None };
-        let result = self.dispatch(&human_ctx, &req, Approval::Granted)?;
-        ctx.store.decide_approval(token, "granted", Some(&json!({"outcome": result.outcome})))?;
-        Ok(result)
+        let req = InvokeRequest { id: cap.id.clone(), args: row.args.clone(), dry_run: false, run_id: ctx.run_id.clone(), idempotency_key: None };
+        match self.dispatch(&human_ctx, &req, Approval::Granted) {
+            Ok(result) => {
+                let _ = ctx.store.set_approval_result(token, &json!({"outcome": result.outcome}));
+                Ok(result)
+            }
+            Err(e) => {
+                let _ = ctx.store.set_approval_result(token, &json!({"error": e.to_json()}));
+                Err(e)
+            }
+        }
     }
 
     /// Decline a token as a human. The refusal is recorded in the audit trail.
     pub fn deny(&self, ctx: &Ctx, token: &str) -> Result<()> {
+        if ctx.actor.is_agent() {
+            return Err(TroupeError::denied("an agent cannot decide approvals"));
+        }
         let row = ctx
             .store
             .get_approval(token)?
@@ -363,19 +386,24 @@ impl Registry {
         let cap = self
             .get(&row.capability)
             .ok_or_else(|| TroupeError::not_found(format!("no capability `{}`", row.capability)))?;
+        // Decide first (pending-guarded), then dispatch the decline so it
+        // is audited. A concurrent approve after this point loses the claim.
+        if !ctx.store.decide_approval(token, "denied", None)? {
+            return Err(TroupeError::conflict(format!("approval token `{token}` is already decided")));
+        }
         let human_ctx = Ctx {
             store: ctx.store.clone(),
             paths: ctx.paths.clone(),
             settings: ctx.settings.clone(),
-            actor: Actor::human(Surface::Cli),
-            surface: Surface::Cli,
-            run_id: None,
+            actor: Actor::human(ctx.surface),
+            surface: ctx.surface,
+            run_id: ctx.run_id.clone(),
             dry_run: false,
+            approval_granted: false,
             http: ctx.http.clone(),
         };
-        let req = InvokeRequest { id: cap.id.clone(), args: row.args.clone(), dry_run: false, run_id: None, idempotency_key: None };
+        let req = InvokeRequest { id: cap.id.clone(), args: row.args.clone(), dry_run: false, run_id: ctx.run_id.clone(), idempotency_key: None };
         let _ = self.dispatch(&human_ctx, &req, Approval::Denied);
-        ctx.store.decide_approval(token, "denied", None)?;
         Ok(())
     }
 
@@ -410,7 +438,10 @@ impl Registry {
             // context's (the pipeline actor running inside a run).
             run_id: req.run_id.clone().or_else(|| ctx.run_id.clone()),
         };
-        let _ = ctx.store.insert_audit(&record);
+        if let Err(e) = ctx.store.insert_audit(&record) {
+            // The side effect already ran; never swallow an audit failure silently.
+            eprintln!("troupe: WARNING audit insert failed for {}: {e}", cap.id);
+        }
     }
 }
 
@@ -645,11 +676,16 @@ mod tests {
         let err = reg.dispatch(&c, &InvokeRequest::new("demo.spend").args(json!({"text": "x"})), Approval::NotRequired).unwrap_err();
         assert_eq!(err.code(), "approval_required");
         let token = c.store.list_approvals(Some("pending")).unwrap()[0].token.clone();
-        // Approving runs the stored invocation as a human.
-        let r = reg.approve(&c, &token).unwrap();
+        // An agent cannot approve, even presenting the token its own call queued.
+        assert!(reg.approve(&c, &token).is_err(), "agent ctx must not approve");
+        // A human approves: runs the stored invocation.
+        let mut hc = c.clone();
+        hc.actor = Actor::human(Surface::Cli);
+        hc.surface = Surface::Cli;
+        let r = reg.approve(&hc, &token).unwrap();
         assert!(r.outcome.is_some());
         // The token is single-use.
-        assert!(reg.approve(&c, &token).is_err());
+        assert!(reg.approve(&hc, &token).is_err());
     }
 
     #[test]

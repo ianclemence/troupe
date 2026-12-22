@@ -259,6 +259,13 @@ pub fn route_beat(ctx: &Ctx, character: &Character, script: &Script, beat: &Beat
     }
 }
 
+/// Whether a string looks like a real TTS provider voice id (Kokoro voices
+/// like `af_bella`, OpenAI-style names like `alloy`/`sarah`, or a long
+/// alphanumeric ElevenLabs id) rather than a pack-local label like `margo_v1`.
+pub fn is_provider_voice(v: &str) -> bool {
+    troupe_media::models::is_provider_voice(v)
+}
+
 /// Route the speech calls: one TTS call per beat that has a `vo` line.
 pub fn route_tts(ctx: &Ctx, character: &Character, beat: &Beat) -> Result<Value> {
     let providers = pack::providers(ctx).unwrap_or_else(|_| json!({}));
@@ -275,13 +282,22 @@ pub fn route_tts(ctx: &Ctx, character: &Character, beat: &Beat) -> Result<Value>
         .or_else(|| Some(ctx.settings.speech_model.as_str()))
         .unwrap_or("")
         .to_string();
-    let voice = character
+    let pack_voice = character
         .voice_profile
         .get("voice_id")
         .and_then(Value::as_str)
         .or_else(|| character.voice_profile.get("voice").and_then(Value::as_str))
         .unwrap_or("")
         .to_string();
+    // Pack voice_ids ("margo_v1", "dev_v1") are pack-local labels, not
+    // provider voices: sending them verbatim makes TTS fail and the beat go
+    // silent. Only values that look like real provider voice ids pass
+    // through; everything else falls back to the configured speech voice.
+    let voice = if is_provider_voice(&pack_voice) {
+        pack_voice
+    } else {
+        ctx.settings.speech_voice.clone()
+    };
     Ok(json!({
         "provider": cfg.get("provider").and_then(Value::as_str).unwrap_or("openrouter_tts"),
         "model": model,
@@ -408,7 +424,9 @@ mod tests {
         let c = margo();
         let s = script_for(dir.path());
         let t = route_tts(&ctx, &c, &s.beats[0]).unwrap();
-        assert_eq!(t["voice"], "margo_v1");
+        // A pack-local label is not a provider voice: fall back to settings.
+        assert_eq!(t["voice"], ctx.settings.speech_voice);
+        assert!(is_provider_voice("af_bella") && !is_provider_voice("margo_v1") && !is_provider_voice(""));
         assert!(t["chars"].as_u64().unwrap() > 0);
         assert!(t["instructions"].as_str().unwrap().contains("Fast"));
     }

@@ -21,12 +21,14 @@ pub mod pack;
 pub mod qa;
 pub mod render;
 pub mod router;
+pub mod templates;
 
 use troupe_core::{Registry, Result};
 
 /// Register every cast, script and beat capability.
 pub fn register(registry: &mut Registry) -> Result<()> {
-    caps::register(registry)
+    caps::register(registry)?;
+    templates::register(registry)
 }
 
 /// Seed the built-in character packs, scripts and config into the troupe home

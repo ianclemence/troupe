@@ -28,6 +28,29 @@ fn base_url() -> String {
     b
 }
 
+/// The configured `talking_anchor.endpoint` from providers.json, when set —
+/// the config key is honoured, not decorative. Env var still wins.
+fn base_url_for(ctx: &Ctx) -> String {
+    if let Ok(b) = std::env::var("BEATAPI_BASE_URL") {
+        if !b.trim().is_empty() {
+            return b.trim().trim_end_matches('/').to_string();
+        }
+    }
+    if let Some(b) = ctx.settings.beatapi_base_url.as_deref() {
+        if !b.trim().is_empty() {
+            return b.trim().trim_end_matches('/').to_string();
+        }
+    }
+    if let Ok(cfg) = crate::pack::providers(ctx) {
+        if let Some(ep) = cfg.pointer("/talking_anchor/endpoint").and_then(Value::as_str) {
+            if !ep.trim().is_empty() {
+                return ep.trim().trim_end_matches('/').to_string();
+            }
+        }
+    }
+    base_url()
+}
+
 fn api_key() -> Result<String> {
     match std::env::var("BEATAPI_API_KEY") {
         Ok(k) if !k.trim().is_empty() => Ok(k.trim().to_string()),
@@ -42,8 +65,12 @@ pub fn available() -> bool {
 
 fn request_json(ctx: &Ctx, method: &str, path: &str, body: Option<&Value>, idem: Option<&str>) -> Result<Value> {
     let key = api_key()?;
-    let url = format!("{}{}", base_url(), path);
-    let agent = ureq::AgentBuilder::new().timeout_connect(std::time::Duration::from_secs(20)).build();
+    let url = format!("{}{}", base_url_for(ctx), path);
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(std::time::Duration::from_secs(20))
+        .timeout_read(std::time::Duration::from_secs(120))
+        .timeout_write(std::time::Duration::from_secs(120))
+        .build();
     let mut req = match method {
         "GET" => agent.get(&url),
         "POST" => agent.post(&url),
@@ -100,8 +127,12 @@ pub fn upload_file(ctx: &Ctx, path: &str) -> Result<String> {
     body.extend_from_slice(format!("Content-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\nContent-Type: {mime}\r\n\r\n").as_bytes());
     body.extend_from_slice(&bytes);
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
-    let url = format!("{}/v1/files", base_url());
-    let agent = ureq::AgentBuilder::new().timeout_connect(std::time::Duration::from_secs(20)).build();
+    let url = format!("{}/v1/files", base_url_for(ctx));
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(std::time::Duration::from_secs(20))
+        .timeout_read(std::time::Duration::from_secs(300))
+        .timeout_write(std::time::Duration::from_secs(300))
+        .build();
     let resp = agent
         .post(&url)
         .set("Authorization", &format!("Bearer {key}"))
@@ -141,10 +172,13 @@ fn public_reference_url(ctx: &Ctx, reference: &str) -> Result<String> {
 }
 
 /// Submit a Muse Video 2 task. `reference_images` may be local paths or https URLs.
-pub fn create_video(ctx: &Ctx, prompt: &str, duration: i64, aspect_ratio: &str, reference_images: &[String]) -> Result<Value> {
+pub fn create_video(ctx: &Ctx, prompt: &str, duration: i64, aspect_ratio: &str, reference_images: &[String], model: &str) -> Result<Value> {
     let dur = duration.clamp(VIDEO_MIN_DURATION, VIDEO_MAX_DURATION);
+    // The routed model wins (providers.json / character pack); the built-in
+    // Muse Video 2 slug is only the fallback for an empty route.
+    let model = if model.trim().is_empty() { VIDEO_MODEL } else { model.trim() };
     let mut body = json!({
-        "model": VIDEO_MODEL,
+        "model": model,
         "prompt": prompt,
         "duration": dur,
         "aspect_ratio": aspect_ratio,
@@ -188,6 +222,11 @@ pub fn download(ctx: &Ctx, url: &str, dest: &std::path::Path) -> Result<u64> {
 /// Estimate Muse Video 2 cost in USD for a duration.
 pub fn estimate_usd(seconds: f64) -> f64 {
     ((seconds * VIDEO_RATE_PER_SEC_USD) * 1e6).round() / 1e6
+}
+
+/// Test hook: the model slug the submit body carries for a routed model.
+pub fn video_body_model_for_test(routed: &str) -> &str {
+    if routed.trim().is_empty() { VIDEO_MODEL } else { routed.trim() }
 }
 
 /// Validate the duration for Muse Video 2 (whole seconds 4..30).

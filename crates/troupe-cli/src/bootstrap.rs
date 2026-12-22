@@ -14,7 +14,14 @@ pub fn build() -> Result<(Ctx, Registry), TroupeError> {
     let paths = Paths::discover()?;
     let settings = Arc::new(Settings::load(&paths.settings_file()));
     let store = Arc::new(Store::open(&paths.db())?);
-    let ctx = Ctx::new(store, Arc::new(paths), settings, Actor::human(Surface::Cli), Surface::Cli);
+    build_with(store, Arc::new(paths), settings)
+}
+
+/// Build around store/paths/settings the caller already opened. The CLI
+/// opens them once per invocation; re-opening per command branch doubled
+/// SQLite opens, settings loads and pack seeding on every run.
+pub fn build_with(store: Arc<Store>, paths: Arc<Paths>, settings: Arc<Settings>) -> Result<(Ctx, Registry), TroupeError> {
+    let ctx = Ctx::new(store, paths, settings, Actor::human(Surface::Cli), Surface::Cli);
     // Make a fresh home usable out of the box: write the shipped character
     // packs, scripts and config when they are not there yet (never overwrites).
     let _ = troupe_packs::seed(&ctx);

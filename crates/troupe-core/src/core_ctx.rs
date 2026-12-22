@@ -23,6 +23,11 @@ pub struct Ctx {
     pub surface: Surface,
     pub run_id: Option<String>,
     pub dry_run: bool,
+    /// True only when the dispatcher is executing this call with a human's
+    /// granted approval (Approval::Granted). Handlers that need to know a
+    /// human approved *this* invocation (e.g. MCP trust `ask`) read this;
+    /// it is never settable by a caller-supplied argument or actor claim.
+    pub approval_granted: bool,
     /// The HTTP client, created once and shared.
     pub http: Arc<Http>,
 }
@@ -35,7 +40,7 @@ impl Ctx {
         actor: Actor,
         surface: Surface,
     ) -> Self {
-        Self { store, paths, settings, actor, surface, run_id: None, dry_run: false, http: Arc::new(Http::default()) }
+        Self { store, paths, settings, actor, surface, run_id: None, dry_run: false, approval_granted: false, http: Arc::new(Http::default()) }
     }
 
     pub fn with_run(mut self, run_id: Option<String>) -> Self {
@@ -201,6 +206,33 @@ impl Http {
         }
         match req.send_bytes(bytes) {
             Ok(resp) => Ok(resp.status()),
+            Err(ureq::Error::Status(code, resp)) => {
+                let body = resp.into_string().unwrap_or_default();
+                Err(format!("HTTP {code}: {body}"))
+            }
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    /// PUT raw bytes (a resumable upload's media step) and return the JSON
+    /// response body, so callers can read the created resource's id.
+    pub fn put_bytes_json(
+        &self,
+        url: &str,
+        token: Option<&str>,
+        bytes: &[u8],
+        content_type: &str,
+    ) -> std::result::Result<(u16, Value), String> {
+        let mut req = self.agent.put(url).set("Content-Type", content_type);
+        if let Some(t) = token {
+            req = req.set("Authorization", &format!("Bearer {t}"));
+        }
+        match req.send_bytes(bytes) {
+            Ok(resp) => {
+                let status = resp.status();
+                let text = resp.into_string().map_err(|e| e.to_string())?;
+                Ok((status, serde_json::from_str(&text).unwrap_or(Value::String(text))))
+            }
             Err(ureq::Error::Status(code, resp)) => {
                 let body = resp.into_string().unwrap_or_default();
                 Err(format!("HTTP {code}: {body}"))

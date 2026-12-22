@@ -126,6 +126,12 @@ impl<'a> Client<'a> {
                 urls.push(format!("data:image/png;base64,{b64}"));
             }
         }
+        if urls.is_empty() {
+            return Err(TroupeError::provider(format!(
+                "OpenRouter returned no image data for this generation: {}",
+                v.to_string().chars().take(300).collect::<String>()
+            )));
+        }
         let cost = v.pointer("/usage/cost").and_then(Value::as_f64);
         let gen_id = v.get("id").and_then(Value::as_str).map(str::to_string);
         Ok((urls, cost, gen_id))
@@ -167,12 +173,18 @@ impl<'a> Client<'a> {
         Ok(parse_job(&v))
     }
 
-    /// Download a completed video's bytes from an unsigned URL.
+    /// Download a completed video's bytes. Same-origin (unsigned) URLs use
+    /// the API token; provider-signed URLs on other https hosts are fetched
+    /// without a token (the signature is the credential, and sending our
+    /// bearer token to a third-party host would leak it).
     pub fn download_video(&self, url: &str) -> Result<Vec<u8>> {
-        if !self.same_origin(url) {
-            return Err(TroupeError::provider("refusing to download a video URL outside the configured origin"));
+        if self.same_origin(url) {
+            return self.ctx.http.download(url, Some(self.token()?)).map_err(TroupeError::provider);
         }
-        self.ctx.http.download(url, Some(self.token()?)).map_err(TroupeError::provider)
+        if url.starts_with("https://") {
+            return self.ctx.http.download(url, None).map_err(TroupeError::provider);
+        }
+        Err(TroupeError::provider("refusing to download a video from a non-https URL outside the configured origin"))
     }
 
     /// List video models (public, no key).

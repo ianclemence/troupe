@@ -8,6 +8,7 @@
 
 pub mod caps;
 pub mod creative;
+pub mod provider;
 pub mod models;
 pub mod openrouter;
 
@@ -17,5 +18,6 @@ use troupe_core::{Registry, Result};
 pub fn register(registry: &mut Registry) -> Result<()> {
     caps::register(registry)?;
     creative::register(registry)?;
+    provider::register(registry)?;
     Ok(())
 }

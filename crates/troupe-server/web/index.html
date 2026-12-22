@@ -680,7 +680,19 @@
     var parts = s.split(/[\\/]/); return parts[parts.length - 1] || '';
   }
   function mediaUrl(path) {
-    var b = baseName(path); return b ? '/api/media/' + encodeURIComponent(b) : '';
+    // Asset paths are absolute under <home>/outputs/...; the media route is
+    // relative to outputs/. Keep nested clip paths (clips/<char>/<clip>/…),
+    // and carry the page token as a query param because <img>/<video> src
+    // cannot send an Authorization header.
+    var s = str(path).split(/[?#]/)[0].replace(/\\/g, '/');
+    var rel = '';
+    var i = s.indexOf('/outputs/');
+    if (i >= 0) rel = s.slice(i + '/outputs/'.length);
+    else if (s.indexOf('outputs/') === 0) rel = s.slice('outputs/'.length);
+    else if (s.indexOf('/') >= 0 && s.indexOf('clips/') === 0) rel = s;
+    else rel = baseName(s);
+    if (!rel) return '';
+    return '/api/media/' + rel.split('/').map(encodeURIComponent).join('/') + '?token=' + encodeURIComponent(TOKEN);
   }
   function dateStr(iso) {
     if (!iso) return '';
@@ -2923,12 +2935,12 @@
       html += '<div class="empty"><div class="glyph">' + icon('film', 24) + '</div><h3>No clips rendered yet</h3><p>Pick a script above and press Render preview. The finished clip, its captions.srt, QA report and cost ledger land under outputs/clips/&lt;character&gt;/&lt;clip&gt;/.</p></div>';
     } else {
       html += '<div class="grid g3">' + clips.map(function (k) {
-        var src = '/api/media/' + str(k.final);
+        var src = mediaUrl(k.final);
         return '<div class="card gen-card"><div class="card-body">' +
           '<video controls preload="metadata" playsinline style="width:100%;border-radius:12px;background:#111" src="' + esc(src) + '"></video>' +
           '<h3>' + esc(k.clip_id) + (k.qa_ok === true ? ' <span class="badge ok">QA ok</span>' : k.qa_ok === false ? ' <span class="badge warn">QA issues</span>' : '') + '</h3>' +
           '<p>' + esc(k.character_id) + ' · ' + esc(String(Number(k.duration || 0).toFixed(1))) + 's · $' + esc(String(Number(k.cost_usd || 0).toFixed(4))) + '</p>' +
-          '<div class="actions"><a class="btn sm" href="' + esc(src) + '" target="_blank" rel="noopener">Open final.mp4</a>' + (k.captions ? '<a class="btn sm" href="/api/media/' + esc(str(k.captions)) + '" target="_blank" rel="noopener">captions.srt</a>' : '') + '</div>' +
+          '<div class="actions"><a class="btn sm" href="' + esc(src) + '" target="_blank" rel="noopener">Open final.mp4</a>' + (k.captions ? '<a class="btn sm" href="' + esc(mediaUrl(k.captions)) + '" target="_blank" rel="noopener">captions.srt</a>' : '') + '</div>' +
           '</div></div>';
       }).join('') + '</div>';
     }

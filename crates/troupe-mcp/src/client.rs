@@ -6,9 +6,9 @@
 //!
 //! | Trust | An agent's call |
 //! | --- | --- |
-//! | `ask` (default) | `mcp.call` is refused by the registry with `approval_required`; a human approves the plan. |
-//! | `allow` | The agent may call through `mcp.call_trusted`, which re-reads the stored trust and refuses anything but `allow`. |
-//! | `deny` | The tools are not offered, and both call paths refuse an agent. |
+//! | `ask` (default) | `mcp.call` is a Remote capability: the dispatcher queues the stored invocation and returns a plan + single-use token; a human approves the token and the replay runs with the granted approval visible to the handler (`ctx.approval_granted`). |
+//! | `allow` | The agent may call directly through `mcp.call_trusted` (Exec), which re-reads the stored trust and refuses anything but `allow`. |
+//! | `deny` | Refused for every actor on every path, including discovery (`mcp.test`). |
 //!
 //! Only a person may configure a server (`mcp.add`, `mcp.trust` are human-only).
 //! Secrets live in an owner-only file, never in the database or the audit.
@@ -94,48 +94,70 @@ pub fn stdio_call(def: &ServerDef, method: &str, params: Value) -> Result<Value>
         .spawn()
         .map_err(|e| TroupeError::provider(format!("cannot start `{command}`: {e}")))?;
     let mut stdin = child.stdin.take().ok_or_else(|| TroupeError::internal("no stdin"))?;
-    let mut stdout = BufReader::new(child.stdout.take().ok_or_else(|| TroupeError::internal("no stdout"))?);
+    let stdout = child.stdout.take().ok_or_else(|| TroupeError::internal("no stdout"))?;
+    // Drain stderr on a thread so a chatty server cannot block on a full pipe.
+    if let Some(mut stderr) = child.stderr.take() {
+        std::thread::spawn(move || {
+            use std::io::Read;
+            let mut buf = [0u8; 4096];
+            while matches!(stderr.read(&mut buf), Ok(n) if n > 0) {}
+        });
+    }
+    // Responses arrive on a channel with a real deadline: `timeout_seconds`
+    // is enforced here, not just stored (a hung server is killed below).
+    let (tx, rx) = std::sync::mpsc::channel::<Value>();
+    std::thread::spawn(move || {
+        let mut reader = BufReader::new(stdout);
+        loop {
+            let mut line = String::new();
+            match reader.read_line(&mut line) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {
+                    if let Ok(v) = serde_json::from_str::<Value>(line.trim()) {
+                        if v.get("id").is_some() && tx.send(v).is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    let read_response = |rx: &std::sync::mpsc::Receiver<Value>| -> Option<Value> {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(clamp_timeout(def.timeout_seconds));
+        loop {
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            if remaining.is_zero() {
+                return None;
+            }
+            match rx.recv_timeout(remaining) {
+                Ok(v) => return Some(v),
+                Err(_) => return None,
+            }
+        }
+    };
 
     let init = json!({
         "jsonrpc": "2.0", "id": 1, "method": "initialize",
         "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "troupe", "version": env!("CARGO_PKG_VERSION")}}
     });
     send(&mut stdin, &init)?;
-    let _ = read_response(&mut stdout, def.timeout_seconds);
+    let _ = read_response(&rx);
     // The initialized notification, then the call.
     let note = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
     send(&mut stdin, &note)?;
     let call = json!({"jsonrpc": "2.0", "id": 2, "method": method, "params": params});
     send(&mut stdin, &call)?;
-    let response = read_response(&mut stdout, def.timeout_seconds);
+    let response = read_response(&rx);
     drop(stdin);
     let _ = child.kill();
     let _ = child.wait();
-    response.ok_or_else(|| TroupeError::provider(format!("server `{}` gave no response", def.name)))
+    response.ok_or_else(|| TroupeError::provider(format!("server `{}` gave no response within {}s", def.name, clamp_timeout(def.timeout_seconds))))
 }
 
 fn send(stdin: &mut std::process::ChildStdin, msg: &Value) -> Result<()> {
     writeln!(stdin, "{}", msg).map_err(|e| TroupeError::provider(format!("write failed: {e}")))?;
     stdin.flush().map_err(|e| TroupeError::provider(format!("flush failed: {e}")))?;
     Ok(())
-}
-
-fn read_response(reader: &mut BufReader<std::process::ChildStdout>, timeout_seconds: u64) -> Option<Value> {
-    let _ = timeout_seconds; // blocking read; the OS timeout is handled at process level by the caller
-    loop {
-        let mut line = String::new();
-        match reader.read_line(&mut line) {
-            Ok(0) => return None,
-            Ok(_) => {
-                if let Ok(v) = serde_json::from_str::<Value>(line.trim()) {
-                    if v.get("id").is_some() {
-                        return Some(v);
-                    }
-                }
-            }
-            Err(_) => return None,
-        }
-    }
 }
 
 /// A minimal named environment: the system basics only, never troupe's keys.
@@ -183,8 +205,25 @@ pub fn http_call(ctx: &Ctx, def: &ServerDef, method: &str, params: Value) -> Res
     Ok(v)
 }
 
-/// Discover the tools a server advertises.
+/// Discover the tools a server advertises. Discovery starts the server
+/// process too, so it is gated exactly like a call: disabled and `deny`
+/// servers are refused for everyone, and an agent needs a granted approval
+/// for an `ask` server (`mcp.test` is Remote-tier, so the dispatcher queues
+/// the token before this handler ever runs unapproved).
 pub fn list_tools(ctx: &Ctx, def: &ServerDef) -> Result<Vec<ToolDef>> {
+    if !def.enabled {
+        return Err(TroupeError::denied(format!("server `{}` is disabled", def.name)));
+    }
+    if def.trust == "deny" {
+        return Err(TroupeError::denied(format!("server `{}` is denied", def.name)));
+    }
+    if ctx.actor.is_agent() && def.trust != "allow" && !ctx.approval_granted {
+        return Err(TroupeError::ApprovalRequired {
+            capability: format!("mcp.test:{}", def.id),
+            reason: format!("server `{}` is marked `ask`: a human must approve testing it", def.name),
+            token: None,
+        });
+    }
     let v = if def.transport == "stdio" {
         stdio_call(def, "tools/list", json!({}))?
     } else {
@@ -224,20 +263,26 @@ pub fn call_tool(ctx: &Ctx, def: &ServerDef, tool: &str, args: Value) -> Result<
 }
 
 /// Enforce a server's trust level for the calling actor.
-/// A person is never asked (they chose the server); an agent is refused
-/// unless the trust is exactly `allow` and the call came through the trusted
-/// path, or `ask` and a human approved it.
+/// `deny` refuses every actor. A person is never asked for `ask`/`allow`
+/// (they configured the server). An agent needs either the trusted path for
+/// an `allow` server, or a human's granted approval on this invocation
+/// (`ctx.approval_granted`, set by the dispatcher only for a replayed
+/// approval token or an explicit human grant) for `ask` (and for `allow`
+/// via the non-trusted path).
 pub fn enforce_trust(ctx: &Ctx, def: &ServerDef, trusted_path: bool) -> Result<()> {
+    if def.trust == "deny" {
+        return Err(TroupeError::denied(format!("server `{}` is denied", def.name)));
+    }
     if !ctx.actor.is_agent() {
         return Ok(());
     }
     match def.trust.as_str() {
-        "allow" if trusted_path => Ok(()),
+        "allow" if trusted_path || ctx.approval_granted => Ok(()),
         "allow" => Err(TroupeError::denied(format!(
             "server `{}` is trusted; call the trusted path",
             def.name
         ))),
-        "deny" => Err(TroupeError::denied(format!("server `{}` is denied to agents", def.name))),
+        _ if ctx.approval_granted => Ok(()),
         _ => Err(TroupeError::ApprovalRequired {
             capability: format!("mcp.call:{}:{}", def.id, def.name),
             reason: format!("server `{}` is marked `ask`: a human must approve this tool call", def.name),
@@ -298,8 +343,13 @@ mod tests {
         assert!(enforce_trust(&ctx, &mk("deny"), true).is_err());
         assert!(enforce_trust(&ctx, &mk("allow"), true).is_ok());
         assert!(enforce_trust(&ctx, &mk("allow"), false).is_err());
-        // A human is never asked.
+        // Granted approval (a human approved this exact invocation) passes `ask`.
+        let mut granted = ctx.clone();
+        granted.approval_granted = true;
+        assert!(enforce_trust(&granted, &mk("ask"), false).is_ok());
+        // A human is never asked for `ask`/`allow`, but `deny` refuses everyone.
         ctx.actor = troupe_core::Actor::human(troupe_core::Surface::Cli);
-        assert!(enforce_trust(&ctx, &mk("deny"), false).is_ok());
+        assert!(enforce_trust(&ctx, &mk("ask"), false).is_ok());
+        assert!(enforce_trust(&ctx, &mk("deny"), false).is_err());
     }
 }

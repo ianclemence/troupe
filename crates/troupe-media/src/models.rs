@@ -229,6 +229,28 @@ pub fn estimate_image_usd(model: &str, n: u32) -> f64 {
 }
 
 /// A rough speech estimate per character.
+/// Whether a string looks like a real TTS provider voice id (Kokoro voices
+/// like `af_bella`, OpenAI-style names like `alloy`/`sarah`, or a long
+/// alphanumeric ElevenLabs id) rather than a pack/persona-local label like
+/// `margo_v1`. Shared by media.speech (persona voices) and the packs router.
+pub fn is_provider_voice(v: &str) -> bool {
+    let v = v.trim();
+    if v.is_empty() {
+        return false;
+    }
+    const NAMED: &[&str] = &["alloy", "ash", "coral", "echo", "fable", "onyx", "nova", "sage", "shimmer", "sarah", "verse", "marin", "cedar"];
+    if NAMED.contains(&v) {
+        return true;
+    }
+    if let Some((fam, name)) = v.split_once('_') {
+        return fam.len() == 2
+            && fam.chars().all(|c| c.is_ascii_alphabetic())
+            && !name.is_empty()
+            && name.chars().all(|c| c.is_ascii_alphabetic());
+    }
+    v.len() >= 16 && v.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
 pub fn estimate_speech_usd(text: &str) -> f64 {
     // Many TTS models are priced per character; ~$15 per 1M characters is a
     // middle estimate for the premium ones.

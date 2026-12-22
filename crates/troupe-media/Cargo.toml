@@ -23,3 +23,7 @@ troupe-browser.workspace = true
 troupe-projects.workspace = true
 troupe-edit.workspace = true
 troupe-packs.workspace = true
+troupe-server.workspace = true
+tokio.workspace = true
+axum.workspace = true
+ureq.workspace = true

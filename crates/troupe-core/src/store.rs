@@ -620,6 +620,37 @@ impl Store {
         Ok(n == 1)
     }
 
+    /// Atomically claim a pending token for execution: flip it to `granted`
+    /// in one UPDATE guarded by `state = 'pending'`, and return the stored
+    /// row only to the caller that won the claim. This must happen *before*
+    /// the approved invocation runs, so two concurrent approves cannot both
+    /// execute the side effect. Returns None when the token is not pending.
+    pub fn claim_approval(&self, token: &str) -> Result<Option<ApprovalRow>> {
+        let claimed = {
+            let conn = self.conn.lock().expect("store lock");
+            let n = conn.execute(
+                "UPDATE approvals SET state = 'granted', decided_at = ?2 WHERE token = ?1 AND state = 'pending'",
+                params![token, now()],
+            )?;
+            n == 1
+        };
+        if claimed {
+            self.get_approval(token)
+        } else {
+            Ok(None)
+        }
+    }
+
+    /// Record the outcome of an already-claimed approval (state unchanged).
+    pub fn set_approval_result(&self, token: &str, result: &Value) -> Result<()> {
+        let conn = self.conn.lock().expect("store lock");
+        conn.execute(
+            "UPDATE approvals SET result = ?2 WHERE token = ?1",
+            params![token, result.to_string()],
+        )?;
+        Ok(())
+    }
+
     pub fn list_approvals(&self, state: Option<&str>) -> Result<Vec<ApprovalRow>> {
         let conn = self.conn.lock().expect("store lock");
         // One SQL statement and one closure type, with the state as an optional
@@ -732,6 +763,46 @@ impl Store {
             ],
         )?;
         Ok(())
+    }
+
+    /// Assets belonging to one run (newest first). Filtering in SQL avoids
+    /// loading and dropping every other run's assets on a long-lived store.
+    pub fn list_assets_for_run(&self, run_id: &str, limit: usize) -> Result<Vec<Value>> {
+        let conn = self.conn.lock().expect("store lock");
+        let mut stmt = conn.prepare("SELECT id, persona_id, run_id, kind, path, url, model, prompt, job_id, meta, created_at FROM assets WHERE run_id = ?1 ORDER BY created_at DESC LIMIT ?2")?;
+        let rows = stmt.query_map(params![run_id, limit as i64], |r| {
+            Ok(serde_json::json!({
+                "id": r.get::<_, String>(0)?,
+                "persona_id": r.get::<_, Option<String>>(1)?,
+                "run_id": r.get::<_, Option<String>>(2)?,
+                "kind": r.get::<_, String>(3)?,
+                "path": r.get::<_, Option<String>>(4)?,
+                "url": r.get::<_, Option<String>>(5)?,
+                "model": r.get::<_, Option<String>>(6)?,
+                "prompt": r.get::<_, Option<String>>(7)?,
+                "job_id": r.get::<_, Option<String>>(8)?,
+                "meta": r.get::<_, String>(9)?,
+                "created_at": r.get::<_, String>(10)?,
+            }))
+        })?;
+        let mut out = Vec::new();
+        for r in rows {
+            out.push(r?);
+        }
+        Ok(out)
+    }
+
+    /// Counts of assets grouped by kind (for /api/stats) without loading rows.
+    pub fn asset_counts_by_kind(&self) -> Result<std::collections::BTreeMap<String, usize>> {
+        let conn = self.conn.lock().expect("store lock");
+        let mut stmt = conn.prepare("SELECT kind, COUNT(*) FROM assets GROUP BY kind")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as usize)))?;
+        let mut out = std::collections::BTreeMap::new();
+        for r in rows {
+            let (k, n) = r?;
+            out.insert(k, n);
+        }
+        Ok(out)
     }
 
     pub fn list_assets(&self, persona_id: Option<&str>, limit: usize) -> Result<Vec<Value>> {

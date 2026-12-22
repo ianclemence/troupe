@@ -16,7 +16,7 @@ use crate::models::{Character, Look};
 
 /// The instruction that tells the model what each reference is for.
 pub const REFERENCE_INSTRUCTION: &str =
-    "Use ref 1 for face, hair, freckles, beauty mark and setting. Use ref 3 for wardrobe only; ignore its studio background.";
+    "Use ref 1 for face, hair and setting (including this character's own distinctive features from the face block). Use ref 3 for wardrobe only; ignore its studio background.";
 
 /// Resolve a character + look into identity data. `expression` may name an
 /// entry in `references.expressions`; when present the expression reference is
@@ -61,8 +61,16 @@ pub fn build_identity(c: &Character, look_id: &str, expression: Option<&str>) ->
     refs.push(look.image.clone());
     let mut expression_ref = Value::Null;
     if let Some(expr) = expression {
-        if let Some(p) = c.references.pointer(&format!("/expressions/{expr}")).and_then(Value::as_str) {
-            expression_ref = json!(p);
+        match c.references.pointer(&format!("/expressions/{expr}")).and_then(Value::as_str) {
+            Some(p) => expression_ref = json!(p),
+            // A mistyped expression must not silently drop its reference.
+            None => {
+                return Err(format!(
+                    "character `{}` has no expression reference `{expr}` (expressions: {})",
+                    c.id,
+                    c.references.pointer("/expressions").and_then(Value::as_object).map(|o| o.keys().cloned().collect::<Vec<_>>().join(", ")).unwrap_or_default()
+                ));
+            }
         }
     }
 
@@ -147,10 +155,12 @@ mod tests {
     }
 
     #[test]
-    fn an_expression_reference_is_optional() {
+    fn an_expression_reference_is_optional_but_unknown_is_an_error() {
         let id = build_identity(&pack(), "look1_knit", Some("skeptical")).unwrap();
         assert_eq!(id["expression_ref"], "refs/exp_skeptical.png");
-        let id = build_identity(&pack(), "look1_knit", Some("unknown")).unwrap();
+        let id = build_identity(&pack(), "look1_knit", None).unwrap();
         assert!(id["expression_ref"].is_null());
+        let err = build_identity(&pack(), "look1_knit", Some("unknown")).unwrap_err();
+        assert!(err.contains("no expression reference `unknown`"), "{err}");
     }
 }

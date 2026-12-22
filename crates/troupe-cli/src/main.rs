@@ -15,7 +15,7 @@ mod bootstrap;
 mod render;
 mod tui_backend;
 
-use bootstrap::build;
+use bootstrap::{build, build_with};
 use tui_backend::CliBackend;
 
 /// Open a URL in the default browser, or do nothing when that is not possible.
@@ -263,7 +263,7 @@ enum SeriesCmd {
         #[arg(long)]
         cast: Vec<String>,
     },
-    /// Produce an episode (or all) into clips, voiceover and a render.
+    /// Produce an episode (or all): shots and voiceover (render separately with episode.render).
     Produce {
         project: String,
         #[arg(long)]
@@ -411,7 +411,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
 
     match &cli.command {
         Command::Groups => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let groups = registry.groups();
             if cli.json {
                 println!("{}", serde_json::to_string_pretty(&groups).unwrap());
@@ -423,7 +423,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Capabilities { group, query } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let caps = registry.search(query.as_deref(), group.as_deref(), 500);
             if cli.json {
                 println!("{}", serde_json::to_string_pretty(&caps).unwrap());
@@ -436,7 +436,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Describe { id } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let cap = registry.get(id).ok_or_else(|| TroupeError::not_found(format!("no capability `{id}`")))?;
             let info = cap.info();
             if cli.json {
@@ -457,7 +457,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Call { id, args, run, key } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let args_value = render::parse_args(args)?;
             let mut req = InvokeRequest::new(id).args(args_value).dry_run(cli.plan);
             if let Some(r) = run {
@@ -510,7 +510,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Reel { persona, product, brief, platform, seconds, mode, video_model, text_model, no_voiceover } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let args = render::without_nulls(serde_json::json!({
                 "persona": persona, "product": product, "brief": brief,
                 "platform": platform, "seconds": seconds, "mode": mode,
@@ -537,13 +537,13 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
                 Ok(())
             }
             ApprovalCmd::Approve { token } => {
-                let (_, registry) = build()?;
+                let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
                 let r = registry.approve(&ctx, token)?;
                 print_result(&cli, &r.to_json());
                 Ok(())
             }
             ApprovalCmd::Deny { token } => {
-                let (_, registry) = build()?;
+                let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
                 registry.deny(&ctx, token)?;
                 println!("declined {token}");
                 Ok(())
@@ -568,7 +568,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Mcp { client, list } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let server = troupe_mcp::McpServer::new(Arc::new(registry), ctx.clone(), client.clone());
             if *list {
                 println!("{}", serde_json::to_string_pretty(&troupe_mcp::server::tools()).unwrap());
@@ -578,7 +578,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Web { port, print, no_open } => {
-            let (ctx, registry) = build()?;
+            let (ctx, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let state = std::sync::Arc::new(troupe_server::AppState::new(std::sync::Arc::new(registry), ctx, *port));
             if *print {
                 println!("http://127.0.0.1:{port}/");
@@ -604,12 +604,12 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Tui => {
-            let (ctx, registry) = build()?;
+            let (ctx, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             troupe_tui::run(CliBackend { ctx, registry }).map_err(|e| TroupeError::internal(e.to_string()))?;
             Ok(())
         }
         Command::Skills { name } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             match name {
                 Some(n) => {
                     let r = registry.dispatch(&ctx, &InvokeRequest::new("skills.get").args(serde_json::json!({"name": n})), Approval::NotRequired)?;
@@ -633,14 +633,14 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Render { run, output } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let args = render::without_nulls(serde_json::json!({"run": run, "output": output}));
             let r = registry.dispatch(&ctx, &InvokeRequest::new("render.reel").args(args).dry_run(cli.plan), if cli.yes { Approval::Granted } else { Approval::NotRequired })?;
             print_result(&cli, &r.to_json());
             Ok(())
         }
         Command::Hooks { persona, product, brief, count, hook, platform, seconds } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let args = render::without_nulls(serde_json::json!({
                 "persona": persona, "product": product, "brief": brief, "count": count,
                 "hooks": if hook.is_empty() { None } else { Some(hook.clone()) },
@@ -651,7 +651,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Formats => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let r = registry.dispatch(&ctx, &InvokeRequest::new("hooks.formats").args(serde_json::json!({})), Approval::NotRequired)?;
             let data = r.outcome.map(|o| o.data).unwrap_or_default();
             if cli.json {
@@ -665,26 +665,26 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
         }
         Command::Project { cmd } => match cmd {
             ProjectCmd::Create { title, kind, brief } => {
-                let (_, registry) = build()?;
+                let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
                 let r = registry.dispatch(&ctx, &InvokeRequest::new("project.create").args(serde_json::json!({"title": title, "kind": kind, "brief": brief})), if cli.yes { Approval::Granted } else { Approval::NotRequired })?;
                 print_result(&cli, &r.to_json());
                 Ok(())
             }
             ProjectCmd::List => {
-                let (_, registry) = build()?;
+                let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
                 let r = registry.dispatch(&ctx, &InvokeRequest::new("project.list").args(serde_json::json!({})), Approval::NotRequired)?;
                 print_result(&cli, &r.to_json());
                 Ok(())
             }
             ProjectCmd::Get { id } => {
-                let (_, registry) = build()?;
+                let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
                 let r = registry.dispatch(&ctx, &InvokeRequest::new("project.get").args(serde_json::json!({"id": id})), Approval::NotRequired)?;
                 print_result(&cli, &r.to_json());
                 Ok(())
             }
         },
         Command::Series { cmd } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let approval = if cli.yes { Approval::Granted } else { Approval::NotRequired };
             match cmd {
                 SeriesCmd::Plan { project, episodes, scenes, cast } => {
@@ -706,7 +706,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Pack { cmd } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let approval = Approval::NotRequired;
             let args: serde_json::Value = match &cmd {
                 PackCmd::List => serde_json::json!({}),
@@ -731,7 +731,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Beat { cmd } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let approval = if cli.yes { Approval::Granted } else { Approval::NotRequired };
             let (cap, args) = match &cmd {
                 BeatCmd::Plan { script, character, look } => ("beat.plan", render::without_nulls(serde_json::json!({"script": script, "character": character, "look": look}))),
@@ -757,13 +757,13 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Social => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let r = registry.dispatch(&ctx, &InvokeRequest::new("social.status").args(serde_json::json!({})), Approval::NotRequired)?;
             print_result(&cli, &r.to_json());
             Ok(())
         }
         Command::Publish { run, platform, caption, account } => {
-            let (_, registry) = build()?;
+            let (_, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let args = render::without_nulls(serde_json::json!({"run": run, "platform": platform, "caption": caption, "account": account}));
             let r = registry.dispatch(&ctx, &InvokeRequest::new("studio.publish").args(args).dry_run(cli.plan), if cli.yes { Approval::Granted } else { Approval::NotRequired })?;
             print_result(&cli, &r.to_json());
@@ -780,7 +780,7 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
         Command::Doctor => {
-            let (_, registry) = build()?;
+            let (doctor_ctx, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
             let key_set = settings.api_key().map(|k| !k.is_empty()).unwrap_or(false);
             let checks = serde_json::json!([
                 {"name": "openrouter key", "ok": key_set, "detail": if key_set { "OPENROUTER_API_KEY is set".to_string() } else { "OPENROUTER_API_KEY is not set; generation will fail".to_string() }},
@@ -789,6 +789,8 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
                 {"name": "budget", "ok": true, "detail": format!("cap ${:.2}", settings.budget_cap_usd)},
                 {"name": "video model", "ok": true, "detail": settings.video_model.clone()},
                 {"name": "image model", "ok": true, "detail": settings.image_model.clone()},
+                doctor_check_ffmpeg(),
+                doctor_check_browser(&doctor_ctx),
             ]);
             if cli.json {
                 println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": key_set, "troupe_home": paths.root, "checks": checks})).unwrap());
@@ -801,6 +803,26 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             Ok(())
         }
     }
+}
+
+fn doctor_check_ffmpeg() -> serde_json::Value {
+    let ok = ffmpeg_ok();
+    serde_json::json!({"name": "ffmpeg", "ok": ok, "detail": if ok { "found on PATH (rendering and clips need it)" } else { "not found on PATH; clip assembly and rendering will fail" }})
+}
+
+fn doctor_check_browser(ctx: &troupe_core::Ctx) -> serde_json::Value {
+    let ok = troupe_browser::binary(ctx).is_some();
+    serde_json::json!({"name": "agent-browser", "ok": ok, "detail": if ok { "found (browser.* capabilities available)" } else { "not found; browser.* capabilities will fail unsupported" }})
+}
+
+fn ffmpeg_ok() -> bool {
+    std::process::Command::new("ffmpeg")
+        .arg("-version")
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
 }
 
 fn print_result(cli: &Cli, value: &serde_json::Value) {

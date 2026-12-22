@@ -10,13 +10,16 @@ use troupe_core::{Registry, Result};
 
 pub mod caps;
 pub mod series;
+pub mod team;
 
 pub use caps::register as register_caps;
 pub use series::register as register_series;
+pub use team::register as register_team;
 
 /// Register every project and series capability.
 pub fn register(registry: &mut Registry) -> Result<()> {
     register_caps(registry)?;
     register_series(registry)?;
+    register_team(registry)?;
     Ok(())
 }

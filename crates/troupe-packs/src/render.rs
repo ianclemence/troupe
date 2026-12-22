@@ -32,6 +32,26 @@ pub enum Mode {
 }
 
 impl Mode {
+    /// Resolve the effective mode for a context: an explicit choice always
+    /// wins; the default is live when a provider key is configured either
+    /// in the environment or in settings (a key only in settings.toml must
+    /// not silently turn an explicit live render into a preview plan).
+    pub fn parse_for(ctx: &Ctx, s: &Option<String>) -> Mode {
+        match s.as_deref().map(str::trim) {
+            Some("live") => Mode::Live,
+            Some("preview") => Mode::Preview,
+            _ => {
+                let env_key = std::env::var("OPENROUTER_API_KEY").map(|v| !v.trim().is_empty()).unwrap_or(false);
+                let settings_key = ctx.settings.api_key().map(|k| !k.trim().is_empty()).unwrap_or(false);
+                if env_key || settings_key {
+                    Mode::Live
+                } else {
+                    Mode::Preview
+                }
+            }
+        }
+    }
+
     pub fn parse(s: &Option<String>) -> Mode {
         match s.as_deref().map(str::trim) {
             Some("live") => Mode::Live,
@@ -103,6 +123,7 @@ fn pipeline_ctx(ctx: &Ctx, run_id: &str) -> Ctx {
         surface: Surface::Agent,
         run_id: Some(run_id.to_string()),
         dry_run: false,
+        approval_granted: ctx.approval_granted,
         http: ctx.http.clone(),
     }
 }
@@ -145,7 +166,39 @@ fn generation_prompt(character: &Character, script: &Script, beat: &Beat, ident:
             beat.vo.clone().unwrap_or_default()
         ),
     };
-    format!("{base} {positive}")
+    let negative = ident["negative"].as_str().unwrap_or("").trim();
+    if negative.is_empty() {
+        format!("{base} {positive}")
+    } else {
+        // Providers used here take no separate negative-prompt field, so the
+        // pack's negative prompt rides along as an explicit avoid instruction
+        // instead of being silently dropped.
+        format!("{base} {positive} Avoid: {negative}.")
+    }
+}
+
+/// The highest resolution the model supports that is no higher than 1080p
+/// (unknown models keep the 1080p request; the provider validates).
+fn anchor_resolution(model: &str) -> String {
+    let Some(m) = troupe_media::models::video_model(model) else {
+        return "1080p".into();
+    };
+    // The highest resolution the model supports at or below 1080p; if it
+    // supports none at or below 1080p (e.g. a 2K-only model), its lowest.
+    let rank = |r: &str| match r { "480p" => 480, "720p" => 720, "768p" => 768, "1080p" => 1080, "2K" => 2000, "4K" => 4000, _ => -1 };
+    let mut ranked: Vec<(i32, &str)> = m.resolutions.iter().map(|r| (rank(r), *r)).filter(|(k, _)| *k > 0).collect();
+    ranked.sort_by_key(|(k, _)| *k);
+    ranked.iter().rev().find(|(k, _)| *k <= 1080).or_else(|| ranked.first()).map(|(_, r)| r.to_string()).unwrap_or_else(|| "1080p".into())
+}
+
+/// Test hook for the generation prompt (not a public API).
+pub fn generation_prompt_for_test(character: &Character, script: &Script, beat: &Beat, ident: &Value) -> String {
+    generation_prompt(character, script, beat, ident)
+}
+
+/// Test hook: the anchor resolution chosen for a model.
+pub fn anchor_resolution_for_test(model: &str) -> String {
+    anchor_resolution(model)
 }
 
 /// Sleep helper for polling a video job.
@@ -248,13 +301,34 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
                     let aspect = character.generation_defaults.get("aspect_ratio").and_then(Value::as_str).unwrap_or("9:16");
                     let prompt = generation_prompt(&character, &script, beat, &ident);
                     let ref_files: Vec<String> = refs.iter().map(|r| pack::ref_path(ctx, &character.id, r).display().to_string()).collect();
-                    match crate::beatapi::create_video(ctx, &prompt, dur, aspect, &ref_files) {
+                    match crate::beatapi::create_video(ctx, &prompt, dur, aspect, &ref_files, &log.model) {
                         Ok(task) => {
                             log.generated = true;
                             log.references = refs.clone();
                             log.look_id = Some(script.look_id.clone());
-                            models_used.push(("video", log.model.clone(), dur as f64, crate::beatapi::estimate_usd(dur as f64)));
+                            let est_usd = crate::beatapi::estimate_usd(dur as f64);
+                            models_used.push(("video", log.model.clone(), dur as f64, est_usd));
                             let task_id = task.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+                            // BeatAPI spend belongs in the same DB ledger the
+                            // budget cap reads (the CSV is a per-clip record,
+                            // not the enforcement ledger).
+                            if !task_id.is_empty() {
+                                let _ = ctx.store.insert_spend(&troupe_core::SpendRow {
+                                    id: format!("sp_{}", uuid::Uuid::new_v4().simple()),
+                                    run_id: Some(run_id.clone()),
+                                    capability: "beat.generate".into(),
+                                    model: log.model.clone(),
+                                    provider: "beatapi".into(),
+                                    kind: "video".into(),
+                                    estimated_usd: est_usd,
+                                    actual_usd: None,
+                                    job_id: Some(task_id.clone()),
+                                    status: "submitted".into(),
+                                    output: None,
+                                    created_at: troupe_core::now(),
+                                });
+                                let _ = ctx.store.add_run_cost(&run_id, est_usd);
+                            }
                             let mut file: Option<String> = None;
                             if opts.poll && !task_id.is_empty() {
                                 let deadline = std::time::Instant::now() + std::time::Duration::from_secs(opts.wait_seconds.max(1));
@@ -266,7 +340,12 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
                                                 if let Some(u) = crate::beatapi::output_url(&t) {
                                                     let dest = dir.join(format!("anchor_{i:02}.mp4"));
                                                     match crate::beatapi::download(ctx, &u, &dest) {
-                                                        Ok(_) => file = Some(dest.display().to_string()),
+                                                        Ok(_) => {
+                                                            file = Some(dest.display().to_string());
+                                                            if let Ok(Some(row)) = ctx.store.get_spend_by_job(&task_id) {
+                                                                let _ = ctx.store.update_spend(&row.id, "completed", Some(row.estimated_usd), Some(&dest.display().to_string()));
+                                                            }
+                                                        }
                                                         Err(e) => notes.push(format!("downloading Muse Video {task_id} failed: {e}")),
                                                     }
                                                 } else {
@@ -346,7 +425,7 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
                         "model": log.model,
                         "duration": dur,
                         "aspect_ratio": character.generation_defaults.get("aspect_ratio").and_then(Value::as_str).unwrap_or("9:16"),
-                        "resolution": "1080p",
+                        "resolution": anchor_resolution(&log.model),
                         "generate_audio": false,
                         "references": urls,
                         "run": run_id,
@@ -356,6 +435,7 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
                             log.generated = true;
                             log.references = refs.clone();
                             log.look_id = Some(script.look_id.clone());
+                            let est_row = models_used.len();
                             models_used.push(("video", log.model.clone(), dur as f64, sub.pointer("/data/estimated_usd").and_then(Value::as_f64).unwrap_or(0.0)));
                             let job_id = sub.pointer("/data/job_id").and_then(Value::as_str).unwrap_or("").to_string();
                             let mut file: Option<String> = None;
@@ -368,7 +448,11 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
                                             if st == "completed" {
                                                 file = j.pointer("/data/file").and_then(Value::as_str).map(str::to_string);
                                                 if let Some(c) = j.pointer("/data/cost_usd").and_then(Value::as_f64) {
-                                                    models_used.push(("video_actual", log.model.clone(), 0.0, c));
+                                                    // Replace the estimate row with the actual:
+                                                    // counting both double-counts every anchor.
+                                                    if let Some(row) = models_used.get_mut(est_row) {
+                                                        row.3 = c;
+                                                    }
                                                 }
                                                 break;
                                             }
@@ -601,6 +685,7 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
             t_start: beat.t_start,
             t_end: beat.t_end,
             on_screen: beat.on_screen.clone(),
+            vo: beat.vo.clone(),
             source,
             vo_file: vo_file.clone(),
         };
@@ -609,11 +694,24 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
     }
 
     // 2. Build the segment files, then assemble.
-    let mut seg_files: Vec<PathBuf> = Vec::new();
-    for o in &outcomes {
-        let p = assemble::build_segment(&o.segment, &seg_dir, w, h, assemble::FPS)?;
-        seg_files.push(p);
-    }
+    // Build the beat segments in parallel (each is an independent ffmpeg
+    // process); stdout/stderr order is unchanged because segments are
+    // concatenated in beat order below.
+    let seg_files: Vec<PathBuf> = std::thread::scope(|scope| -> Result<Vec<PathBuf>> {
+        let handles: Vec<_> = outcomes
+            .iter()
+            .map(|o| {
+                let seg = &o.segment;
+                let seg_dir = seg_dir.clone();
+                scope.spawn(move || assemble::build_segment(seg, &seg_dir, w, h, assemble::FPS))
+            })
+            .collect();
+        let mut out = Vec::with_capacity(handles.len());
+        for h in handles {
+            out.push(h.join().map_err(|_| TroupeError::internal("segment builder panicked"))??);
+        }
+        Ok(out)
+    })?;
     let total_dur = script.beats.last().map(|b| b.t_end).unwrap_or(0.0);
     let vo_files: Vec<(usize, String, f64)> = outcomes
         .iter()
@@ -644,6 +742,18 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
         Source::Still { image, .. } => Some(image.clone()),
         _ => None,
     });
+    // QA gates promotion: a clip that fails QA is renamed out of the final
+    // slot and never recorded as a video asset (so publish/render flows
+    // cannot pick it up as finished work).
+    let qa_ok = report["ok"].as_bool().unwrap_or(false);
+    let promoted_mp4 = if qa_ok {
+        final_mp4.clone()
+    } else {
+        let rejected = dir.join("qa_failed.mp4");
+        let _ = std::fs::rename(&final_mp4, &rejected);
+        rejected
+    };
+    if qa_ok {
     let _ = ctx.store.insert_asset(&json!({
         "id": format!("clip_{}", uuid::Uuid::new_v4().simple()),
         "run_id": run_id,
@@ -654,12 +764,13 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
         "meta": json!({"character_id": script.character_id, "clip_id": script.id, "qa_ok": report["ok"], "mode": match opts.mode { Mode::Live => "live", Mode::Preview => "preview" }}),
         "created_at": troupe_core::now(),
     }));
+    }
     let _ = first_generated;
-    let _ = ctx.store.set_run_state(&run_id, if report["ok"].as_bool().unwrap_or(false) { "rendered" } else { "qa_failed" });
+    let _ = ctx.store.set_run_state(&run_id, if qa_ok { "rendered" } else { "qa_failed" });
     let _ = ctx.store.set_run_meta(&run_id, &json!({
         "script_id": script.id, "character_id": script.character_id, "look_id": script.look_id,
         "prompt": ident_of(ctx, &character, &script),
-        "output": final_mp4.display().to_string(),
+        "output": promoted_mp4.display().to_string(),
         "captions": captions.display().to_string(),
         "qa_ok": report["ok"],
         "cost_usd": (total_cost * 1e6).round() / 1e6,
@@ -703,7 +814,8 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
         "character_id": script.character_id,
         "look_id": script.look_id,
         "mode": match opts.mode { Mode::Live => "live", Mode::Preview => "preview" },
-        "output": final_mp4.display().to_string(),
+        "output": promoted_mp4.display().to_string(),
+        "qa_failed": !qa_ok,
         "captions": captions.display().to_string(),
         "resolution": format!("{w}x{h}"),
         "duration": real_dur,
@@ -716,7 +828,9 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
         "fallbacks": fallbacks,
         "placeholders": placeholders,
         "degraded": opts.mode == Mode::Live && (fallbacks + placeholders) > 0,
-        "next_step": if placeholders > 0 {
+        "next_step": if !qa_ok {
+            "QA failed: the clip was NOT promoted to final.mp4 (see qa_failed.mp4 and qa.json). Fix the failing checks and render again."
+        } else if placeholders > 0 {
             "Some beats have a placeholder card: add the named asset under assets/ (or fix the asset name), then render again."
         } else if opts.mode == Mode::Live && fallbacks > 0 {
             "Some beats fell back to the character's own still because a provider call failed; see each beat's notes, set the keys (BEATAPI_API_KEY for anchors, OPENROUTER_API_KEY for stills and speech) and render again."
@@ -732,7 +846,7 @@ fn ident_of(ctx: &Ctx, c: &Character, s: &Script) -> Value {
 }
 
 /// A plan (estimate + checks) for a script without rendering anything.
-pub fn plan(ctx: &Ctx, script_value: &Value) -> Result<Plan> {
+pub fn plan(ctx: &Ctx, script_value: &Value, mode_override: Option<Mode>) -> Result<Plan> {
     let mut errors = crate::models::validate_script(script_value);
     let script: Option<Script> = crate::models::parse_script(script_value).ok();
     let Some(script) = script else {
@@ -754,7 +868,7 @@ pub fn plan(ctx: &Ctx, script_value: &Value) -> Result<Plan> {
     if !errors.is_empty() {
         return Err(TroupeError::invalid(format!("script does not validate: {}", errors.join("; "))));
     }
-    let live = Mode::parse(&None) == Mode::Live;
+    let live = mode_override.unwrap_or_else(|| Mode::parse_for(ctx, &None)) == Mode::Live;
     let routes = router::plan_script(ctx, &character, &script)?;
     let est = routes["estimated"]["total_usd"].as_f64().unwrap_or(0.0);
     let warnings: Vec<String> = routes["beats"]
@@ -810,7 +924,7 @@ pub fn generate_from_args(ctx: &Ctx, args: &Value) -> Result<Value> {
     } else if args.get("mode").and_then(Value::as_str) == Some("live") {
         Mode::Live
     } else {
-        Mode::parse(&None)
+        Mode::parse_for(ctx, &None)
     };
     let (w, h) = args
         .get("resolution")

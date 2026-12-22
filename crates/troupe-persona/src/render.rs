@@ -51,12 +51,8 @@ fn resolve_assets(ctx: &Ctx, a: &RenderArgs) -> Result<RenderInputs> {
     let mut voiceover = a.voiceover.clone();
     let mut caption = a.caption.clone();
     if let Some(run) = &a.run {
-        let assets = ctx.store.list_assets(None, 500)?;
-        let mine: Vec<&Value> = assets
-            .iter()
-            .filter(|x| x.get("run_id").and_then(Value::as_str) == Some(run.as_str()))
-            .collect();
-        for asset in mine {
+        let assets = ctx.store.list_assets_for_run(run, 500)?;
+        for asset in assets.iter() {
             let path = asset.get("path").and_then(Value::as_str).map(str::to_string);
             match asset.get("kind").and_then(Value::as_str).unwrap_or("") {
                 "video" if video.is_none() => video = path,

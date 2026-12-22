@@ -5,7 +5,7 @@
   "age_range": "late 20s",
   "voice_profile": {
     "provider": "openrouter_tts",
-    "voice_id": "margo_v1",
+    "voice_id": "",
     "pace": "fast_conversational",
     "notes": "slightly breathless, warm, reactive; sounds like she is ranting to a close friend, not presenting to a camera",
     "instructions": "Fast, conversational, opinionated late-20s female voice. Slightly breathy, warm, reactive, occasional self-interruption."

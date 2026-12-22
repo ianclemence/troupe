@@ -21,6 +21,9 @@ pub struct Settings {
     pub speech_model: String,
     /// Default speech voice.
     pub speech_voice: String,
+    /// BeatAPI base URL override (providers.json's talking_anchor.endpoint
+    /// is the fallback; the BEATAPI_BASE_URL env var wins over both).
+    pub beatapi_base_url: Option<String>,
     /// Hard cap on total estimated/actual spend in USD, or 0 for no cap.
     pub budget_cap_usd: f64,
     /// Per-action approval threshold in USD: anything at or above this needs a human.
@@ -41,6 +44,7 @@ impl Default for Settings {
             video_model: "bytedance/seedance-2.0".into(),
             speech_model: "elevenlabs/eleven-v3".into(),
             speech_voice: "sarah".into(),
+            beatapi_base_url: None,
             budget_cap_usd: 10.0,
             approval_threshold_usd: 0.0,
             output_dir: None,
@@ -54,8 +58,11 @@ impl Settings {
     pub fn load(file: &Path) -> Self {
         let mut s = Self::default();
         if let Ok(text) = std::fs::read_to_string(file) {
-            if let Ok(parsed) = toml::from_str::<Settings>(&text) {
-                s = parsed;
+            match toml::from_str::<Settings>(&text) {
+                Ok(parsed) => s = parsed,
+                // Never silently reset a person's budget/models because of a
+                // typo: say so (the defaults still apply for this process).
+                Err(e) => eprintln!("troupe: WARNING settings file {} did not parse ({e}); using defaults — fix the file or re-save with provider.configure", file.display()),
             }
         }
         if let Ok(v) = std::env::var("OPENROUTER_API_KEY") {
