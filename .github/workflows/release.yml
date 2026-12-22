@@ -188,12 +188,9 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
           cd ..
-          cat > notes.md <<'NOTES'
-          ## troupe <version>
-
-          An AI production studio on your machine: personas, media over OpenRouter, hook formats,
-          projects and microdramas, the character-agnostic mini studio, a source-verified browser
-          agent and ffmpeg rendering, behind one approved capability registry.
+          # The release body is this version's section of the changelog, then how to install it.
+          awk -v v="$version" '/^## \[/ { if (p) exit; if (index($0, "[" v "]")) p = 1 } p' CHANGELOG.md | sed '1d' > notes.md
+          cat >> notes.md <<'NOTES'
 
           ## Install
 

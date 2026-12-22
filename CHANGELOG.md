@@ -1,0 +1,95 @@
+# Changelog
+
+## [0.1.0] - 2026-12-22
+
+The first release of troupe: an AI production studio in Rust, behind one approved capability
+registry.
+
+### Highlights
+
+- **One registry, five views.** Every action is declared once as a capability (id, group,
+  JSON-Schema arguments, permission tier, side-effect class, dry-run support, handlers). The
+  CLI, the loopback web app, the native desktop window, the terminal dashboard and the MCP
+  server all dispatch through `Registry::dispatch`. The registry holds 108 capabilities in
+  eighteen domains.
+- **Enforced approvals.** `Remote` and `Destructive` operations are refused without a human's
+  decision; the dispatcher queues a plan and a single-use token, and approving replays the
+  stored invocation. An agent cannot approve its own operation. `studio.publish`, `mcp.add`,
+  `mcp.remove`, `mcp.enable` and `mcp.trust` are human-only even with an approval presented.
+  Every attempt at a known capability, refused or not (and every idempotent replay), is
+  audited.
+- **A budget you can see.** Each call's estimate is checked against `budget_cap_usd` (default
+  $10, or `TROUPE_BUDGET_CAP_USD`) before it spends; the ledger records estimates and the
+  provider's reported cost; `troupe ledger` shows both.
+- **Media over OpenRouter.** `media.text`, `media.image`, `media.video` (an asynchronous job),
+  `media.job` (poll and download, recording the actual cost), `media.speech` and
+  `media.models`. One OpenRouter API key is the only credential generation needs.
+- **Personas and the UGC reel studio.** A recurring AI influencer with identity reference
+  images, a voice and a brand kit; `studio.reel` writes the script, generates a clip or stills,
+  synthesises the voiceover, writes the caption and leaves the run `ready_for_review`.
+- **The character-agnostic mini studio (`troupe-packs`).** Margo is character pack #1. A
+  creator is a folder + `characters/<id>/character.json` + reference stills; a clip is a beat
+  script naming a character, a look and a promo feature by id. `beat.generate` routes each beat
+  (BeatAPI Muse Video 2 anchors, OpenRouter stills and speech, local product b-roll), assembles
+  the MP4 with top-centre on-screen text, per-beat TTS and loudness normalisation, runs QA and
+  writes a per-clip cost ledger. `--mode preview` does the whole timeline with the pack's own
+  stills at no cost. Groups `cast` and `beats`.
+- **Hook formats and the Hook Multiplier.** Ten built-in fill-in hook formats with examples,
+  first beats and observed reach benchmarks (`hooks.formats`, `hooks.fill`, `troupe formats`),
+  and `studio.hooks`, which produces one full reel per hook and ranks the variants.
+- **Creative tools.** `image.edit`, `image.remove_bg`, `image.upscale`, `image.angles`,
+  `image.face_swap`, `image.effects`, `video.effects` and `audio.generate` — OpenRouter calls
+  with the source image as an input reference, honestly documented as prompts rather than
+  dedicated models.
+- **Projects, series and microdramas.** `project.create` / `get` / `list` / `update` /
+  `delete`, `episode.add` / `list`, `scene.add` / `list`, `shot.add`, and the pipeline
+  `series.plan` → `episode.produce` / `series.produce`, then `episode.render`: polls shot jobs,
+  joins the shots into one vertical `.mp4` and muxes the episode's dialogue voiceover.
+- **Editing and finishing tools (`troupe-edit`).** Pure-Rust captions (`captions.*`), grade
+  presets, trim/concat/probe/speed, image adjust/crop/resize/transform, and the finishing set:
+  tone curves, white balance, denoise, pixelate, perspective, channel mixer, watermark overlay,
+  two-pass audio loudness normalisation, audio mix, ducking and tempo. Deterministic ffmpeg
+  calls, no credits.
+- **Render with ffmpeg.** `render.reel` (`troupe render <run>`) turns a run's clip or stills,
+  voiceover and caption into one vertical `.mp4`, running ffmpeg from an argument vector, never
+  a shell.
+- **Human publishing.** `studio.publish` (`troupe publish --run <run>`) posts a rendered reel
+  to TikTok, YouTube Shorts or Instagram Reels when the platform credentials are in the
+  environment — and records honestly when a platform is not configured. `social.status` says
+  which are configured. AI-generated content must be disclosed (`ai_disclosed`, default true).
+- **Skills.** `skills.list`, `skills.get` and `skills.search`, with twelve built-in `SKILL.md`
+  skills compiled into the binary and user skills under `TROUPE_HOME/skills/<name>/SKILL.md`.
+- **A built-in browser agent.** Nineteen `browser.*` capabilities over the `agent-browser` CLI
+  and a private Chrome: open, navigate, back, forward, reload, snapshot, click, type, key,
+  scroll, hover, screenshot, text, console, status, close, evaluate, viewport and tabs — with
+  re-snapshot discipline and untrusted-page rules.
+- **MCP both ways.** `troupe mcp` serves the registry with five discovery tools that never
+  grow (`troupe_groups`, `troupe_capabilities`, `troupe_describe`, `troupe_invoke`,
+  `troupe_doctor`) and always acts as an agent; the `mcp.*` client connects troupe to external
+  MCP servers with per-server trust (`ask`, `allow`, `deny`), human-only configuration and
+  secrets kept in a separate file.
+- **Surfaces.** `troupe` (23 subcommands), `troupe web` (loopback, bearer token, host
+  allow-list, origin check, no CORS), `troupe-app` (native window over the same server),
+  `troupe tui` (ratatui dashboard with an approval confirm), `troupe mcp`.
+
+### Known limits
+
+- Video generation is asynchronous: `studio.reel` and the series pipeline return job ids and
+  `media.job` downloads the clip. `episode.produce` does not render an episode itself;
+  `episode.render` does. The mini studio's `beat.generate` polls its own jobs up to
+  `wait_seconds`.
+- BeatAPI Muse Video 2 anchors need `BEATAPI_API_KEY`; without it the router's
+  `talking_anchor.provider` can be set to `openrouter`.
+- The shipped character reference stills, book covers and product loops are labelled
+  placeholders: replace them with real photos and recordings for identity-locked output.
+- Face swap, upscale, angles, effects and background removal are prompt-driven edit-model
+  calls, not dedicated models.
+- A persona or character pack is reference images and prompt blocks, not a trained identity.
+- `output_dir` and `use_ffmpeg` in `settings.toml` are not yet read (media always goes to
+  `TROUPE_HOME/outputs`; rendering always uses ffmpeg when called).
+- The built-in skills are text; no Higgsfield account or server is contacted.
+
+### Upgrading
+
+None — this is the first release. `state.db` is created or migrated to schema version 3 when
+it is opened.
