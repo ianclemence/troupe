@@ -1,0 +1,16 @@
+[package]
+name = "troupe-browser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The built-in browser agent: troupe capabilities that drive agent-browser (Chrome over CDP) one command at a time."
+
+[dependencies]
+troupe-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

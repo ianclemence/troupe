@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Builds and tests on every platform troupe targets. The desktop window links each
+# platform's web view, so its system libraries are installed where it is built.
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: System libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-3-dev libwebkit2gtk-4.1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libxcb1-dev libx11-xcb-dev libfontconfig-dev pkg-config
+      - name: Test the workspace
+        run: cargo test --workspace --no-fail-fast
+      - name: Build the CLI and the desktop app
+        run: cargo build --release -p troupe-cli -p troupe-app
+      - name: Run what was built
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          case "${{ runner.os }}" in
+            Windows) out=$(target/release/troupe.exe --version); test -f target/release/troupe-app.exe ;;
+            *) out=$(target/release/troupe --version); test -f target/release/troupe-app ;;
+          esac
+          echo "$out"
+          echo "$out" | grep -q "$version"
+      - name: CLI smoke (capabilities and a preview clip)
+        shell: bash
+        run: |
+          case "${{ runner.os }}" in
+            Windows) t=target/release/troupe.exe ;;
+            *) t=target/release/troupe ;;
+          esac
+          export TROUPE_HOME="$RUNNER_TEMP/troupe-ci-home"
+          "$t" doctor || true
+          "$t" groups | head -n 30
+          "$t" --json capabilities > capabilities.json
+          grep -q '"cast.resolve"' capabilities.json
+          if command -v ffmpeg >/dev/null 2>&1; then
+            "$t" --yes beat render margo_happy_place_01 --mode preview
+          else
+            sudo apt-get install -y --no-install-recommends ffmpeg 2>/dev/null || brew install ffmpeg
+            "$t" --yes beat render margo_happy_place_01 --mode preview
+          fi

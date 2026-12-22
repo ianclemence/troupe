@@ -1,0 +1,41 @@
+{
+  "id": "dev_mystery_01",
+  "character_id": "dev",
+  "look_id": "look1_jacket",
+  "hook_format": "nobody_tells_you",
+  "target_duration": 24,
+  "promo_feature": "nominate_vote",
+  "promo_window": [18, 24],
+  "title": "A twist you can guess from page one (demo second character)",
+  "beats": [
+    {
+      "t_start": 0, "t_end": 4,
+      "type": "talking_anchor",
+      "expression": "dead_serious",
+      "vo": "Nobody tells you this thriller is a fair-play puzzle, and the killer is on page one.",
+      "on_screen": "The killer is on page one"
+    },
+    {
+      "t_start": 4, "t_end": 12,
+      "type": "still_push_in",
+      "asset": "book_broll_silent_patient",
+      "vo": "Every clue is there in plain sight. The first time you read it, you will walk straight past it.",
+      "on_screen": "Every clue is in plain sight"
+    },
+    {
+      "t_start": 12, "t_end": 18,
+      "type": "still_push_in",
+      "asset": "dev_still_serious",
+      "expression": "dead_serious",
+      "vo": "Read it once for the story. Read it again for the trap of your own assumptions.",
+      "on_screen": "Read it twice"
+    },
+    {
+      "t_start": 18, "t_end": 24,
+      "type": "product_broll",
+      "asset": "kindlebox_vote_ui",
+      "vo": "And my club picks the next thriller in KindleBox: nominate two books each, one vote per member. Link in bio.",
+      "on_screen": "KindleBox: nominate + vote"
+    }
+  ]
+}

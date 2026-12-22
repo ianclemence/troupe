@@ -1,0 +1,54 @@
+{
+  "product": "KindleBox",
+  "features": {
+    "spoiler_position_lock": {
+      "title": "Spoiler lock / position shield",
+      "ui_asset": "assets/products/kindlebox_spoiler_lock.mp4",
+      "vo_template": "And in my club I use KindleBox so anything past my position stays locked. Link in bio.",
+      "on_screen": "Spoilers stay locked",
+      "beats": ["product_broll"]
+    },
+    "nominate_vote": {
+      "title": "Next-book nomination + vote",
+      "ui_asset": "assets/products/kindlebox_vote.mp4",
+      "vo_template": "We use KindleBox to nominate two books each and vote. One vote per member, can change until close. Link in bio.",
+      "on_screen": "KindleBox: nominate + vote",
+      "beats": ["product_broll"]
+    },
+    "private_pace": {
+      "title": "Private pace, no leaderboard",
+      "ui_asset": "assets/products/kindlebox_pace.mp4",
+      "vo_template": "My club tracks pace in KindleBox: Ahead, On track, A little behind. No leaderboard. Link in bio.",
+      "on_screen": "6 stars. No leaderboard",
+      "beats": ["product_broll"]
+    },
+    "manual_passages": {
+      "title": "Manual paper passages",
+      "ui_asset": "assets/products/kindlebox_passages.mp4",
+      "vo_template": "I read paper, so I log my underlined passages in KindleBox manually: page or percent, plus a note. Link in bio.",
+      "on_screen": "Manual passages: page or percent",
+      "beats": ["product_broll"]
+    },
+    "calm_discussions": {
+      "title": "Calm discussions attached to a highlight",
+      "ui_asset": "assets/products/kindlebox_discussions.mp4",
+      "vo_template": "I keep these conversations in KindleBox: discussions attach to a highlight or a position band, no likes, no emoji. Link in bio.",
+      "on_screen": "KindleBox: calm discussions",
+      "beats": ["product_broll"]
+    },
+    "overlap": {
+      "title": "Overlap: shared passages with names",
+      "ui_asset": "assets/products/kindlebox_overlap.mp4",
+      "vo_template": "In KindleBox, overlap shows passages two or more readers highlighted, with names. Deterministic matching, no AI ranking. Link in bio.",
+      "on_screen": "Overlap: shared passages + names",
+      "beats": ["product_broll"]
+    },
+    "private_highlights": {
+      "title": "Private-by-default highlight sharing",
+      "ui_asset": "assets/products/kindlebox_highlights.mp4",
+      "vo_template": "When I recommend a book to my club, I put the highlights in KindleBox so I'm not spoiling people past their spot. Link in bio.",
+      "on_screen": "Private by default",
+      "beats": ["product_broll"]
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "your_character_clip_id",
+  "character_id": "your_character_id",
+  "look_id": "look1_default",
+  "hook_format": "defence",
+  "target_duration": 31,
+  "promo_feature": "spoiler_position_lock",
+  "promo_window": [24, 31],
+  "beats": [
+    {
+      "t_start": 0, "t_end": 4,
+      "type": "talking_anchor",
+      "expression": "dead_serious",
+      "vo": "People hate this book and I need you to hear me out.",
+      "on_screen": "People hate this book. Hear me out."
+    },
+    {
+      "t_start": 4, "t_end": 14,
+      "type": "still_push_in",
+      "asset": "book_broll",
+      "vo": "It is not a cute second-chance romance. It is about friendships shifting from college into real life.",
+      "on_screen": "College friends to real life"
+    },
+    {
+      "t_start": 14, "t_end": 24,
+      "type": "still_push_in",
+      "asset": "margo_still_skeptical",
+      "vo": "At the right time, this book rewires you. Wrong time? You will hate it.",
+      "on_screen": "Right book, right time"
+    },
+    {
+      "t_start": 24, "t_end": 31,
+      "type": "product_broll",
+      "asset": "kindlebox_spoiler_lock_ui",
+      "vo": "It is my favorite romance of all time. Try in the comments. And in my club I use KindleBox so anything past my position stays locked. Link in bio.",
+      "on_screen": "6 stars. Spoilers stay locked."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+[package]
+name = "troupe-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The loopback HTTP API and the bundled web application for troupe."
+
+[dependencies]
+troupe-core.workspace = true
+axum = { version = "0.7", default-features = false, features = ["http1", "json", "query", "tokio"] }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+uuid.workspace = true
+hex.workspace = true

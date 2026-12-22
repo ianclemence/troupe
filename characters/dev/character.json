@@ -1,0 +1,50 @@
+{
+  "id": "dev",
+  "display_name": "Dev",
+  "niche": "thriller and mystery novels, plot twists, slow-burn suspense",
+  "age_range": "early 30s",
+  "voice_profile": {
+    "provider": "openrouter_tts",
+    "voice_id": "dev_v1",
+    "pace": "slow_measured",
+    "notes": "deeper, slower, deliberate; tells the twist like a secret",
+    "instructions": "Calm, low, measured early-30s male voice. Slow build, deliberate pauses, dry humour."
+  },
+  "identity_blocks": {
+    "face": "early 30s male; medium-brown skin; short dark hair with a slight wave; neat stubble; dark brown eyes; strong brows; calm, slightly amused expression",
+    "accessories": "thin black-strap wristwatch; small silver ring on right ring finger",
+    "texture": "natural skin texture, quietly lit, handheld iPhone UGC look, not overly polished"
+  },
+  "negative_prompt": "different face, smooth airbrushed skin, neon colours, bright studio lighting, smiling grin, multiple people, split-screen collage, text labels, watermark",
+  "references": {
+    "hero_scene": "refs/hero_study.png",
+    "face_lock": "refs/face_front.png",
+    "angles": [],
+    "expressions": {
+      "dead_serious": "refs/exp_serious.png"
+    }
+  },
+  "looks": {
+    "look1_jacket": {
+      "image": "refs/look1_jacket.png",
+      "prompt_fragment": "charcoal overshirt over a dark crew-neck tee",
+      "use_for": ["rant", "ranking", "twist_reveal"]
+    }
+  },
+  "scene": {
+    "hero": "dim wooden study at night, floor lamp glow, stacked thrillers, rain-streaked window behind",
+    "camera": "handheld iPhone front camera, chest-up framing, slow natural sway",
+    "audio": "no music, rain on the window"
+  },
+  "generation_defaults": {
+    "video_model": "muse-video-2",
+    "video_provider": "beatapi",
+    "image_model": "bytedance-seed/seedream-4.5",
+    "image_provider": "openrouter",
+    "tts_model": "elevenlabs/eleven-v3",
+    "duration_range": [20, 35],
+    "aspect_ratio": "9:16",
+    "resolution": "1080x1920",
+    "loudness_lufs": -14
+  }
+}

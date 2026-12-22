@@ -1,0 +1,18 @@
+[package]
+name = "troupe-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The Model Context Protocol server for troupe, and the client for external MCP servers."
+
+[dependencies]
+troupe-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+ureq.workspace = true
+base64.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+troupe-media.workspace = true

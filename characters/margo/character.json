@@ -1,0 +1,63 @@
+{
+  "id": "margo",
+  "display_name": "Margo",
+  "niche": "books, reviews, reading apps",
+  "age_range": "late 20s",
+  "voice_profile": {
+    "provider": "openrouter_tts",
+    "voice_id": "margo_v1",
+    "pace": "fast_conversational",
+    "notes": "slightly breathless, warm, reactive; sounds like she is ranting to a close friend, not presenting to a camera",
+    "instructions": "Fast, conversational, opinionated late-20s female voice. Slightly breathy, warm, reactive, occasional self-interruption."
+  },
+  "identity_blocks": {
+    "face": "late 20s female; soft oval face; warm light-olive skin with natural freckles across nose and cheeks; tiny beauty mark on lower left cheek near jawline; dark brown almond eyes; thick brushed-up dark brows; full lips with muted rose-terracotta stain; dark espresso-brown shoulder-length voluminous loose waves, slightly messy",
+    "accessories": "small gold hoop earrings; thin gold chain necklace; thin gold ring on left index finger",
+    "texture": "natural skin texture, slightly messy hair, not overly polished, handheld iPhone UGC look"
+  },
+  "negative_prompt": "different face, removed freckles, missing cheek mole, straight hair, short hair, heavy makeup, glossy studio lighting, plastic skin, split-screen collage, text labels, multiple people, ring-light reflection, watermark",
+  "references": {
+    "hero_scene": "refs/hero_bookshop.png",
+    "face_lock": "refs/face_front.png",
+    "angles": ["refs/3q_left.png", "refs/3q_right.png", "refs/profile.png"],
+    "expressions": {
+      "dead_serious": "refs/exp_serious.png",
+      "skeptical": "refs/exp_skeptical.png",
+      "warm": "refs/exp_smile.png",
+      "surprised": "refs/exp_surprised.png"
+    }
+  },
+  "looks": {
+    "look1_knit": {
+      "image": "refs/look1_knit.png",
+      "prompt_fragment": "ribbed olive-green knit cardigan open over cream crew-neck tee",
+      "use_for": ["rant", "defence", "emotional_review"]
+    },
+    "look2_shirt": {
+      "image": "refs/look2_shirt.png",
+      "prompt_fragment": "cream oversized button-down open over black ribbed mock-neck, jeans, brown belt",
+      "use_for": ["ranking", "hot_take", "vote_promo"]
+    },
+    "look3_striped": {
+      "image": "refs/look3_striped.png",
+      "prompt_fragment": "muted terracotta-and-cream striped blouse, khaki pleated trousers",
+      "use_for": ["soft_review", "recommendation"]
+    }
+  },
+  "scene": {
+    "hero": "cozy warm bookshop/café corner, wooden bookshelves with colorful books, plants, amber lamp glow, soft window light from camera-left, ceramic mug and open paperback on wooden table",
+    "camera": "handheld iPhone front camera, chest-up framing, slight natural shake",
+    "audio": "no music, room tone only"
+  },
+  "generation_defaults": {
+    "video_model": "muse-video-2",
+    "video_provider": "beatapi",
+    "image_model": "bytedance-seed/seedream-4.5",
+    "image_provider": "openrouter",
+    "tts_model": "elevenlabs/eleven-v3",
+    "duration_range": [20, 35],
+    "aspect_ratio": "9:16",
+    "resolution": "1080x1920",
+    "loudness_lufs": -14
+  }
+}

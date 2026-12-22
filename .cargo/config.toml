@@ -1,0 +1,13 @@
+# Build configuration for the troupe workspace.
+#
+# The crates this project depends on are in the local cargo cache and some are
+# marked yanked in the cached index. The resolver is told to accept them so an
+# offline build works; a normal online build is unaffected by this flag.
+[resolver]
+yanked-versions = "allow"
+
+# On x86_64-pc-windows-gnu use Rust's own linker, as devd does: the default
+# `cc` on this machine can produce an executable that faults at startup.
+[target.x86_64-pc-windows-gnu]
+linker = "rust-lld"
+rustflags = ["-C", "link-arg=--stack=8388608"]

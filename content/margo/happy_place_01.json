@@ -1,0 +1,41 @@
+{
+  "id": "margo_happy_place_01",
+  "character_id": "margo",
+  "look_id": "look1_knit",
+  "hook_format": "defence",
+  "target_duration": 31,
+  "promo_feature": "spoiler_position_lock",
+  "promo_window": [24, 31],
+  "title": "Happy Place (defence)",
+  "beats": [
+    {
+      "t_start": 0, "t_end": 4,
+      "type": "talking_anchor",
+      "expression": "dead_serious",
+      "vo": "People hate Happy Place and I need you to hear me out.",
+      "on_screen": "People hate Happy Place. Hear me out."
+    },
+    {
+      "t_start": 4, "t_end": 14,
+      "type": "still_push_in",
+      "asset": "book_broll_happy_place",
+      "vo": "It's not a cute second-chance romance. It's about friendships shifting from college into real life, and that hit way too close to home.",
+      "on_screen": "College friends → real life"
+    },
+    {
+      "t_start": 14, "t_end": 24,
+      "type": "still_push_in",
+      "asset": "margo_still_skeptical",
+      "expression": "skeptical",
+      "vo": "Harriet and Wyn didn't just feel like a couple, they felt like growing up. At the right time, this book rewires you. Wrong time? You'll hate it.",
+      "on_screen": "Right book, right time"
+    },
+    {
+      "t_start": 24, "t_end": 31,
+      "type": "product_broll",
+      "asset": "kindlebox_spoiler_lock_ui",
+      "vo": "It's my favorite romance of all time and you can't change my mind. Try in the comments. And in my club I use KindleBox so anything past my position stays locked. Link in bio.",
+      "on_screen": "6 stars. Spoilers stay locked."
+    }
+  ]
+}

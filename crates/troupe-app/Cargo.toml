@@ -1,0 +1,25 @@
+[package]
+name = "troupe-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The troupe desktop application: a native window (WebView2/wry) over the loopback troupe server."
+
+[[bin]]
+name = "troupe-app"
+path = "src/main.rs"
+
+[dependencies]
+troupe-core.workspace = true
+troupe-media.workspace = true
+troupe-persona.workspace = true
+troupe-mcp.workspace = true
+troupe-skills.workspace = true
+troupe-browser.workspace = true
+troupe-server.workspace = true
+troupe-projects.workspace = true
+troupe-edit.workspace = true
+troupe-packs.workspace = true
+tao = "0.37"
+wry = "0.57"
+tokio.workspace = true

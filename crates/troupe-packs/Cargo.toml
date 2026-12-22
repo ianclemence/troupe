@@ -1,0 +1,20 @@
+[package]
+name = "troupe-packs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Character-agnostic mini studio: character packs, beat scripts, promo features, the per-beat pipeline and its QA and cost ledger for troupe."
+
+[dependencies]
+troupe-core.workspace = true
+troupe-media.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+base64.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

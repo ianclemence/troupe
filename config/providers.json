@@ -1,0 +1,23 @@
+{
+  "talking_anchor": {
+    "provider": "beatapi",
+    "model": "",
+    "endpoint": "https://api.beatapi.io",
+    "cost_per_sec": 0.01,
+    "max_sec": 30
+  },
+  "still_push_in": {
+    "provider": "openrouter",
+    "model": "",
+    "cost_per_img": 0.03
+  },
+  "product_broll": {
+    "provider": "local",
+    "asset_dir": "assets/products"
+  },
+  "tts": {
+    "provider": "openrouter_tts",
+    "model": "elevenlabs/eleven-v3",
+    "cost_per_1k_chars": 0.015
+  }
+}

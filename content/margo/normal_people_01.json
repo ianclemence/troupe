@@ -1,0 +1,41 @@
+{
+  "id": "margo_normal_people_01",
+  "character_id": "margo",
+  "look_id": "look3_striped",
+  "hook_format": "pov",
+  "target_duration": 30,
+  "promo_feature": null,
+  "promo_window": null,
+  "title": "Normal People (POV)",
+  "beats": [
+    {
+      "t_start": 0, "t_end": 4,
+      "type": "talking_anchor",
+      "expression": "surprised",
+      "vo": "POV: You finish Normal People, feel weirdly calm, then read the reviews and find out it's supposed to be sad.",
+      "on_screen": "POV: It's supposed to be sad?"
+    },
+    {
+      "t_start": 4, "t_end": 14,
+      "type": "still_push_in",
+      "asset": "book_broll_normal_people",
+      "vo": "I read it during the pandemic and did not interpret it as sad. It follows two people from high school into adulthood. It's worse than a love story.",
+      "on_screen": "Worse than a love story"
+    },
+    {
+      "t_start": 14, "t_end": 24,
+      "type": "still_push_in",
+      "asset": "margo_still_skeptical",
+      "expression": "skeptical",
+      "vo": "It's not melodrama. It's the specific mess of situationships when you're young and can't say what you mean. It captures the rawness of love and connection.",
+      "on_screen": "The mess of situationships"
+    },
+    {
+      "t_start": 24, "t_end": 30,
+      "type": "talking_anchor",
+      "expression": "warm",
+      "vo": "If you've had one of those, it'll hit. If not, you'll wonder why everyone's crying. Tell me which side you're on.",
+      "on_screen": "Which side are you on?"
+    }
+  ]
+}

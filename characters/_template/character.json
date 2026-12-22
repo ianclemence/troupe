@@ -1,0 +1,46 @@
+{
+  "id": "your_character_id",
+  "display_name": "New Character",
+  "niche": "what they talk about",
+  "age_range": "20s",
+  "voice_profile": {
+    "provider": "openrouter_tts",
+    "voice_id": "your_voice",
+    "pace": "conversational",
+    "notes": "how the voice sounds",
+    "instructions": "delivery directions for the TTS model"
+  },
+  "identity_blocks": {
+    "face": "describe the face, hair, eyes, brows, lips and any distinctive markers (freckles, beauty mark) here; this is the identity lock",
+    "accessories": "small repeating accessories, jewellery, glasses",
+    "texture": "natural skin texture, handheld UGC look, not overly polished"
+  },
+  "negative_prompt": "different face, altered nose or eyebrows, heavy makeup, glossy studio lighting, plastic skin, text labels, multiple people, watermark",
+  "references": {
+    "hero_scene": "refs/hero_scene.png",
+    "face_lock": "refs/face_front.png",
+    "angles": [],
+    "expressions": {}
+  },
+  "looks": {
+    "look1_default": {
+      "image": "refs/look1.png",
+      "prompt_fragment": "the outfit, described in a few words",
+      "use_for": ["rant", "ranking", "recommendation"]
+    }
+  },
+  "scene": {
+    "hero": "the recurring set: room, lights, props",
+    "camera": "handheld iPhone front camera, chest-up framing",
+    "audio": "no music, room tone only"
+  },
+  "generation_defaults": {
+    "video_model": "muse-video-2",
+    "video_provider": "beatapi",
+    "image_model": "bytedance-seed/seedream-4.5",
+    "duration_range": [20, 35],
+    "aspect_ratio": "9:16",
+    "resolution": "1080x1920",
+    "loudness_lufs": -14
+  }
+}

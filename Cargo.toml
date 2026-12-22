@@ -1,0 +1,47 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+thiserror = "1"
+schemars = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.10"
+hex = "0.4"
+rusqlite = { version = "0.32", features = ["bundled"] }
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }
+clap = { version = "4", features = ["derive", "env"] }
+base64 = "0.22"
+dirs = "5"
+tempfile = "3"
+
+troupe-core = { path = "crates/troupe-core" }
+troupe-media = { path = "crates/troupe-media" }
+troupe-persona = { path = "crates/troupe-persona" }
+troupe-mcp = { path = "crates/troupe-mcp" }
+troupe-skills = { path = "crates/troupe-skills" }
+troupe-projects = { path = "crates/troupe-projects" }
+troupe-edit = { path = "crates/troupe-edit" }
+troupe-packs = { path = "crates/troupe-packs" }
+troupe-browser = { path = "crates/troupe-browser" }
+troupe-server = { path = "crates/troupe-server" }
+troupe-tui = { path = "crates/troupe-tui" }
+troupe-app = { path = "crates/troupe-app" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net"] }
+axum = { version = "0.7", default-features = false, features = ["http1", "json", "query", "tokio"] }
+ratatui = { version = "0.29", default-features = false, features = ["crossterm"] }
+crossterm = "0.28"
+gpui = "0.2.2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

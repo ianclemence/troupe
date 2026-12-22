@@ -1,0 +1,17 @@
+# Build output
+/target
+/crates/*/target
+
+# Local state and generated media (never committed)
+*.db
+*.db-shm
+*.db-wal
+/outputs/
+
+# Local tool installs, packaging output and test scratch (never committed)
+/.tools/
+/.adv/
+/dist/
+
+# Cargo
+Cargo.lock.bak
