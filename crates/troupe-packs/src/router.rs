@@ -375,11 +375,11 @@ mod tests {
     fn a_local_asset_route_costs_nothing() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
+        // Seed the builtins so the packs root resolves to this temp home without
+        // touching the process-wide TROUPE_PACKS_DIR variable (tests run in parallel).
+        pack::seed_builtins(root).unwrap();
         std::fs::create_dir_all(root.join("assets/products")).unwrap();
         std::fs::write(root.join("assets/products/kindlebox_spoiler_lock.mp4"), b"x").unwrap();
-        std::fs::create_dir_all(root.join("config")).unwrap();
-        std::fs::write(root.join("config/promo_features.json"), pack::builtin("config/promo_features.json").unwrap()).unwrap();
-        std::env::set_var("TROUPE_PACKS_DIR", root);
         let ctx = ctx_in(root);
         let s = script_for(root);
         let c = margo();
@@ -388,7 +388,6 @@ mod tests {
         assert_eq!(r["render"], "local_video_or_still");
         assert_eq!(r["provider"], "local");
         assert_eq!(r["estimated_usd"].as_f64().unwrap(), 0.0);
-        std::env::remove_var("TROUPE_PACKS_DIR");
     }
 
     #[test]
