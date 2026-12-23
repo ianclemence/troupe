@@ -365,9 +365,8 @@ fn prop_lan_host_rules() {
     let c = human();
     // Off by default: 0.0.0.0 binding is not enabled and the state reports lan=false.
     let state = troupe_server::AppState::new(reg, c, 8401);
-    assert!(!state.lan, "LAN must be opt-in");
-    let lan = state.with_lan();
-    assert!(lan.lan);
+    assert!(state.lan, "LAN is on by default, like Kaya's web console");
+    let lan = state;
     // Drive the guard through a real listener on localhost and a Host header naming an IP.
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
     let addr = rt.block_on(async move {
@@ -393,7 +392,7 @@ fn prop_lan_host_rules() {
     assert_eq!(status(&format!("evil.example:{addr}")), 403, "a DNS name is refused (no rebinding)");
     assert_eq!(status(&format!("127.0.0.1.evil.com:{addr}")), 403);
     // Without LAN, the LAN IP is refused too.
-    let state2 = Arc::new(troupe_server::AppState::new(Arc::new(full_registry()), human(), 0));
+    let state2 = Arc::new(troupe_server::AppState::new(Arc::new(full_registry()), human(), 0).with_lan(false));
     let rt2 = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
     let addr2 = rt2.block_on(async move {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

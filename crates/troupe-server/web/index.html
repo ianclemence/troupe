@@ -750,46 +750,108 @@
   }
   .hidden-desktop { display: none; }
   .sb-mobile { display: none; }
+  /* ---------- phone (Apple-style): bottom tab bar + sheet instead of the rail ---------- */
+  .tabbar { display: none; }
+  .sheet-backdrop { position: fixed; inset: 0; z-index: 150; background: rgba(4, 6, 12, .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: flex-end; animation: fadein .15s ease both; }
+  .sheet-backdrop[hidden] { display: none; }
+  .sheet { width: 100%; max-height: 82vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border-strong); border-bottom: 0; border-radius: 16px 16px 0 0; padding: 8px 14px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -20px 60px rgba(0, 0, 0, .5); animation: sheetup .22s cubic-bezier(.32, .72, 0, 1) both; }
+  @keyframes sheetup { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+  .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border-strong); margin: 2px auto 12px; }
+  .sheet-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 4px 6px; }
+  .sheet a.nav-item, .sheet button.nav-item { min-height: 46px; font-size: 15px; gap: 12px; border-radius: 10px; }
+  .sheet a.nav-item.active { background: var(--accent-soft); }
+  .sheet-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+
   @media (max-width: 980px) {
-    .sb-mobile { display: block; width: 100%; margin: 0 0 8px; }
-    .shell { grid-template-columns: 64px minmax(0, 1fr); }
-    .sidebar { padding: 10px 8px; align-items: center; }
-    .sb-scroll { overflow: visible; }
-    .brand { padding: 4px 0 12px; justify-content: center; }
-    .brand .name, .brand .side-only, .nav-item .text, .nav-item .count, .section-label, .meter-card, .account .acct-text { display: none; }
-    .nav-item { justify-content: center; padding: 9px; width: 44px; }
-    .nav-item .ic { width: 20px; height: 20px; }
-    .section-label { margin: 12px 0 6px; justify-content: center; }
-    .section-label::before { content: ""; width: 22px; height: 1px; background: var(--border-strong); }
-    .studio-list { align-items: center; }
-    .new-project-btn { justify-content: center; padding: 0; width: 44px !important; }
-    .new-project-btn .lbl { display: none; }
-    .side-foot { align-items: center; width: 100%; }
-    .account { justify-content: center; padding: 6px; width: 44px; }
-    .side-foot { margin-top: 6px; padding-top: 6px; }
-    .view-inner { padding: 20px 18px 90px; }
-    .topbar { padding: 0 16px; }
+    html, body { overscroll-behavior-y: none; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { display: none; }
+    .main { height: 100vh; height: 100dvh; }
+    .topbar { padding: 0 14px; height: 50px; padding-top: env(safe-area-inset-top, 0px); height: calc(50px + env(safe-area-inset-top, 0px)); background: rgba(10, 15, 26, .9); }
+    .topbar h1 { font-size: 16px; font-weight: 600; color: var(--fg); }
+    .topbar .btn { height: 38px; min-width: 38px; padding: 0 10px; }
+    .topbar .btn.icon { width: 38px; }
     #btn-approvals .lbl { display: none; }
-    .topbar .btn { padding: 0 10px; }
-    .studio { grid-template-columns: 1fr; }
-    .studio-form { position: static; }
+    .topbar .hide-sm { display: none; }
+    .view { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); -webkit-overflow-scrolling: touch; }
+    .view-inner { padding: 18px 16px 40px; }
+    .ws { padding: 22px 16px 40px; }
+    .ws-title { font-size: 22px; }
+    .ws-actions .btn { height: 42px; flex: 1 1 auto; }
+    .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 140; background: rgba(10, 15, 26, .92); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
+    .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border: 0; background: transparent; color: var(--dim); font-size: 10.5px; font-weight: 500; border-radius: 10px; }
+    .tabbar button.active { color: var(--accent-text); }
+    .tabbar button:active { background: var(--surface-3); }
+    .studio { grid-template-columns: 1fr; gap: 16px; }
+    .studio-form { position: static; padding: 16px; }
+    .studio-result { min-height: 0; }
+    .studio-head { margin-bottom: 14px; }
+    .studio-head p { font-size: 13.5px; }
+    .btn { height: 40px; }
+    .btn.sm { height: 36px; }
+    .input, .textarea, .select { height: 42px; font-size: 15px; }
+    .textarea { height: auto; }
+    .nav-item { min-height: 44px; }
     .plan-grid { grid-template-columns: 1fr; }
     .grid.g4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .modal { border-radius: 14px; }
+    .modal-head { padding: 16px 16px 8px; }
+    .modal-body { padding: 4px 16px 16px; }
+    .modal-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .tasks { right: 10px; left: 10px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); max-width: none; }
+    .toasts { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+    .backdrop { padding: 10px; align-items: flex-end; }
+    .modal { width: 100% !important; max-height: 90vh; }
+    .hook-reco-results { grid-template-columns: 1fr; }
+    .provider-links .btn, .spend-links .btn { height: 36px; }
+    .grid.g2:has(> .provider-card) { grid-template-columns: 1fr; }
+    .provider-key-row .input { min-width: 0; flex: 1 1 100%; }
+    .provider-key-row .btn { flex: 1 1 auto; }
+    .provider-meta { flex-wrap: wrap; word-break: break-all; }
+    .grid.g2:has(> .proj-card) { grid-template-columns: 1fr; }
   }
   @media (max-width: 720px) {
     .model-row { grid-template-columns: 1fr; gap: 8px; }
     .model-foot { grid-template-columns: 1fr; }
-    .grid.g3, .grid.g2, .grid.g4 { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .grid.g3, .grid.g2, .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .setup-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .composer { flex-direction: column; }
     .mode-tabs { flex-direction: row; padding: 10px 10px 0; }
-    .mode-tab { writing-mode: horizontal-tb; transform: none; width: auto; height: 34px; min-height: 0; max-height: none; flex: 1; }
+    .mode-tab { writing-mode: horizontal-tb; transform: none; width: auto; height: 40px; min-height: 0; max-height: none; flex: 1; }
     .composer-body { padding: 10px; }
-    .topbar .hide-sm { display: none; }
+    .prompt { font-size: 16px; min-height: 92px; }
+    .controls { gap: 4px; }
+    .ctl { height: 40px; }
+    .btn-generate { flex: 1 1 100%; margin-top: 6px; height: 46px; font-size: 15px; }
     .stat-grid { grid-template-columns: 1fr 1fr; }
     .field-row, .field-row.three { grid-template-columns: 1fr; }
     .script-grid { grid-template-columns: 1fr; }
     .kv { grid-template-columns: 90px minmax(0, 1fr); }
+    .page-head h2 { font-size: 22px; }
+    .page-head { gap: 10px; margin-bottom: 14px; }
+    .page-head > .btn, .page-head .btn.primary { width: 100%; }
+    .toolbar { gap: 6px; }
+    .search { flex: 1 1 100%; }
+    .media-field { flex-direction: column; }
+    .media-preview { width: 100%; height: 140px; }
+    .media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .asset-body { padding: 8px; }
+    .hook-grid { grid-template-columns: 1fr; }
+    .live { left: 0; }
+  }
+  @media (max-width: 520px) {
+    .grid.g2 { grid-template-columns: 1fr; }
+    .card-body h3 { overflow-wrap: anywhere; }
+    .elem-grid { grid-template-columns: 1fr !important; }
+    .elem-actions { flex-wrap: wrap; }
+    .elem-actions .btn { flex: 1 1 auto; }
+    .card-body p { overflow-wrap: anywhere; }
+  }
+  @media (max-width: 420px) {
+    .grid.g3, .grid.g2, .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .gen-meta .prompt-line { min-height: 0; font-size: 12.5px; }
+    .ws-actions { flex-direction: column; }
+    .ws-actions .btn { width: 100%; }
   }
 </style>
 </head>
@@ -821,6 +883,8 @@
   </main>
 </div>
 
+<nav class="tabbar" id="tabbar" aria-label="Primary"></nav>
+<div class="sheet-backdrop" id="sheet-backdrop" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="More"></div></div>
 <div class="tasks empty" id="tasks" aria-live="polite"></div>
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 <div id="modal-root"></div>
@@ -1608,6 +1672,7 @@
      12. Sidebar + topbar
      ===================================================================== */
   function renderSidebar() {
+    renderTabbar();
     var activeTool = STUDIO_LABELS[state.view] !== undefined;
     var sc = $('#sb-scroll');
     if (sc) {
@@ -1654,6 +1719,32 @@
         '<button type="button" class="account" data-action="account" title="Workspace info"><span class="avatar">' + icon('user', 13) + '</span><span class="acct-text"><span style="display:block;font-size:12px;font-weight:500;color:var(--fg);line-height:1.2">' + esc(accountLabel()) + '</span><span style="display:block;font-size:11px;color:var(--dim)">Local workspace</span></span></button>';
     }
   }
+  /* Phone navigation: a bottom tab bar with the places used most, and a
+     sheet for everything else (Characters, Scripts, all tools, Providers). */
+  function renderTabbar() {
+    var bar = $('#tabbar'); if (!bar) return;
+    var tabs = [['home', 'Home', 'home'], ['projects', 'Projects', 'folder'], ['generations', 'Generations', 'images'], ['assets', 'Assets', 'clapper']];
+    var toolOpen = STUDIO_LABELS[state.view] !== undefined;
+    var moreActive = toolOpen || ['elements', 'cast', 'providers', 'favorites'].indexOf(state.view) >= 0;
+    bar.innerHTML = tabs.map(function (t) {
+      return '<button type="button" class="' + (state.view === t[0] ? 'active' : '') + '" data-nav="' + t[0] + '" aria-label="' + t[1] + '">' + icon(t[2], 21) + '<span>' + t[1] + '</span></button>';
+    }).join('') + '<button type="button" class="' + (moreActive ? 'active' : '') + '" data-action="open-sheet" aria-label="More">' + icon('dots', 21) + '<span>More</span></button>';
+  }
+  function openSheet() {
+    var sheet = $('#sheet'), back = $('#sheet-backdrop'); if (!sheet || !back) return;
+    var l = state.ledger || {}; var total = num(l.total_usd, 0), cap = num(l.cap_usd, 0);
+    var row = function (view, label, ic) { return '<button type="button" class="nav-item' + (state.view === view ? ' active' : '') + '" data-nav="' + view + '"><span class="ic">' + icon(ic, 18) + '</span><span class="text">' + esc(label) + '</span></button>'; };
+    var html = '<div class="sheet-handle"></div>' +
+      row('elements', 'Characters', 'users') + row('cast', 'Scripts & clips', 'film') + row('favorites', 'Favorites', 'star') + row('providers', 'Providers', 'server') +
+      '<div class="sheet-title">Tools</div><div class="sheet-tools">' + STUDIOS.map(function (st) { return row(st[0], st[1], st[2]); }).join('') + '</div>' +
+      '<div class="sheet-title">Spend</div><div class="card pad" style="display:flex;justify-content:space-between;align-items:center"><span class="muted">$' + total.toFixed(2) + ' of $' + cap.toFixed(2) + '</span><a class="btn sm" href="/guide" target="_blank" rel="noopener">' + icon('book', 13) + 'Guide</a></div>' +
+      '<button type="button" class="btn wide" style="margin-top:12px" data-action="close-sheet">Done</button>';
+    sheet.innerHTML = html; back.hidden = false;
+  }
+  function closeSheet() { var back = $('#sheet-backdrop'); if (back) back.hidden = true; }
+  document.addEventListener('click', function (e) { if (e.target && e.target.id === 'sheet-backdrop') closeSheet(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+
   function navItem(view, label, ic) {
     return '<button type="button" class="nav-item' + (state.view === view ? ' active' : '') + '" data-nav="' + view + '" title="' + esc(label) + '"><span class="ic">' + icon(ic, 16) + '</span><span class="text">' + esc(label) + '</span></button>';
   }
@@ -2418,7 +2509,7 @@
   async function renderElements() {
     var view = $('#view'); view.innerHTML = '<div class="view-inner"><div class="loader"><span class="spin"></span>Loading your elements…</div></div>';
     try { await loadPersonas(); } catch (e) { view.innerHTML = errorState('Could not load elements', e); return; }
-    var ps = state.personas;
+    var ps = state.personas.filter(function (p) { return str(p.id) !== 'your_character_id'; });
     var html = '<div class="view-inner">';
     html += '<div class="page-head"><div><h2>Characters</h2><p>Every recurring character in one place: your Elements and the character packs that ship with troupe. Reference one with @ in a prompt, cast it in a reel, or pick it in Cast &amp; clips.</p></div>' + btnHtml('New character', 'primary', 'data-action="new-element"', 'plus') + '</div>';
     if (!ps.length) {
@@ -4158,7 +4249,7 @@
     var htr = t.closest('[data-hook-to-reel]'); if (htr) { var line = htr.getAttribute('data-hook-to-reel'); studioCtx.values = Object.assign({}, studioCtx.values, { reel_brief: 'Open with this hook: “' + line + '” ' }); closeTopModal(); go('ugc-reel').then(function () { var be = $('#reel-brief'); if (be) be.value = 'Open with this hook: “' + line + '” '; toast('info', 'Hook sent to UGC Reel', 'Add a product and an element, then produce the reel.', 2600); }); return; }
 
     // sidebar / topbar
-    var nav = t.closest('[data-nav]'); if (nav) { var nv = nav.getAttribute('data-nav'); if (nv === 'approvals') { openApprovalsModal(); return; } if (nv) { go(nv); return; } }
+    var nav = t.closest('[data-nav]'); if (nav) { var nv = nav.getAttribute('data-nav'); if (nav.closest('#sheet')) closeSheet(); if (nv === 'approvals') { openApprovalsModal(); return; } if (nv) { go(nv); return; } }
     var taskEl = t.closest('.task'); if (taskEl && taskEl.getAttribute('data-task-approval')) { openApprovalsModal(); return; }
     if (t.closest('#btn-approvals')) { refreshBadge(); openApprovalsModal(); return; }
     if (t.closest('#btn-refresh')) { globalRefresh(); return; }
@@ -4204,6 +4295,8 @@
       if (a === 'asset-upload') { var af = $('#asset-file'); if (af) af.click(); return; }
       if (a === 'hook-add') { openHookAdd(); return; }
       if (a === 'hook-recommend') { hookRecommend(act); return; }
+      if (a === 'open-sheet') { openSheet(); return; }
+      if (a === 'close-sheet') { closeSheet(); return; }
       if (a === 'open-tools') { SIDEBAR_TOOLS_OPEN = true; try { localStorage.setItem('troupe.tools', 'open'); } catch (e) {} renderSidebar(); var first = $('.studio-list .nav-item'); if (first) first.focus(); return; }
       if (a === 'toggle-tools') { SIDEBAR_TOOLS_OPEN = !SIDEBAR_TOOLS_OPEN; try { localStorage.setItem('troupe.tools', SIDEBAR_TOOLS_OPEN ? 'open' : 'closed'); } catch (e) {} renderSidebar(); return; }
       if (a === 'refresh-ledger') { loadLedger().then(function () { if (state.view === 'providers') renderProviders(); toast('ok', 'Spend refreshed', '', 1500); }); return; }

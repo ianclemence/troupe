@@ -51,22 +51,25 @@ pub struct AppState {
     models_cache: std::sync::Mutex<Option<(std::time::Instant, Value)>>,
     /// How long a cached catalogue is considered fresh.
     pub models_ttl: std::time::Duration,
-    /// LAN mode (`troupe web --lan`): bind 0.0.0.0 and accept a Host header naming
-    /// this machine's IP on the port. Off by default: loopback only.
+    /// Bind all interfaces (`0.0.0.0`) and accept a Host header naming this
+    /// machine's IP on the port. On by default, like Kaya's web console, so a
+    /// phone on the tailnet or LAN can open the app with no extra flag.
+    /// `troupe web --no-lan` (or `.with_lan(false)`) limits it to loopback.
     pub lan: bool,
 }
 
 impl AppState {
     pub fn new(registry: Arc<Registry>, ctx: Ctx, port: u16) -> Self {
-        Self { registry, ctx, token: new_token(), port: std::sync::atomic::AtomicU16::new(port), models_cache: std::sync::Mutex::new(None), models_ttl: std::time::Duration::from_secs(600), lan: false }
+        Self { registry, ctx, token: new_token(), port: std::sync::atomic::AtomicU16::new(port), models_cache: std::sync::Mutex::new(None), models_ttl: std::time::Duration::from_secs(600), lan: true }
     }
 
-    /// Turn on LAN mode: bind every interface and accept any Host header whose
-    /// host part is an IP address or `localhost` on the bound port. The bearer
-    /// token, the Origin check against the same host and the absence of CORS
-    /// still apply to every request.
-    pub fn with_lan(mut self) -> Self {
-        self.lan = true;
+    /// Choose LAN mode explicitly. In LAN mode the server binds every interface
+    /// and accepts a Host header whose host part is an IP address on the bound
+    /// port. The bearer token, the Origin check against the same host and the
+    /// absence of CORS still apply to every request. With `false`, only
+    /// loopback is bound and accepted.
+    pub fn with_lan(mut self, on: bool) -> Self {
+        self.lan = on;
         self
     }
 

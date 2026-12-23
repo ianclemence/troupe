@@ -129,11 +129,11 @@ enum Command {
         /// Serve without opening a browser window.
         #[arg(long)]
         no_open: bool,
-        /// Reachable from phones and other devices on your network: bind all
-        /// interfaces and accept this machine's IP in the Host header. The
-        /// bearer token and origin check still apply. Off by default (loopback only).
+        /// Limit the server to this machine only (bind 127.0.0.1). By default the
+        /// app binds all interfaces and accepts this machine's IP in the Host
+        /// header, so a phone on the same network or tailnet can open it.
         #[arg(long)]
-        lan: bool,
+        no_lan: bool,
     },
     /// Open the terminal dashboard.
     Tui,
@@ -589,15 +589,13 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             troupe_mcp::run_stdio(&server).map_err(|e| TroupeError::internal(e.to_string()))?;
             Ok(())
         }
-        Command::Web { port, print, no_open, lan } => {
+        Command::Web { port, print, no_open, no_lan } => {
             let (ctx, registry) = build_with(store.clone(), paths.clone(), settings.clone())?;
-            let mut app_state = troupe_server::AppState::new(std::sync::Arc::new(registry), ctx, *port);
-            if *lan {
-                app_state = app_state.with_lan();
-            }
+            let lan = !*no_lan;
+            let app_state = troupe_server::AppState::new(std::sync::Arc::new(registry), ctx, *port).with_lan(lan);
             let state = std::sync::Arc::new(app_state);
             if *print {
-                println!("http://{}/", if *lan { "0.0.0.0" } else { "127.0.0.1" }.to_string() + &format!(":{port}"));
+                println!("http://{}/", format!("{}:{port}", if lan { "0.0.0.0" } else { "127.0.0.1" }));
                 return Ok(());
             }
             // One runtime owns the server for the whole command: spawning the
@@ -609,12 +607,11 @@ fn run(cli: Cli) -> Result<(), TroupeError> {
             let (bound, handle) = rt
                 .block_on(troupe_server::serve(state, *port))?;
             println!("troupe web: http://{bound}/");
-            if *lan {
+            if lan {
                 // Show the address a phone on the same network should open.
                 if let Some(ip) = lan_ip() {
                     println!("on your network: http://{ip}:{}/", bound.port());
                 }
-                println!("LAN mode is on: the bearer token is still required on every API call. Stop with Ctrl+C.");
             }
             if *no_open {
                 println!("serving; Ctrl+C to stop");
