@@ -88,17 +88,9 @@ jobs:
           if-no-files-found: error
 
   macos:
-    name: macos (${{ matrix.arch }})
+    name: macos (arm64 + x86_64)
     needs: [test]
     runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: aarch64-apple-darwin
-            arch: arm64
-          - target: x86_64-apple-darwin
-            arch: x86_64
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
@@ -107,26 +99,32 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-          rustup target add ${{ matrix.target }}
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.target }}
-      - name: Build
-        run: cargo build --release --target ${{ matrix.target }} -p troupe-cli -p troupe-app
+          key: macos-both-arches
+      - name: Build both architectures on the one runner
+        run: |
+          # Both targets used to be a matrix over two jobs; the Intel leg kept
+          # failing to acquire a hosted runner. One arm64 runner cross-compiles
+          # both targets, so there is only one acquisition to succeed.
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --target "$target" -p troupe-cli -p troupe-app
+          done
       - name: Run what was built
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-          file target/${{ matrix.target }}/release/troupe-app target/${{ matrix.target }}/release/troupe
-          if [ "${{ matrix.arch }}" = "arm64" ]; then
-            target/${{ matrix.target }}/release/troupe --version | tee /dev/stderr | grep -q "$version"
-          else
-            arch -x86_64 target/${{ matrix.target }}/release/troupe --version | tee /dev/stderr | grep -q "$version" || echo "Rosetta is not available here; the Intel binary was built but not run"
-          fi
+          file target/aarch64-apple-darwin/release/troupe-app target/x86_64-apple-darwin/release/troupe-app
+          target/aarch64-apple-darwin/release/troupe --version | tee /dev/stderr | grep -q "$version"
+          arch -x86_64 target/x86_64-apple-darwin/release/troupe --version | tee /dev/stderr | grep -q "$version" || echo "Rosetta is not available here; the Intel binary was built but not run"
       - name: Package
-        run: sh scripts/package-macos.sh ${{ matrix.target }} ${{ matrix.arch }}
+        run: |
+          sh scripts/package-macos.sh aarch64-apple-darwin arm64
+          sh scripts/package-macos.sh x86_64-apple-darwin x86_64
+          ls -la dist/
       - uses: actions/upload-artifact@v4
         with:
-          name: macos-${{ matrix.arch }}
+          name: macos
           path: dist/*.dmg
           if-no-files-found: error
 
