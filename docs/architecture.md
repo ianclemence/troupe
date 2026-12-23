@@ -102,7 +102,12 @@ refuses before the handler is reached:
    same idempotency key and arguments returns the stored result instead of running again;
    the same key with different arguments is a conflict. The stored key is scoped to the
    actor, so one actor's replay can never answer another actor's call. The replay is
-   audited like any other attempt.
+   audited like any other attempt. A capability that creates something or spends
+   (`studio.reel`, `studio.publish`) declares `requires_idempotency_key`: a call without
+   a key is refused before the budget check (a dry run still plans), so a retried request
+   can only run once. The key travels as `--idempotency-key` on the CLI, `"key"` in the
+   HTTP body or the `x-idempotency-key` header; the web app generates one per action and
+   reuses it for a token-less approval.
 7. **The budget.** If the ledger total has reached the cap, or the call's estimate would take
    it past the cap, the call is refused before the handler spends. `0` disables the cap.
 8. **Run the handler**, then record the audit row for every attempt at a known capability,
