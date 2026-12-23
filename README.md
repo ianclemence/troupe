@@ -255,7 +255,9 @@ tells the resolver to accept yanked versions that are in the cache). On a networ
 
 `troupe app` (or `troupe-app`) opens a native window over the same loopback server. It is a
 `tao` + `wry` window, so it needs the platform web view: WebView2 on Windows. `troupe web`
-serves the same app in your default browser.
+serves the same app in your default browser. The window remembers its size, position and page
+zoom, only one desktop window runs at a time, and Cmd/Ctrl+plus/minus/0 zooms the page while
+Cmd/Ctrl+Q quits.
 
 ---
 

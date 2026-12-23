@@ -2,7 +2,8 @@
 <html lang="en" class="dark">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#070b14" />
 <meta name="color-scheme" content="dark" />
 <title>troupe</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20128%20128%22%3E%3Crect%20width=%22128%22%20height=%22128%22%20rx=%2228%22%20fill=%22%230a0f1a%22/%3E%3Crect%20x=%2214%22%20y=%2246%22%20width=%2262%22%20height=%2240%22%20rx=%2212%22%20fill=%22%231f6feb%22/%3E%3Cpath%20d=%22M78%2058l20-10v34L78%2072z%22%20fill=%22%231f6feb%22/%3E%3Cpath%20d=%22M34%2057l20%209-20%209z%22%20fill=%22%23eef1f8%22/%3E%3Ccircle%20cx=%2244%22%20cy=%2230%22%20r=%229%22%20fill=%22%234c9bff%22/%3E%3Ccircle%20cx=%2262%22%20cy=%2224%22%20r=%226%22%20fill=%22%23a8b2c8%22/%3E%3C/svg%3E" />
@@ -44,7 +45,9 @@
     --radius-lg: 12px;
     --shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(120, 140, 200, 0.06);
     --focus: 0 0 0 3px rgba(76, 155, 255, 0.28);
-    --font: "Inter Tight", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
     --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
   }
   * { box-sizing: border-box; }
@@ -83,7 +86,7 @@
     white-space: nowrap; transition: background .15s, border-color .15s, color .15s, box-shadow .15s, transform .15s, opacity .15s;
   }
   .btn:hover { background: var(--surface-3); border-color: #3a4868; }
-  .btn:active { transform: translateY(1px); }
+  .btn:active { transform: scale(.97); }
   .btn:focus-visible { box-shadow: var(--focus); outline: none; }
   .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
   .btn.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
@@ -111,6 +114,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
   @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+  /* Popovers scale from their trigger (origin set inline in togglePopover); modals keep center. */
   @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
   @keyframes upward { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   /* Coarse pointers (phones, tablets): every tappable control is at least 44px
@@ -126,25 +130,17 @@
     .toast-x, .attach-x, .menu-item, .pop-item { min-height: 44px; }
     select.select, input.input { min-height: 44px; font-size: 16px; }
   }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; animation-iteration-count: 1 !important; } }
-  /* Touch screens: hover styles would stick after a tap (there is no way to
-     "un-hover" without tapping elsewhere), so neutralise the hover-only
-     effects. Rules below come after the component rules and win on order. */
-  @media (hover: none) {
-    .btn:hover:not(.primary):not(.accent):not(.danger) { background: var(--surface); border-color: var(--border-strong); color: var(--fg); }
-    .btn.primary:hover { background: var(--primary); border-color: var(--primary); }
-    .icon-btn:hover, .nav-item:not(.active):hover, .tab:not(.active):hover, .mode-tab:not(.on):hover { background: transparent; color: var(--muted); }
-    .setup-chip:hover:not([aria-expanded="true"]) { background: transparent; border-color: var(--border); }
-    .card:not(.hoverable):hover, .gen-card:hover, .asset-card:hover, .proj-card:hover, .tool-card:hover { border-color: var(--border); }
-  }
-
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; animation-iteration-count: 1 !important; } .spin { animation: none !important; opacity: .55; } }
   /* ---------- shell ---------- */
   .shell { display: grid; grid-template-columns: 228px minmax(0, 1fr); height: 100vh; }
   .sidebar {
     display: flex; flex-direction: column; gap: 2px; min-height: 0;
     padding: 12px 10px 10px; border-right: 1px solid var(--border); background: var(--bg-deep);
   }
-  .sb-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 2px; margin-right: -4px; }
+  .sb-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 2px; margin-right: -4px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+  .sb-scroll::-webkit-scrollbar { width: 8px; }
+  .sb-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  .sb-scroll::-webkit-scrollbar-track { background: transparent; }
   .brand { display: flex; align-items: center; gap: 9px; padding: 4px 6px 12px; }
   .logo {
     width: 34px; height: 34px; display: grid; place-items: center; flex: none; font-size: 30px; line-height: 1;
@@ -239,21 +235,21 @@
 
   /* ---------- composer ---------- */
   .composer {
-    width: 100%; max-width: 860px; margin: 0 auto; display: flex; align-items: stretch;
+    width: 100%; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; align-items: stretch;
     background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: visible;
     transition: border-color .15s, box-shadow .15s;
   }
   .composer:focus-within { border-color: var(--border-strong); box-shadow: var(--focus); }
-  .mode-tabs { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 12px 0 12px 10px; flex: none; }
+  .mode-tabs { display: flex; flex-direction: row; gap: 4px; padding: 10px 10px 0; flex: none; }
   .mode-tab {
-    writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; justify-content: center; gap: 6px;
-    width: 40px; flex: 1; max-height: 140px; min-height: 76px; border-radius: 12px; border: 1px solid transparent;
-    background: transparent; color: var(--dim); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; transition: all .15s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    flex: 1; height: 34px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--dim); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; transition: background .15s var(--ease-out), color .15s var(--ease-out), border-color .15s var(--ease-out), transform .12s var(--ease-out);
   }
   .mode-tab:hover { color: var(--fg); background: var(--surface-2); }
   .mode-tab.on { background: var(--surface-3); color: var(--fg); border-color: var(--border-strong); }
   .mode-tab.on svg { color: var(--accent); }
-  .composer-body { flex: 1; min-width: 0; padding: 12px 12px 12px 6px; display: flex; flex-direction: column; gap: 10px; }
+  .composer-body { flex: 1; min-width: 0; padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
   .composer-options { display: none; align-items: center; gap: 8px; height: 40px; padding: 0 4px; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; }
   .composer-options .opts-sum { flex: 1; min-width: 0; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .composer-options .chev { display: grid; place-items: center; color: var(--dim); transition: transform .15s; }
@@ -281,11 +277,12 @@
     background: var(--surface-2); color: var(--muted);
   }
   .composer-hint .sep { color: #3f3f46; }
+  @media (pointer: coarse) { .composer-hint .kbd-hint, .composer-hint .kbd-sep { display: none; } }
 
   .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
   .ctl {
     display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 9px;
-    background: transparent; border: 1px solid transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; transition: all .15s;
+    background: transparent; border: 1px solid transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; transition: background .15s var(--ease-out), color .15s var(--ease-out), border-color .15s var(--ease-out), transform .12s var(--ease-out);
   }
   .ctl:hover, .ctl[aria-expanded="true"] { background: var(--surface-2); color: var(--fg); border-color: var(--border-strong); }
   .ctl.on { background: var(--accent-soft); color: var(--accent); border-color: rgba(31, 111, 235, .35); }
@@ -300,10 +297,10 @@
 
   /* popovers */
   .popover {
-    position: fixed; z-index: 60; min-width: 8rem; max-width: min(360px, calc(100vw - 20px));
+    position: fixed; z-index: 350; min-width: 8rem; max-width: min(360px, calc(100vw - 20px));
     background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 8px; padding: 4px;
     box-shadow: var(--shadow);
-    animation: pop .12s ease both;
+    animation: pop .12s var(--ease-out) both;
   }
   .pop-title { padding: 6px 8px 4px; font-size: 12px; color: var(--dim); font-weight: 500; }
   .pop-item {
@@ -328,7 +325,7 @@
   .ws-stat .k { color: var(--dim); }
   .idea {
     display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; font-size: 12.5px;
-    border: 1px solid var(--border); background: rgba(17, 17, 19, .7); color: var(--muted); transition: all .15s;
+    border: 1px solid var(--border); background: rgba(17, 17, 19, .7); color: var(--muted); transition: background .15s var(--ease-out), color .15s var(--ease-out), border-color .15s var(--ease-out), transform .12s var(--ease-out);
   }
   .idea:hover { color: var(--fg); border-color: var(--border-strong); background: var(--surface-2); }
   .home-foot { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 14px auto 0; font-size: 12px; color: var(--dim); flex-wrap: wrap; }
@@ -341,7 +338,7 @@
   .page-head p { margin: 5px 0 0; color: var(--muted); font-size: 13.5px; }
   .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
   .pills { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 8px; background: var(--bg-deep); border: 1px solid var(--border); flex-wrap: wrap; }
-  .tab-pill { height: 28px; padding: 0 11px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; transition: all .15s; }
+  .tab-pill { height: 28px; padding: 0 11px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; transition: background .15s var(--ease-out), color .15s var(--ease-out), border-color .15s var(--ease-out), transform .12s var(--ease-out); }
   .tab-pill:hover { color: var(--fg); }
   .tab-pill.on { background: var(--surface-3); color: var(--fg); font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
   .tab-pill .n { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -458,19 +455,19 @@
   .studio { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 24px; align-items: start; }
   .studio-form { padding: 22px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 18px; }
   .studio-form form { display: flex; flex-direction: column; gap: 18px; }
-  .studio-result { min-width: 0; min-height: 300px; }
+  .studio-result { min-width: 0; }
   .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .field > label, .field > .label { font-size: 12px; font-weight: 500; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 10px; line-height: 1.4; }
   .field .hint { font-size: 12px; color: var(--dim); font-weight: 400; text-align: right; }
   .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
   .field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .seg-group { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--bg-deep); border: 1px solid var(--border); align-self: flex-start; flex-wrap: wrap; }
-  .seg { height: 28px; padding: 0 11px; border-radius: 5px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; transition: all .12s; }
+  .seg { height: 28px; padding: 0 11px; border-radius: 5px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; transition: background .12s var(--ease-out), color .12s var(--ease-out), border-color .12s var(--ease-out), transform .12s var(--ease-out); }
   .seg:hover { color: var(--fg); }
   .seg.on { background: var(--surface-3); color: var(--fg); font-weight: 600; box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset; }
   .seg.on.accent { background: var(--accent); color: #ffffff; }
   .chips { display: flex; flex-wrap: wrap; gap: 7px; }
-  .fchip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--border-strong); background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; transition: all .12s; }
+  .fchip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--border-strong); background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; transition: background .12s var(--ease-out), color .12s var(--ease-out), border-color .12s var(--ease-out), transform .12s var(--ease-out); }
   .fchip:hover { color: var(--fg); border-color: var(--border-strong); }
   .fchip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
   .fchip .box { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid currentColor; display: grid; place-items: center; opacity: .9; }
@@ -481,11 +478,11 @@
   .studio-head { margin-bottom: 22px; }
   .studio-head p { margin-top: 6px; }
 
-  .result-empty { height: 100%; min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 34px; border: 1px dashed var(--border); border-radius: 16px; background: linear-gradient(180deg, rgba(17, 17, 19, .55), rgba(9, 9, 11, .2)); }
+  .result-empty { min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 34px; border: 1px dashed var(--border); border-radius: 16px; background: linear-gradient(180deg, rgba(17, 17, 19, .55), rgba(9, 9, 11, .2)); }
   .result-empty .glyph { width: 46px; height: 46px; border-radius: 13px; background: var(--surface-2); border: 1px solid var(--border); color: var(--dim); display: grid; place-items: center; margin-bottom: 12px; }
   .result-empty h4 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
   .result-empty p { margin: 0; font-size: 13px; color: var(--dim); max-width: 340px; }
-  .result-box { padding: 16px; display: flex; flex-direction: column; gap: 14px; animation: upward .2s ease both; }
+  .result-box { padding: 16px; display: flex; flex-direction: column; gap: 14px; animation: upward .2s var(--ease-out) both; }
   .result-box .summary { display: flex; align-items: flex-start; gap: 10px; }
   .result-box .summary .ok { width: 26px; height: 26px; border-radius: 50%; background: var(--green-soft); color: #5fd3a3; display: grid; place-items: center; flex: none; margin-top: 1px; }
   .result-box .summary h4 { margin: 0 0 2px; font-size: 14px; font-weight: 650; }
@@ -566,15 +563,15 @@
 
   /* ---------- modal ---------- */
   .backdrop {
-    position: fixed; inset: 0; z-index: 100; background: rgba(5, 5, 7, .72);
+    position: fixed; inset: 0; z-index: 300; background: rgba(5, 5, 7, .72);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: grid; place-items: center; padding: 22px;
-    animation: fadein .15s ease both;
+    animation: fadein .15s var(--ease-out) both;
   }
   .modal {
     width: min(560px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column;
     background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px;
     box-shadow: 0 40px 100px -20px rgba(0, 0, 0, .95), 0 0 0 1px rgba(255, 255, 255, .03) inset;
-    animation: pop .18s ease both; overflow: hidden;
+    animation: pop .18s var(--ease-out) both; overflow: hidden;
   }
   .modal.lg { width: min(820px, 100%); }
   .modal.xl { width: min(1040px, 100%); }
@@ -585,8 +582,9 @@
   .modal-body { padding: 6px 24px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
   .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 24px; border-top: 1px solid var(--border); background: var(--bg-deep); flex-wrap: wrap; border-radius: 0 0 10px 10px; }
   .modal-foot .left { margin-right: auto; font-size: 11.5px; color: var(--dim); }
-  .icon-btn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); transition: all .15s; }
+  .icon-btn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); transition: background .15s var(--ease-out), color .15s var(--ease-out), border-color .15s var(--ease-out), transform .12s var(--ease-out); }
   .icon-btn:hover { background: var(--surface-3); color: var(--fg); }
+  .icon-btn:active, .mode-tab:active, .tab-pill:active, .seg:active, .fchip:active, .setup-chip:active, .ctl:active, .idea:active, .nav-item:active { transform: scale(.97); }
 
   /* ---------- providers & models ---------- */
   .provider-card { display: flex; flex-direction: column; gap: 12px; }
@@ -660,7 +658,7 @@
   .auto-form .field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
   /* ---------- tasks (background work, visible on every screen) ---------- */
-  .tasks { position: fixed; right: 20px; bottom: 16px; z-index: 210; display: flex; align-items: center; gap: 8px; max-width: min(560px, calc(100vw - 40px)); padding: 5px 6px 5px 10px; border-radius: 8px; background: rgba(15, 21, 35, .96); border: 1px solid var(--border-strong); box-shadow: var(--shadow); font-size: 12.5px; }
+  .tasks { position: fixed; right: 20px; bottom: 16px; z-index: 210; display: flex; align-items: center; gap: 8px; max-width: min(560px, calc(100vw - 40px)); padding: 5px 6px 5px 10px; border-radius: 8px; background: rgba(13, 20, 36, .78); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); border: 1px solid var(--border-strong); box-shadow: var(--shadow); font-size: 12.5px; }
   .tasks.empty { display: none; }
   .tasks-count { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font-weight: 500; padding-right: 4px; white-space: nowrap; }
   .tasks-count.warn { color: var(--amber); }
@@ -750,13 +748,13 @@
   .approval-item .acts { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
 
   /* ---------- toast ---------- */
-  .toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 24px); }
+  .toasts { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 250; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 24px); }
   .toast {
     pointer-events: auto; display: flex; align-items: flex-start; gap: 9px; min-width: 260px; max-width: min(560px, calc(100vw - 24px));
-    padding: 10px 12px; border-radius: 12px; background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--fg);
-    font-size: 13px; line-height: 1.45; box-shadow: 0 18px 44px -12px rgba(0, 0, 0, .9); animation: upward .2s ease both;
+    padding: 10px 12px; border-radius: 12px; background: rgba(26, 34, 54, .88); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); border: 1px solid var(--border-strong); color: var(--fg);
+    font-size: 13px; line-height: 1.45; box-shadow: 0 18px 44px -12px rgba(0, 0, 0, .9); animation: upward .2s var(--ease-out) both;
   }
-  .toast.out { opacity: 0; transform: translateY(6px); transition: all .2s ease; }
+  .toast.out { opacity: 0; transform: translateY(6px); }
   .toast .ti { margin-top: 1px; flex: none; }
   .toast .msg { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .toast .msg b { display: block; font-weight: 650; margin-bottom: 1px; }
@@ -779,11 +777,13 @@
   .sb-mobile { display: none; }
   /* ---------- phone (Apple-style): bottom tab bar + sheet instead of the rail ---------- */
   .tabbar { display: none; }
-  .sheet-backdrop { position: fixed; inset: 0; z-index: 150; background: rgba(4, 6, 12, .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: flex-end; animation: fadein .15s ease both; }
+  .sheet-backdrop { position: fixed; inset: 0; z-index: 240; background: rgba(4, 6, 12, .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: flex-end; animation: fadein .15s ease both; }
   .sheet-backdrop[hidden] { display: none; }
-  .sheet { width: 100%; max-height: 82vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border-strong); border-bottom: 0; border-radius: 16px 16px 0 0; padding: 8px 14px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -20px 60px rgba(0, 0, 0, .5); animation: sheetup .22s cubic-bezier(.32, .72, 0, 1) both; }
+  .sheet { width: 100%; max-height: 82vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border-strong); border-bottom: 0; border-radius: 16px 16px 0 0; padding: 8px 14px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -20px 60px rgba(0, 0, 0, .5); animation: sheetup .28s var(--ease-drawer) both; }
   @keyframes sheetup { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
-  .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border-strong); margin: 2px auto 12px; }
+  .sheet-handle { height: 26px; display: grid; place-items: start center; cursor: grab; touch-action: none; }
+  .sheet-handle::before { content: ''; width: 36px; height: 4px; border-radius: 2px; background: var(--border-strong); margin-top: 4px; }
+  .sheet-handle:active { cursor: grabbing; }
   .sheet-title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 4px 6px; }
   .sheet a.nav-item, .sheet button.nav-item { min-height: 46px; font-size: 15px; gap: 12px; border-radius: 10px; }
   .sheet a.nav-item.active { background: var(--accent-soft); }
@@ -826,7 +826,7 @@
     .modal-body { padding: 4px 16px 16px; }
     .modal-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
     .tasks { right: 10px; left: 10px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); max-width: none; }
-    .toasts { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+    .toasts { bottom: calc(126px + env(safe-area-inset-bottom, 0px)); }
     .backdrop { padding: 10px; align-items: flex-end; }
     .modal { width: 100% !important; max-height: 90vh; }
     .hook-reco-results { grid-template-columns: 1fr; }
@@ -836,12 +836,6 @@
     .provider-key-row .btn { flex: 1 1 auto; }
     .provider-meta { flex-wrap: wrap; word-break: break-all; }
     .grid.g2:has(> .proj-card) { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 720px) {
-    .model-row { grid-template-columns: 1fr; gap: 8px; }
-    .model-foot { grid-template-columns: 1fr; }
-    .grid.g3, .grid.g2, .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .setup-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     /* Phone composer: prompt and Generate first; the five setup chips live
        behind one Options row so they do not push the prompt off screen. */
     .composer-options { display: flex; }
@@ -879,6 +873,12 @@
     .ctl { height: 40px; }
     .btn-generate { flex: 1 1 100%; margin-top: 0; height: 46px; font-size: 15px; order: 0; }
     .controls .ctl.square { width: 40px; height: 40px; }
+  }
+  @media (max-width: 720px) {
+    .model-row { grid-template-columns: 1fr; gap: 8px; }
+    .model-foot { grid-template-columns: 1fr; }
+    .grid.g3, .grid.g2, .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .setup-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stat-grid { grid-template-columns: 1fr 1fr; }
     .field-row, .field-row.three { grid-template-columns: 1fr; }
     .script-grid { grid-template-columns: 1fr; }
@@ -908,6 +908,17 @@
     .gen-meta .prompt-line { min-height: 0; font-size: 12.5px; }
     .ws-actions .btn { padding: 0 4px; font-size: 11.5px; height: 36px; }
   }
+  /* Touch screens: hover styles would stick after a tap (there is no way to
+     "un-hover" without tapping elsewhere), so neutralise the hover-only
+     effects. Rules below come after the component rules and win on order. */
+  @media (hover: none) {
+    .btn:hover:not(.primary):not(.accent):not(.danger) { background: var(--surface); border-color: var(--border-strong); color: var(--fg); }
+    .btn.primary:hover { background: var(--primary); border-color: var(--primary); }
+    .icon-btn:hover, .nav-item:not(.active):hover, .tab:not(.active):hover, .mode-tab:not(.on):hover { background: transparent; color: var(--muted); }
+    .setup-chip:hover:not([aria-expanded="true"]) { background: transparent; border-color: var(--border); }
+    .card:not(.hoverable):hover, .gen-card:hover, .asset-card:hover, .proj-card:hover, .tool-card:hover { border-color: var(--border); }
+  }
+
 </style>
 </head>
 <body>
@@ -939,7 +950,7 @@
 </div>
 
 <nav class="tabbar" id="tabbar" aria-label="Primary"></nav>
-<div class="sheet-backdrop" id="sheet-backdrop" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="More"></div></div>
+<div class="sheet-backdrop" id="sheet-backdrop" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="More" tabindex="-1"></div></div>
 <div class="tasks empty" id="tasks" aria-live="polite"></div>
 <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
 <div id="modal-root"></div>
@@ -1098,7 +1109,7 @@
   ];
   var STUDIO_LABELS = {};
   STUDIOS.forEach(function (s) { STUDIO_LABELS[s[0]] = s[1]; });
-  var SIDEBAR_TOOLS_OPEN = (function () { try { return localStorage.getItem('troupe.tools') !== 'closed'; } catch (e) { return true; } })();
+  var SIDEBAR_TOOLS_OPEN = (function () { try { var v = localStorage.getItem('troupe.tools'); if (v) return v !== 'closed'; } catch (e) {} return window.innerHeight >= 950; })();
   /* =====================================================================
      3. App state
      ===================================================================== */
@@ -1349,6 +1360,9 @@
     var top = below ? rect.bottom + 6 : Math.max(8, rect.top - pr.height - 6);
     var left = Math.min(window.innerWidth - pr.width - 8, Math.max(8, rect.left));
     pop.style.top = Math.round(top) + 'px'; pop.style.left = Math.round(left) + 'px';
+    // Origin-aware entrance: scale from the trigger point, not the popover center.
+    var ox = Math.max(8, Math.min(pr.width - 8, rect.left + rect.width / 2 - left));
+    pop.style.transformOrigin = Math.round(ox) + 'px ' + (below ? '0px' : Math.round(pr.height) + 'px');
     var c = { owner: owner, root: pop, cleanups: [] };
     popCtx = c;
     var onDown = function (e) { if (!pop.contains(e.target) && e.target !== owner && !owner.contains(e.target)) closePopover(); };
@@ -1491,8 +1505,13 @@
     var html = '';
     if (dest) html += '<div class="destructive-warning">' + icon('warn', 16) + '<div><b>This action is destructive.</b> It cannot be undone once approved.</div></div>';
     html += '<div class="plan">';
-    html += '<div class="cap-row"><span class="cap">' + esc(capability || str(plan.capability) || 'capability') + '</span>' + (dest ? '<span class="pill red">destructive</span>' : '') + (plan.requires_approval ? '<span class="pill yellow">needs approval</span>' : '') + '</div>';
-    html += '<div class="sum">' + esc(str(plan.summary) || fallbackSummary || 'No summary was returned for this plan.') + '</div>';
+    html += '<div class="cap-row"><span class="cap">' + esc(capabilityLabel(capability || str(plan.capability) || 'capability') || capability || str(plan.capability) || 'capability') + '</span>' + (dest ? '<span class="pill red">destructive</span>' : '') + (plan.requires_approval ? '<span class="pill yellow">needs approval</span>' : '') + '</div>';
+    var summaryText = str(plan.summary) || fallbackSummary || 'No summary was returned for this plan.';
+    // Never show the dispatcher's raw refusal (it names the capability id and
+    // the approval token) as the plan summary.
+    if (/approval required|approval token|requires explicit human approval/i.test(summaryText)) summaryText = 'This needs your approval before troupe spends anything.';
+    summaryText = summaryText.replace(/apr_[0-9a-f]{8,}/g, '').trim();
+    html += '<div class="sum">' + esc(summaryText) + '</div>';
     if (steps.length) html += '<ol class="steps">' + steps.map(function (s, i) { return '<li><span class="n">' + (i + 1) + '</span><span>' + esc(s) + '</span></li>'; }).join('') + '</ol>';
     html += '<div class="cost-row"><span class="muted">' + (hasEst ? 'Estimated cost' : 'Estimated cost') + '</span><b>' + (hasEst ? esc(usd(est)) : '—') + '</b></div>';
     if (!hasEst) html += '<div class="form-note">No price estimate was provided — the spend ledger shows the actual charge.</div>';
@@ -1538,9 +1557,9 @@
       openModal({
         title: opts.title || 'Approval required',
         subtitle: opts.subtitle || 'Review what troupe is about to do. Nothing runs until you approve.',
-        html: '<div id="approval-plan-host">' + renderPlanHtml(plan, capability, fallbackSummary, opts.destructive) + '</div>' + '<div class="form-note" id="approval-note">Approving replays this exact request on the server with your permission. ' + (opts.afterNote || '') + '</div>',
-        footer: '<span class="left">' + icon('lock', 12) + ' ' + (token ? 'Approval token issued' : 'Interactive approval') + '</span>' +
-          btnHtml('Cancel', 'ghost', 'data-ap="cancel"') + btnHtml('Approve &amp; run', 'primary', 'data-ap="approve"', 'check'),
+        html: '<div id="approval-plan-host">' + renderPlanHtml(plan, capability, fallbackSummary, opts.destructive) + '</div>' + '<div class="form-note" id="approval-note">Nothing runs until you approve. Approving runs exactly this, for the estimate shown. ' + (opts.afterNote || '') + '</div>',
+        footer: '<span class="left">' + icon('lock', 12) + ' ' + (token ? 'Waiting for your approval' : 'Approve here to run it') + '</span>' +
+          btnHtml('Cancel', 'ghost', 'data-ap="cancel"') + btnHtml('Approve & run', 'primary', 'data-ap="approve"', 'check'),
         onClose: function () { finish(null); },
         onMount: function (el, entry) {
           var note = el.querySelector('#approval-note');
@@ -1816,6 +1835,7 @@
       return '<button type="button" class="' + (state.view === t[0] ? 'active' : '') + '" data-nav="' + t[0] + '" aria-label="' + t[1] + '">' + icon(t[2], 21) + '<span>' + t[1] + '</span></button>';
     }).join('') + '<button type="button" class="' + (moreActive ? 'active' : '') + '" data-action="open-sheet" aria-label="More">' + icon('dots', 21) + '<span>More</span></button>';
   }
+  var sheetReturnFocus = null, sheetDrag = null;
   function openSheet() {
     var sheet = $('#sheet'), back = $('#sheet-backdrop'); if (!sheet || !back) return;
     var l = state.ledger || {}; var total = num(l.total_usd, 0), cap = num(l.cap_usd, 0);
@@ -1826,8 +1846,75 @@
       '<div class="sheet-title">Spend</div><div class="card pad" style="display:flex;justify-content:space-between;align-items:center"><span class="muted">$' + total.toFixed(2) + ' of $' + cap.toFixed(2) + '</span><a class="btn sm" href="/guide" target="_blank" rel="noopener">' + icon('book', 13) + 'Guide</a></div>' +
       '<button type="button" class="btn wide" style="margin-top:12px" data-action="close-sheet">Done</button>';
     sheet.innerHTML = html; back.hidden = false;
+    sheetReturnFocus = document.activeElement;
+    attachSheetDrag();
+    var first = sheet.querySelector('button.nav-item, button.btn');
+    if (first) first.focus(); else sheet.focus();
   }
-  function closeSheet() { var back = $('#sheet-backdrop'); if (back) back.hidden = true; }
+  function closeSheet() {
+    var back = $('#sheet-backdrop'), sheet = $('#sheet');
+    sheetDrag = null;
+    if (sheet) { sheet.style.transform = ''; sheet.style.transition = ''; }
+    if (back) { back.style.opacity = ''; back.style.transition = ''; back.hidden = true; }
+    if (sheetReturnFocus && document.contains(sheetReturnFocus)) { try { sheetReturnFocus.focus(); } catch (e) {} }
+    sheetReturnFocus = null;
+  }
+  /* Drag the handle to dismiss: 1:1 tracking with pointer capture, rubber-band
+     resistance upward, and a velocity-projected release (flick down dismisses,
+     anything else springs back). Interruptible at any point. */
+  function attachSheetDrag() {
+    var sheet = $('#sheet'), back = $('#sheet-backdrop');
+    var handle = sheet && sheet.querySelector('.sheet-handle');
+    if (!handle || handle.dataset.dragbound) return;
+    handle.dataset.dragbound = '1';
+    handle.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+      sheetDrag = { id: e.pointerId, startY: e.clientY, lastY: e.clientY, lastT: performance.now(), vy: 0, dy: 0 };
+      sheet.style.transition = 'none'; back.style.transition = 'none';
+      e.preventDefault();
+    });
+    handle.addEventListener('pointermove', function (e) {
+      if (!sheetDrag || e.pointerId !== sheetDrag.id) return;
+      var dy = e.clientY - sheetDrag.startY;
+      var now = performance.now(), dt = Math.max(1, now - sheetDrag.lastT);
+      sheetDrag.vy = 0.7 * sheetDrag.vy + 0.3 * ((e.clientY - sheetDrag.lastY) / dt * 1000);
+      sheetDrag.lastY = e.clientY; sheetDrag.lastT = now; sheetDrag.dy = dy;
+      var eff = dy;
+      if (dy < 0) { var dim = Math.max(200, sheet.offsetHeight || 400), c = 0.55, o = -dy; eff = -(o * dim * c) / (dim + c * o); }
+      sheet.style.transform = 'translateY(' + eff + 'px)';
+      back.style.opacity = String(1 - Math.max(0, Math.min(dy, 420)) / 420 * 0.55);
+    });
+    function endDrag(e) {
+      if (!sheetDrag || e.pointerId !== sheetDrag.id) return;
+      var d = sheetDrag; sheetDrag = null;
+      var projected = d.dy + d.vy * 0.22;
+      var dismiss = d.dy > 110 || d.vy > 450 || projected > 170;
+      sheet.style.transition = 'transform .3s var(--ease-drawer)';
+      back.style.transition = 'opacity .3s ease';
+      if (dismiss) {
+        sheet.style.transform = 'translateY(105%)'; back.style.opacity = '0';
+        setTimeout(closeSheet, 290);
+      } else {
+        sheet.style.transform = ''; back.style.opacity = '';
+      }
+    }
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
+  }
+  // The sheet declares aria-modal, so keep Tab inside it while it is open.
+  (function () {
+    var sheetEl = $('#sheet'); if (!sheetEl) return;
+    sheetEl.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var back = $('#sheet-backdrop'); if (!back || back.hidden) return;
+      var f = Array.prototype.slice.call(sheetEl.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])')).filter(function (n) { return n.offsetParent !== null; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !sheetEl.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || !sheetEl.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    });
+  })();
   document.addEventListener('click', function (e) { if (e.target && e.target.id === 'sheet-backdrop') closeSheet(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modalStack.length) closeSheet(); });
 
@@ -1843,6 +1930,12 @@
     var map = { home: 'Home', generations: 'Generations', assets: 'Assets', elements: 'Characters', favorites: 'Favorites', projects: 'Projects', project: 'Project', spend: 'Spend', pricing: 'Spend', cast: 'Scripts & clips', providers: 'Providers' };
     return map[v] || 'Home';
   }
+  function syncViewTitle() {
+    var el = $('#view-title'); if (!el) return;
+    var h = document.querySelector('#view .ws-title') || document.querySelector('#view .page-head h2') || document.querySelector('#view h2') || document.querySelector('#view h1');
+    var dup = h && h.textContent.trim().toLowerCase() === viewTitle().trim().toLowerCase();
+    el.style.display = dup ? 'none' : '';
+  }
   function renderTopbar() {
     $('#view-title').textContent = viewTitle();
     updateBadgeUI();
@@ -1850,6 +1943,7 @@
     if (fl) fl.style.display = (state.view === 'generations' || state.view === 'favorites' || state.view === 'hook-formats' || state.view === 'projects') ? '' : 'none';
     if (vl) vl.style.display = (state.view === 'generations' || state.view === 'favorites' || state.view === 'hook-formats' || state.view === 'elements' || state.view === 'projects') ? '' : 'none';
     var vlbl = $('#view-lbl'); if (vlbl) vlbl.textContent = state[state.view + 'Layout'] === 'cards' && state.view === 'home' ? 'View' : (layoutOf(state.view) === 'list' ? 'List' : 'Grid');
+    if (window.requestAnimationFrame) requestAnimationFrame(syncViewTitle);
   }
   function layoutOf(view) {
     if (view === 'hook-formats') return state.hooksLayout || 'grid';
@@ -1969,8 +2063,8 @@
     var refs = g.setup.references;
     var parts = [];
     parts.push('<span>' + icon('lock', 11) + ' You approve before anything spends</span>');
-    parts.push('<span class="sep">•</span>');
-    parts.push('<span>Generate: <kbd>' + (isMac() ? '⌘' : 'Ctrl') + '</kbd> + <kbd>Enter</kbd></span>');
+    parts.push('<span class="sep kbd-sep">•</span>');
+    parts.push('<span class="kbd-hint">Generate: <kbd>' + (isMac() ? '⌘' : 'Ctrl') + '</kbd> + <kbd>Enter</kbd></span>');
     var mods = [];
     if (refs) mods.push(refs + ' reference' + (refs === 1 ? '' : 's'));
     ['film', 'camera', 'palette', 'lighting'].forEach(function (k) { var v = g.setup[k]; if (v && v !== 'Auto') mods.push(v); });
@@ -2018,7 +2112,7 @@
     var h = $('#composer-hint'); if (h) h.innerHTML = composerHint();
     var tray = $('#attach-tray'); if (tray) tray.innerHTML = attachTrayHtml();
     $$('.mode-tab').forEach(function (b) { var on = b.getAttribute('data-mode') === g.mode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    var p = $('#prompt'); if (p && !p.matches(':focus')) p.value = g.prompt;
+    var p = $('#prompt'); if (p) { try { if (window.matchMedia('(pointer: coarse)').matches) p.placeholder = 'Describe the scene. Use @ to add an element. Tap the paperclip to attach an image.'; } catch (e) {} if (!p.matches(':focus')) p.value = g.prompt; }
   }
   function syncPrompt() { var p = $('#prompt'); if (p) state.gen.prompt = p.value; }
   function rerenderComposer() { syncPrompt(); renderHomeView(); }
@@ -2611,7 +2705,7 @@
     try { await loadPersonas(); } catch (e) { view.innerHTML = errorState('Could not load elements', e); return; }
     var ps = state.personas.filter(function (p) { return str(p.id) !== 'your_character_id'; });
     var html = '<div class="view-inner">';
-    html += '<div class="page-head"><div><h2>Characters</h2><p>Every recurring character in one place: your Elements and the character packs that ship with troupe. Reference one with @ in a prompt, cast it in a reel, or pick it in Cast &amp; clips.</p></div>' + btnHtml('New character', 'primary', 'data-action="new-element"', 'plus') + '</div>';
+    html += '<div class="page-head"><div><h2>Characters</h2><p>Every recurring character in one place: your Elements and the character packs that ship with troupe. Reference one with @ in a prompt, cast it in a reel, or pick it in Scripts &amp; clips.</p></div>' + btnHtml('New character', 'primary', 'data-action="new-element"', 'plus') + '</div>';
     if (!ps.length) {
       html += '<div class="empty"><div class="glyph">' + icon('users', 24) + '</div><h3>No characters yet</h3><p>A character is a consistent AI person: reference photos, a voice and a tone. Once saved, the same face comes back in every image, video and clip.</p><div class="actions">' + btnHtml('Create element', 'primary', 'data-action="new-element"', 'plus') + '</div></div>';
     } else {
@@ -3026,7 +3120,7 @@
     var ps = state.personas;
     var curP = v.reel_persona !== undefined ? v.reel_persona : firstPersonaId();
     var form = '<form id="reel-form" autocomplete="off">' +
-      field('Element (persona)', selectEl('reel-persona', personaOptions(true, 'Choose an element…')) + '', 'who stars in it') +
+      field('Character', selectEl('reel-persona', personaOptions(true, 'Choose an element…')) + '', 'who stars in it') +
       (ps.length ? '' : noPersonaNote()) +
       field('Product or topic', inputEl('reel-product', 'placeholder="e.g. Glow Ritual vitamin-C serum"')) +
       field('Brief', textareaEl('reel-brief', 'rows="3" placeholder="The angle, audience and the one thing to get across…"')) +
@@ -3549,7 +3643,7 @@
     var hookOpts = [['', 'No hook format (let troupe choose)']].concat(hooks.map(function (n) { return [n, n]; }));
     var form = '<form id="mkt-form" autocomplete="off">' +
       (state.personas.length ? '' : noPersonaNote()) +
-      '<div class="field-row">' + field('Product name', inputEl('mkt-product-name', 'placeholder="e.g. Drift Mug" value="' + esc(v.mkt_product_name || '') + '"')) + field('Element (persona)', selectEl('mkt-persona', personaOptions(true, 'Choose an element…')), 'optional') + '</div>' +
+      '<div class="field-row">' + field('Product name', inputEl('mkt-product-name', 'placeholder="e.g. Drift Mug" value="' + esc(v.mkt_product_name || '') + '"')) + field('Character', selectEl('mkt-persona', personaOptions(true, 'Choose an element…')), 'optional') + '</div>' +
       field('Product description', textareaEl('mkt-desc', 'rows="3" placeholder="What it is, who it is for, why it is better"') + esc(v.mkt_desc || '') + '</textarea>') +
       '<div class="field-row">' + field('Hook format', selectEl('mkt-hook', hookOpts)) + field('Seconds', selectEl('mkt-seconds', [[15, '15 seconds'], [20, '20 seconds'], [30, '30 seconds'], [45, '45 seconds']])) + '</div>' +
       '<div class="field"><span class="label">Ad mode</span><div class="chips" id="mkt-modes">' + MKT_MODES.map(function (m) { return '<button type="button" class="fchip' + ((v.mkt_mode || 'ugc') === m[0] ? ' on' : '') + '" data-mkt-mode="' + m[0] + '">' + esc(m[1]) + '</button>'; }).join('') + '</div><input type="hidden" id="mkt-mode" value="' + esc(v.mkt_mode || 'ugc') + '"/></div>' +
@@ -3598,7 +3692,7 @@
       '<div class="field-row">' + field('Brand', inputEl('ads-brand', 'placeholder="e.g. Drift" value="' + esc(v.ads_brand || '') + '"')) + field('Brand tone', inputEl('ads-tone', 'placeholder="playful, bold" value="' + esc(v.ads_tone || '') + '"'), 'optional') + '</div>' +
       field('Brand palette', inputEl('ads-palette', 'placeholder="#1f6feb, #0a0f1a (optional)" value="' + esc(v.ads_palette || '') + '"'), 'comma-separated hex') +
       '<div class="field-row">' + field('Product', inputEl('ads-product', 'placeholder="e.g. Drift Mug" value="' + esc(v.ads_product || '') + '"')) + field('Selling point', inputEl('ads-point', 'placeholder="keeps coffee hot for 8 hours" value="' + esc(v.ads_point || '') + '"')) + '</div>' +
-      '<div class="field-row">' + field('Variants', selectEl('ads-count', [[2, '2 hooks'], [3, '3 hooks'], [4, '4 hooks'], [5, '5 hooks']]), 'each is a full reel') + field('Element (persona)', selectEl('ads-persona', personaOptions(true, 'Choose an element…'))) + '</div>' +
+      '<div class="field-row">' + field('Variants', selectEl('ads-count', [[2, '2 hooks'], [3, '3 hooks'], [4, '4 hooks'], [5, '5 hooks']]), 'each is a full reel') + field('Character', selectEl('ads-persona', personaOptions(true, 'Choose an element…'))) + '</div>' +
       modelField('ads-model', 'video', (studioCtx.values || {}).ads_model) +
       '<div class="form-actions">' + btnHtml('Generate ad variants', 'primary', 'data-ads-go="1"', 'target') + '<span class="form-note">Each variant is a complete reel (script, visual, voiceover, caption) that differs only in its opening hook, ranked by a hook score.</span></div></form>';
     return { head: studioHead('ads-studio'), html: studioLayout('ads-studio', { form: form, emptyIcon: 'target', emptyTitle: 'Hooks become ad concepts', emptyText: 'Describe the brand and product, choose how many variants, and compare complete reels side by side.' }), mount: function (el) {
@@ -4066,7 +4160,7 @@
     },
     beatapi: {
       label: 'BeatAPI',
-      what: 'Optional. Used only by Cast & clips for talking-character clips with synced audio, billed per second. Leave it empty if you make those clips with OpenRouter instead.',
+      what: 'Optional. Used only by Scripts & clips for talking-character clips with synced audio, billed per second. Leave it empty if you make those clips with OpenRouter instead.',
       key_var: 'BEATAPI_API_KEY',
       key_url: 'https://beatapi.io/dashboard/apikeys',
       credits_url: 'https://beatapi.io/pricing',
@@ -4328,6 +4422,7 @@
       else if (view === 'spend' || view === 'pricing') { await go('providers'); return; }
       else if (view === 'providers') { if (!state.models.loaded && !state.models.loading) loadModels().catch(function () {}); try { await loadLedger(); } catch (e) {} await renderProviders(); }
       else if (STUDIO_LABELS[view]) { if (view === 'soul-id') state.personasLoaded = true; if (['ugc-reel', 'marketing', 'ads-studio', 'faceless'].indexOf(view) >= 0) state.personasLoaded = false; await renderStudio(view); }
+    syncViewTitle();
     } catch (e) { console.error(e); $('#view').innerHTML = errorState('Something went wrong', e); }
   }
 

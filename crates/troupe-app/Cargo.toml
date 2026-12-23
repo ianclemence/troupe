@@ -21,5 +21,13 @@ troupe-projects.workspace = true
 troupe-edit.workspace = true
 troupe-packs.workspace = true
 tao = "0.37"
-wry = "0.57"
+serde_json.workspace = true
 tokio.workspace = true
+
+# Devtools in release builds use private APIs on macOS, so the inspector
+# shortcut stays debug-only there; other platforms enable it in release.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+wry = { version = "0.57", features = ["devtools"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+wry = "0.57"

@@ -289,7 +289,13 @@ has to be installed. It registers the same set of capabilities as the CLI's `boo
 (media, persona, MCP, skills, browser, projects, edit and packs), serves the same bundled page
 at the same routes, and seeds the shipped packs the same way; it holds no rules of its own.
 Any change to the web app reaches the desktop window with no second edit. `troupe app` launches the `troupe-app` binary that
-sits beside `troupe`.
+sits beside `troupe`. The window carries the app icon, a minimum size (960x620), and remembers its size, position and page
+zoom in `window-state.json` under the troupe home. Only one desktop window runs at a time: the process holds a loopback
+port (43179) for its lifetime, so a second launch says troupe is already open instead of opening a competing window on the
+same store. There is no native menu bar: Cmd/Ctrl+Q quits (saving the window state first), Cmd/Ctrl+plus/minus/0 zoom the
+page, and F12 toggles the web inspector where the platform supports it (debug builds everywhere; release builds except
+macOS, where the inspector needs private APIs). A missing platform web view raises a native message box instead of a
+silent exit. Desktop invocations are audited on the `desktop` surface.
 
 ## The MCP surface
 

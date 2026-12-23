@@ -94,6 +94,7 @@ pub enum Surface {
     Http,
     Agent,
     Daemon,
+    Desktop,
 }
 
 impl Surface {
@@ -104,6 +105,7 @@ impl Surface {
             Self::Http => "http",
             Self::Agent => "agent",
             Self::Daemon => "daemon",
+            Self::Desktop => "desktop",
         }
     }
 }
