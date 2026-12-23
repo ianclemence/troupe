@@ -216,9 +216,12 @@
   .topbar .btn { height: 32px; padding: 0 10px; background: transparent; border-color: transparent; color: var(--muted); font-size: 12.5px; }
   .topbar .btn:hover { background: var(--surface-3); color: var(--fg); border-color: transparent; }
   .topbar .btn.icon { width: 32px; padding: 0; }
-  .dot-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #ffffff; font-size: 11px; font-weight: 700; }
-  .dot-count.zero { background: var(--surface-3); color: var(--dim); }
-  .dot-count { background: var(--primary); color: #fff; }
+  .dot-count { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 10px; font-weight: 700; line-height: 1; }
+  .dot-count.zero { display: none; }
+  /* The count rides on the button's corner like a notification badge, so the
+     shield + number read as one control instead of two stray icons. */
+  #btn-approvals { position: relative; }
+  #btn-approvals .dot-count { position: absolute; top: -3px; right: -3px; border: 2px solid var(--bg); }
   .view { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; outline: none; }
   .view-inner { max-width: 1240px; margin: 0 auto; padding: 30px 32px 96px; }
   .view-inner.narrow { max-width: 1080px; }
@@ -649,17 +652,20 @@
   .auto-form .field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
   /* ---------- tasks (background work, visible on every screen) ---------- */
-  .tasks { position: fixed; right: 20px; bottom: 16px; z-index: 210; display: flex; align-items: center; gap: 8px; max-width: min(560px, calc(100vw - 40px)); padding: 5px 6px 5px 10px; border-radius: 8px; background: rgba(13, 20, 36, .78); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); border: 1px solid var(--border-strong); box-shadow: var(--shadow); font-size: 12.5px; }
+  .tasks { position: fixed; right: 20px; bottom: 16px; z-index: 210; display: flex; align-items: center; gap: 8px; max-width: min(560px, calc(100vw - 40px)); padding: 5px 6px 5px 10px; border-radius: 999px; background: rgba(13, 20, 36, .78); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); border: 1px solid var(--border-strong); box-shadow: var(--shadow); font-size: 12.5px; }
   .tasks.empty { display: none; }
   .tasks-count { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font-weight: 500; padding-right: 4px; white-space: nowrap; }
-  .tasks-count.warn { color: var(--amber); }
+  .tasks-count.warn { color: var(--muted); }
   .tasks-list { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
-  .task { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; background: var(--surface-3); border: 1px solid var(--border); white-space: nowrap; cursor: pointer; }
+  .task { display: inline-flex; align-items: center; gap: 7px; padding: 5px 6px 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); white-space: nowrap; cursor: pointer; font-size: 12.5px; }
   .task:hover { border-color: var(--border-strong); }
-  .task.warn { border-color: rgba(240, 180, 41, .45); background: var(--amber-soft); }
+  .task.warn { border-color: rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08); }
+  .task.warn > svg { color: var(--amber); flex: none; }
   .task .task-label { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
   .task .task-state { color: var(--dim); font-size: 11.5px; display: none; }
-  .task-x { border: 0; background: var(--amber); color: #1a1300; font-size: 11px; font-weight: 600; border-radius: 5px; padding: 2px 7px; }
+  .task-x { display: inline-flex; align-items: center; min-height: 32px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .12); color: var(--fg); font-size: 12px; font-weight: 600; border-radius: 999px; padding: 6px 14px; cursor: pointer; transition: background .15s var(--ease-out), transform .12s var(--ease-out); }
+  .task-x:hover { background: rgba(255, 255, 255, .2); }
+  .task-x:active { transform: scale(.96); }
 
   /* ---------- hook formats: recommend + custom ---------- */
   .hook-reco { margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
@@ -818,7 +824,7 @@
     .modal-head { padding: 16px 16px 8px; }
     .modal-body { padding: 4px 16px 16px; }
     .modal-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
-    .tasks { right: 10px; left: 10px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); max-width: none; }
+    .tasks { right: 10px; left: auto; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 20px); }
     .toasts { bottom: calc(126px + env(safe-area-inset-bottom, 0px)); }
     .backdrop { padding: 10px; align-items: flex-end; }
     .modal { width: 100% !important; max-height: 90vh; }
@@ -918,7 +924,7 @@
     .icon-btn { width: 44px; height: 44px; }
     .setup-chip { min-height: 44px; }
     .ctl { min-height: 44px; }
-    .chip, .fchip, .seg, .tab-pill, .tab, .mode-tab, .link-btn, .btn.sm, .task, .task-x { min-height: 44px; }
+    .chip, .fchip, .seg, .tab-pill, .tab, .mode-tab, .link-btn, .btn.sm, .task { min-height: 44px; }
     .btn.sm { padding: 0 12px; }
     .sheet-item, .tabbar-item { min-height: 48px; }
     .tabbar { min-height: 52px; }
@@ -938,6 +944,57 @@
   @media (max-width: 360px) {
     .ws-actions .btn.icon-only-xs .lbl { display: none; }
     .ws-actions .btn.icon-only-xs { flex: 0 0 auto; padding: 0 12px; }
+  }
+
+  /* generation cards — quiet gallery */
+  .gen-card { border-radius: 16px; border: 1px solid rgba(255, 255, 255, .09); background: var(--surface-2); transition: transform .18s var(--ease-out), border-color .18s var(--ease-out); }
+  .gen-thumb::after { background: linear-gradient(180deg, transparent 62%, rgba(0, 0, 0, .28)); }
+  .gen-thumb img, .gen-thumb video { transition: transform .35s var(--ease-out); }
+  .gen-thumb.kind-video, .gen-thumb.kind-render, .gen-thumb.kind-audio { aspect-ratio: 16 / 9; }
+  .kind-pill { background: rgba(8, 10, 16, .55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .16); color: #fff; border-radius: 999px; padding: 4px 9px; font-size: 10px; letter-spacing: .08em; }
+  .kind-pill.image, .kind-pill.video, .kind-pill.audio, .kind-pill.render, .kind-pill.caption, .kind-pill.publication { color: #fff; border-color: rgba(255, 255, 255, .16); }
+  .kind-pill.static { background: var(--surface-3); border-color: var(--border); color: var(--muted); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .gen-fav { position: absolute; z-index: 3; right: 10px; top: 10px; width: 36px; height: 36px; min-width: 36px; border-radius: 999px; display: grid; place-items: center; background: rgba(8, 10, 16, .45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .16); color: #fff; cursor: pointer; transition: background .15s var(--ease-out), transform .12s var(--ease-out), opacity .15s var(--ease-out); }
+  .gen-fav:hover { background: rgba(255, 255, 255, .18); }
+  .gen-fav:active { transform: scale(.92); }
+  .gen-fav.fav { color: var(--amber); opacity: 1 !important; }
+  .gen-fav.fav svg { fill: var(--amber); }
+  .gen-fav.list { position: static; background: transparent; border-color: var(--border); color: var(--dim); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .dur-chip { position: absolute; z-index: 2; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: rgba(8, 10, 16, .55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .16); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .gen-meta { padding: 12px 14px 13px; gap: 5px; }
+  .gen-meta .prompt-line { font-size: 13.5px; color: var(--fg); }
+  .gen-meta .model { font-family: inherit; color: var(--muted); font-size: 11.5px; }
+  @media (hover: hover) and (pointer: fine) {
+    .gen-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .2); }
+    .gen-card:hover .gen-thumb img, .gen-card:hover .gen-thumb video { transform: scale(1.045); }
+    .gen-fav { opacity: 0; }
+    .gen-card:hover .gen-fav, .gen-fav:focus-visible { opacity: 1; }
+  }
+
+  /* generations gallery — the work is the card; text lives on the image */
+  #gen-grid { gap: 12px; }
+  .gen-thumb::after { background: none; }
+  .gen-overlay { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 24px 12px 10px; background: linear-gradient(180deg, transparent 30%, rgba(4, 6, 10, .78) 92%); color: #fff; pointer-events: none; }
+  .gen-overlay .prompt-line { font-size: 12.5px; line-height: 1.42; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .55); }
+  .gen-overlay .gen-sub { display: flex; gap: 10px; margin-top: 4px; font-size: 11px; color: rgba(255, 255, 255, .72); font-variant-numeric: tabular-nums; }
+  .gen-card:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+  .asset-card { border-radius: 16px; border: 1px solid rgba(255, 255, 255, .09); background: var(--surface-2); }
+  .asset-thumb img, .asset-thumb video { transition: transform .35s var(--ease-out); }
+  .tab-pill { border-radius: 999px; }
+  @media (hover: hover) and (pointer: fine) {
+    .gen-overlay { opacity: 0; transform: translateY(5px); transition: opacity .18s var(--ease-out), transform .18s var(--ease-out); }
+    .gen-card:hover .gen-overlay, .gen-card:focus-within .gen-overlay { opacity: 1; transform: none; }
+    .asset-card:hover .asset-thumb img, .asset-card:hover .asset-thumb video { transform: scale(1.04); }
+  }
+  @media (max-width: 720px) {
+    .page-head.compact-head { margin-bottom: 12px; align-items: center; }
+    .page-head.compact-head p { display: none; }
+    .page-head.compact-head > .btn { width: auto; flex: none; margin-left: auto; height: 40px; padding: 0 18px; }
+    .pills { flex-wrap: nowrap; overflow-x: auto; background: transparent; border: 0; padding: 0; scrollbar-width: none; }
+    .pills::-webkit-scrollbar { display: none; }
+    .pills .tab-pill { flex: none; background: var(--surface-2); border: 1px solid var(--border); }
+    .pills .tab-pill.on { background: var(--surface-3); }
+    #gen-grid { gap: 10px; }
   }
 </style>
 </head>
@@ -2433,13 +2490,17 @@
         '<div class="gen-thumb" style="width:74px;height:74px;aspect-ratio:auto;flex:none;border-radius:9px;overflow:hidden">' + kindVisual(a) + '</div>' +
         '<div class="grow"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="kind-pill static ' + esc(str(a.kind).toLowerCase()) + '">' + esc(str(a.kind) || 'asset') + '</span><span class="mono dim trunc">' + esc(model || 'troupe') + '</span></div><div class="clamp2" style="margin-top:4px;font-size:13px;color:#e4e4e7">' + esc(prompt || 'No prompt recorded') + '</div></div>' +
         '<div class="dim" style="font-size:12px;flex:none">' + esc(dateStr(a.created_at)) + '</div>' +
-        '<button type="button" class="icon-btn" data-fav="' + esc(a.id) + '" title="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '" style="color:' + (fav ? 'var(--accent)' : 'var(--dim)') + '">' + icon('star', 16) + '</button></div>';
+        '<button type="button" class="gen-fav list' + (fav ? ' fav' : '') + '" data-fav="' + esc(a.id) + '" title="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '" aria-label="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '">' + icon('star', 15) + '</button></div>';
     }
+    var durVal = (function () { var m = assetMeta(a); return m.duration || m.seconds || ''; })();
+    var durText = durVal ? ((+durVal >= 60) ? (Math.floor(durVal / 60) + ':' + String(Math.round(durVal % 60)).padStart(2, '0')) : (Math.round(+durVal) + 's')) : '';
+    var subParts = [shortModel(model) || model || 'troupe', dateStr(a.created_at)].filter(Boolean);
     return '<div class="card hoverable gen-card" data-asset="' + esc(a.id) + '" role="button" tabindex="0" aria-label="Open ' + esc(prompt || 'generation') + '">' +
-      '<div class="gen-thumb"><div class="tl">' + pill + '</div>' + kindVisual(a) +
-        '<button type="button" class="icon-btn" data-fav="' + esc(a.id) + '" title="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '" style="position:absolute;z-index:3;right:8px;top:8px;background:rgba(9,9,11,.6);color:' + (fav ? 'var(--accent)' : '#e4e4e7') + ';backdrop-filter:blur(6px)">' + icon('star', 15) + '</button>' +
-      '</div>' +
-      '<div class="gen-meta"><div class="prompt-line clamp2">' + esc(prompt || 'No prompt recorded') + '</div><div class="row"><span class="model" title="' + esc(model) + '">' + esc(shortModel(model) || model || 'troupe') + '</span>' + (function () { var m = assetMeta(a); var d = m.duration || m.seconds; return d ? '<span>' + esc(String(d)) + 's</span>' : ''; })() + '<span>' + esc(dateStr(a.created_at)) + '</span></div></div></div>';
+      '<div class="gen-thumb kind-' + esc(k.toLowerCase()) + '">' + kindVisual(a) +
+        '<div class="gen-overlay"><div class="prompt-line clamp2">' + esc(prompt || 'No prompt recorded') + '</div><div class="gen-sub">' + subParts.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' +
+        (durText && (k === 'video' || k === 'render') ? '<span class="dur-chip">' + icon('play', 10) + esc(durText) + '</span>' : '') +
+        '<button type="button" class="gen-fav' + (fav ? ' fav' : '') + '" data-fav="' + esc(a.id) + '" title="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '" aria-label="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '">' + icon('star', 15) + '</button>' +
+      '</div></div>';
   }
   /* =====================================================================
      Assets: the library you reuse across every tool and project.
@@ -2544,7 +2605,7 @@
     });
     var pills = [['all', 'All'], ['images', 'Images'], ['videos', 'Videos'], ['audio', 'Audio'], ['renders', 'Renders']];
     var html = '<div class="view-inner">';
-    html += '<div class="page-head"><div><h2>' + (favOnly ? 'Favorites' : 'Generations') + '</h2><p>' + (favOnly ? 'The generations you starred — images, videos, audio and renders.' : 'Every image, video, audio clip and render created by your troupe.') + '</p></div>' + (favOnly ? '' : btnHtml('New generation', 'primary', 'data-action="go-home"', 'sparkles')) + '</div>';
+    html += '<div class="page-head compact-head"><div><h2>' + (favOnly ? 'Favorites' : 'Generations') + '</h2><p>' + (favOnly ? 'The generations you starred — images, videos, audio and renders.' : 'Every image, video, audio clip and render created by your troupe.') + '</p></div>' + (favOnly ? '' : btnHtml('New generation', 'primary', 'data-action="go-home"', 'sparkles')) + '</div>';
     html += '<div class="toolbar"><div class="pills" role="tablist" aria-label="Filter by kind">' + pills.map(function (p) { return '<button type="button" role="tab" aria-selected="' + (f === p[0]) + '" class="tab-pill' + (f === p[0] ? ' on' : '') + '" data-genfilter="' + p[0] + '">' + p[1] + ' <span class="n">' + (counts[p[0]] || 0) + '</span></button>'; }).join('') + '</div><div class="search">' + icon('filter', 14) + '<input class="input" id="gen-query" placeholder="Search prompts or models" value="' + esc(state.genQuery) + '" aria-label="Search generations" /></div><span class="grow"></span><span class="dim" style="font-size:12px">' + list.length + ' item' + (list.length === 1 ? '' : 's') + '</span></div>';
     if (!list.length) {
       if (favOnly && !favs.length) html += '<div class="empty"><div class="glyph">' + icon('star', 22) + '</div><h3>No favorites yet</h3><p>Star a generation in Generations and it will show up here for quick access.</p><div class="actions">' + btnHtml('Browse generations', 'primary', 'data-goto="generations"', 'images') + '</div></div>';
