@@ -3670,7 +3670,7 @@
     finally { setBusy(btn, false, 'Create project'); }
   }
   async function openProject(pid) {
-    var entry = openModal({ title: 'Project', subtitle: 'Loading…', size: 'xl', html: '<div class="loader" style="padding:30px"><span class="spin"></span>Loading project…</div>', footer: '<span class="left" id="proj-foot-note">Projects are planned and produced by remote capabilities — each needs your approval.</span>' + btnHtml('Re-plan', '', 'data-proj-plan="' + esc(pid) + '"', 'wand') + btnHtml('Produce all', '', 'data-proj-produce-all="' + esc(pid) + '"', 'film') + btnHtml('Rename', 'ghost', 'data-proj-rename="' + esc(pid) + '"', 'edit') + btnHtml('Delete', 'danger', 'data-proj-delete="' + esc(pid) + '"', 'trash') + btnHtml('Close', 'primary', 'data-close') });
+    var entry = openModal({ title: 'Project', subtitle: 'Loading…', size: 'xl', html: '<div class="loader" style="padding:30px"><span class="spin"></span>Loading project…</div>', footer: '<span class="left" id="proj-foot-note">Nothing is spent without your approval. Publishing stays your decision.</span>' + btnHtml('Close', 'primary', 'data-close') });
     await renderProjectInModal(entry, pid);
   }
   async function renderProjectInModal(entry, pid) {
@@ -3698,7 +3698,7 @@
       else { nextAction = 'produce'; nextText = '“' + (str(nextEp.title) || 'Episode') + '” is planned. Generate its shots and dialogue voiceover, then render.'; nextBtn = '<button type="button" class="btn primary" data-proj-produce="' + esc(str(nextEp.id)) + '" data-proj="' + esc(pid) + '">' + icon('film', 15) + '<span class="lbl">Produce &amp; render</span></button>'; }
     } else { nextAction = 'next'; nextText = 'Every planned episode is rendered. Continue the story with the next episode.'; nextBtn = '<button type="button" class="btn primary" data-proj-plan="' + esc(pid) + '" data-more="1">' + icon('plus', 15) + '<span class="lbl">Plan next episode</span></button>'; }
     var pct = eps.length ? Math.round((rendered / eps.length) * 100) : 0;
-    var html = '<div class="proj-top"><div class="proj-meta"><span class="pill yellow">' + esc(kl) + '</span><span class="' + projectStateClass(p.state) + '">' + esc(str(p.state) || 'draft') + '</span><span class="dim">Updated ' + esc(dateDateSafe(p.updated_at || p.created_at)) + '</span></div>';
+    var html = '<div class="proj-top"><div class="proj-meta"><span class="pill yellow">' + esc(kl) + '</span><span class="' + projectStateClass(p.state) + '">' + esc(str(p.state) || 'draft') + '</span><span class="dim">Updated ' + esc(dateDateSafe(p.updated_at || p.created_at)) + '</span><span class="grow"></span>' + btnHtml('Rename', 'sm ghost', 'data-proj-rename="' + esc(pid) + '"', 'edit') + btnHtml('Delete', 'sm ghost danger', 'data-proj-delete="' + esc(pid) + '"', 'trash') + '</div>';
     if (p.brief) html += '<p class="proj-brief">' + esc(str(p.brief)) + '</p>';
     html += '<div class="proj-next"><div class="proj-next-body"><span class="kicker">What is next</span><b>' + esc(nextText) + '</b>' + (eps.length ? '<div class="proj-progress"><div class="meter"><i style="width:' + pct + '%"></i></div><span>' + rendered + ' of ' + eps.length + ' episodes rendered' + (produced ? ' · ' + produced + ' produced, waiting to render' : '') + '</span></div>' : '') + '</div><div class="proj-next-act">' + nextBtn + btnHtml('Produce all', '', 'data-proj-produce-all="' + esc(pid) + '"', 'film') + '</div></div></div>';
     if (eps.length) {
@@ -3925,7 +3925,8 @@
     html += '</div>';
 
     // ---- model assignments ----
-    html += '<div class="section-head"><div><h3>Which model does which work</h3><p>Each kind of work uses the model you pick here. Choose from the list or paste a model name from the provider.</p></div></div>';
+    var anyKey = (st.providers || []).some(function (pv) { return pv.configured; });
+    html += '<div class="section-head"><div><h3>Which model does which work</h3><p>' + (anyKey ? 'Each kind of work uses the model you pick here. Choose from the list or paste a model name from the provider.' : 'Add an OpenRouter key above, then choose the model for each kind of work here. You can save model names now and they apply once the key is in.') + '</p></div></div>';
     html += '<div class="card model-table">';
     PROVIDER_ROLES.forEach(function (r) {
       var v = str(asg[r[0]] || '');
@@ -3965,7 +3966,7 @@
   function countryOk(id) { return true; }
   function modelHint(role, n, provs) {
     var keyOk = (provs || []).some(function (p) { return p.id === 'openrouter' && p.configured; });
-    if (!keyOk && role !== 'voice') return 'Add your OpenRouter key above to choose a model.';
+    if (!keyOk && role !== 'voice') return n ? n + ' from the catalogue; type any slug too.' : 'Type a model name.';
     if (role === 'video') return n ? n + ' models listed; type any slug from the provider too.' : 'Type a model name, for example bytedance/seedance-2.0.';
     if (role === 'voice') return 'A real voice id from the provider, for example af_bella or alloy.';
     return n ? n + ' suggestions from the provider.' : 'Type a model slug.';

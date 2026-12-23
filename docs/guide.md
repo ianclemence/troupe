@@ -275,3 +275,4 @@ The fastest way to keep costs low: keep the text model on a cheap model such as 
 - [projects and series](projects.md)
 - [hooks](hooks.md)
 - [full capability reference](reference.md)
+- [live checks](live-checks.md), the two paths to try first with a real key
