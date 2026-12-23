@@ -15,8 +15,9 @@ and the MCP server all assemble the same registry and call the same dispatcher.
                                  │ the only path to a side effect
                  ┌───────────────▼──────────────────────────────────────┐
                  │  all capabilities, registered against the registry:  │
-                 │  media · persona · projects · edit · packs · skills  │
-                 │  browser · mcp                                        │
+                 │  media · persona · projects · production · edit       │
+                 │  packs · templates · skills · hooks · browser · mcp   │
+                 │  provider · automation                                │
                  └───────────────┬──────────────────────────────────────┘
                                  │ HTTP, filesystem, processes
                  ┌───────────────▼──────────────────────────────────────┐
@@ -31,23 +32,25 @@ and the MCP server all assemble the same registry and call the same dispatcher.
 | Crate | Role | Capabilities it registers |
 | --- | --- | --- |
 | `troupe-core` | Registry, dispatcher, tiers, approvals, budget, audit, SQLite store (including the project tables), settings, paths, HTTP client. | none (the core every other crate registers into) |
-| `troupe-media` | The OpenRouter client (`openrouter.rs`), the model catalogue and video parameter checks (`models.rs`), the media capabilities (`caps.rs`), the creative tools (`creative.rs`). | `media.text`, `media.image`, `media.video`, `media.job`, `media.speech`, `media.models`; `image.models`, `audio.models`; `image.edit`, `image.remove_bg`, `image.upscale`, `image.angles`, `image.face_swap`, `image.effects`; `video.effects`; `audio.generate` |
-| `troupe-packs` | The character-agnostic mini studio: character packs (`characters/<id>/character.json` + refs), beat scripts (`content/<character>/<clip>.json`), the identity resolver, the config-driven provider router, the BeatAPI Muse Video 2 adapter, ffmpeg beat assembly, QA and the per-clip cost ledger. | `cast.list` / `get` / `resolve` / `validate`; `script.list` / `get` / `validate` / `compose`; `promo.list` / `get`; `beat.plan`, `beat.generate`, `beat.clips`, `beat.cost` |
+| `troupe-media` | The OpenRouter client (`openrouter.rs`), the model catalogue and video parameter checks (`models.rs`), the media capabilities (`caps.rs`), the creative tools (`creative.rs`), provider and model management (`provider.rs`). | `media.text`, `media.image`, `media.video`, `media.job`, `media.speech`, `media.models`; `image.models`, `audio.models`; `image.edit`, `image.remove_bg`, `image.upscale`, `image.angles`, `image.face_swap`, `image.effects`; `video.effects`; `audio.generate`; `provider.status`, `provider.configure`, `provider.test` |
+| `troupe-packs` | The character-agnostic mini studio: character packs (`characters/<id>/character.json` + refs), beat scripts (`content/<character>/<clip>.json`), the identity resolver, the config-driven provider router, the BeatAPI Muse Video 2 adapter, ffmpeg beat assembly, QA, the per-clip cost ledger, prompt templates. | `cast.list` / `get` / `resolve` / `validate` / `sync`; `script.list` / `get` / `validate` / `compose`; `promo.list` / `get`; `beat.plan`, `beat.generate`, `beat.clips`, `beat.cost`; `template.list`, `template.get`, `template.add` |
 | `troupe-persona` | Personas, the studio preset, hook variants, rendering with ffmpeg, social publishing. | `persona.set` / `get` / `list` / `delete`; `studio.reel`, `studio.hooks`, `studio.publish`; `render.reel`; `social.status` |
-| `troupe-projects` | The production hierarchy and the series pipeline. | `project.create` / `get` / `list` / `update` / `delete`, `episode.add` / `list`, `scene.add` / `list`, `shot.add`; `series.plan`, `episode.produce`, `episode.render`, `series.produce` |
+| `troupe-projects` | The production hierarchy, the series pipeline, the production team and automation. | `project.create` / `get` / `list` / `update` / `delete`, `episode.add` / `list`, `scene.add` / `list`, `shot.add`; `series.plan`, `episode.produce`, `episode.render`, `series.produce`; `production.team`, `production.prompt`, `production.plan`, `production.produce`; `automation.add` / `list` / `update` / `enable` / `remove` / `run_now` / `tick` |
 | `troupe-edit` | Editing tools (inspired by FilmCraft and PhotoCraft): pure-Rust SRT/VTT captions; ffmpeg-backed grading, deterministic image adjustments and finishing (curves, white balance, denoise, pixelate, perspective, channel mixer, overlay), audio finishing (loudness, mix, duck, tempo), retime, edit-list assembly, probing, trimming. | `captions.parse`, `captions.write`, `captions.burn`; `video.grade`, `video.trim`, `video.concat`, `video.probe`, `video.speed`; `image.adjust`, `image.crop`, `image.resize`, `image.transform`, `image.curves`, `image.white_balance`, `image.denoise`, `image.pixelate`, `image.perspective`, `image.channel_mixer`, `video.overlay`; `audio.loudness`, `audio.mix`, `audio.duck`, `audio.tempo` |
-| `troupe-skills` | Built-in and user skills; the built-in hook formats. | `skills.list` / `get` / `search`; `hooks.formats`, `hooks.fill` |
+| `troupe-skills` | Built-in and user skills; the built-in hook formats, user hook formats and hook recommendations. | `skills.list` / `get` / `search`; `hooks.formats`, `hooks.fill`, `hooks.add`, `hooks.remove`, `hooks.recommend` |
 | `troupe-browser` | The `browser.*` wrapper around the `agent-browser` CLI. | `browser.open`, `navigate`, `back`, `forward`, `reload`, `snapshot`, `click`, `type`, `key`, `scroll`, `hover`, `screenshot`, `text`, `console`, `status`, `close`, `evaluate`, `viewport`, `tabs` |
 | `troupe-mcp` | The MCP server (five tools) and the `mcp.*` client for external servers. | server: `troupe_groups`, `troupe_capabilities`, `troupe_describe`, `troupe_invoke`, `troupe_doctor`; client: `mcp.list`, `add`, `remove`, `enable`, `trust`, `test`, `call`, `call_trusted` |
 | `troupe-server` | The loopback axum API and the bundled web app (`web/index.html`). | none — a view of the registry |
 | `troupe-tui` | The ratatui dashboard: state, view, controller over a `Backend` trait. | none — a view of the registry |
 | `troupe-app` | The native window: `tao` + `wry`, i.e. the platform web view (WebView2 on Windows). | none — it starts `troupe-server` in-process |
-| `troupe-cli` | The `troupe` binary: 23 subcommands over the registry. | none — it builds the one registry and calls it |
+| `troupe-cli` | The `troupe` binary: the subcommands over the registry (`troupe --help` lists them). | none — it builds the one registry and calls it |
 
 `troupe-cli/src/bootstrap.rs` is the composition root: `register_all` registers the capabilities
 of media, persona, MCP, skills, browser, projects, edit and packs (the character-agnostic mini
-studio: group `cast` and `beats`) against one `Registry` (108 capabilities in 18 domains). The
+studio: group `cast` and `beats`) against one `Registry` (129 capabilities in 22 domains). The
 CLI uses it directly; the TUI and the desktop app get the same set; the MCP server wraps it.
+`troupe-app` repeats the same eight registrations in its own `main.rs` because the bootstrap
+lives in the CLI crate; keep the two lists in step when a crate is added.
 Bootstrap also seeds the shipped character packs, scripts and config into the troupe home on
 first run, never overwriting existing files.
 
@@ -59,7 +62,7 @@ that matter:
 | Field | Purpose |
 | --- | --- |
 | `id` | Dotted, unique, stable: `media.image`, not `Generate`. |
-| `group` | Discovery namespace: `media`, `image`, `video`, `audio`, `captions`, `edit`, `persona`, `studio`, `render`, `hooks`, `skills`, `social`, `browser`, `project`, `series`, `mcp`, `cast`, `beats`. |
+| `group` | Discovery namespace: `media`, `image`, `video`, `audio`, `captions`, `edit`, `persona`, `studio`, `render`, `hooks`, `skills`, `social`, `browser`, `project`, `series`, `production`, `automation`, `templates`, `provider`, `mcp`, `cast`, `beats`. |
 | `summary`, `description` | What a listing, `--help`, and an agent's tool description all read. |
 | `tier` | `Read`, `Write`, `Exec`, `Destructive`, `Remote`. |
 | `effect` | `Read`, `Write`, `Process`, `Data`, `Remote`. |
@@ -123,9 +126,9 @@ window is the same HTTP API as the web app.
 | --- | --- | --- |
 | `Read` | Inspection. Changes nothing. | No |
 | `Write` | A local, reversible change (a persona row, a project, a hook format). | No |
-| `Exec` | Starts a local job or polls it; runs local tooling (ffmpeg, the browser). | No |
+| `Exec` | Starts a local job or polls it; runs local tooling (ffmpeg, the browser); runs due automations (`automation.tick`). | No |
 | `Destructive` | Can lose data. | **Yes** |
-| `Remote` | Spends money or acts on a remote service. | **Yes** |
+| `Remote` | Spends money or acts on a remote service, or starts an external MCP server (`mcp.test`, `mcp.call`). | **Yes** |
 
 Approval is required by the *tier*, not by the handler, so a new capability of the same risk
 inherits the gate and a handler cannot forget to ask. `Read`, `Write` and `Exec` run without
@@ -136,9 +139,10 @@ Which capabilities sit where: the spending media and creative tools (`media.text
 `media.video`, `media.speech`, `image.edit`, `image.remove_bg`, `image.upscale`, `image.angles`,
 `image.face_swap`, `image.effects`, `video.effects`, `audio.generate`), `studio.reel`,
 `studio.hooks`, `series.plan`, `episode.produce`, `series.produce`, `studio.publish`,
-`script.compose` and `beat.generate` are `Remote`. `persona.delete`, `project.delete` and
-`mcp.remove` are `Destructive`. `human_only` is set on `studio.publish` and on the MCP client's
-configuration (`mcp.add`, `mcp.remove`, `mcp.enable`, `mcp.trust`). The deterministic image and
+`script.compose`, `beat.generate`, `production.plan`, `production.produce`, `mcp.call` and
+`mcp.test` are `Remote`. `persona.delete`, `project.delete` and `mcp.remove` are
+`Destructive`. `human_only` is set on `studio.publish`, on `provider.configure` and on the MCP
+client's configuration (`mcp.add`, `mcp.remove`, `mcp.enable`, `mcp.trust`). The deterministic image and
 edit tools (`image.adjust`, `image.crop`, `image.resize`, `image.transform`, `video.grade`,
 `video.trim`, `video.concat`, `video.probe`, `captions.*`) are `Exec` or `Write` and run locally
 on ffmpeg at no cost.
@@ -149,13 +153,20 @@ An approval is a stored invocation:
 
 1. A gated call is refused and a **plan** plus a single-use **token** is queued (`approvals`
    table) with the capability, arguments and actor.
-2. A human runs `troupe approvals approve <token>`, clicks Approve in the web app or TUI, or
-   runs the command with `-y` at the CLI. Approving replays the **stored** capability, arguments
-   and actor with `Approval::Granted`. What was displayed and what executes cannot differ,
-   because the executing arguments never come back from the client.
+2. A human runs `troupe approvals approve <token>` or clicks Approve in the web app or TUI.
+   Approving first **claims** the token (one `UPDATE` guarded by `state = 'pending'`), so two
+   concurrent approves cannot both run the side effect. It then replays the **stored**
+   capability, arguments and actor with `Approval::Granted`. What was displayed and what
+   executes cannot differ, because the executing arguments never come back from the client.
+   A claimed token is consumed even if the replay then fails; the error is recorded on the token.
 3. `troupe approvals deny <token>` dispatches with `Approval::Denied`, so the refusal reaches
    the audit trail.
-4. A token is pending, granted or denied — once.
+4. A token is pending, granted or denied — once. An agent cannot approve or deny, even with a
+   token its own call queued.
+5. `mcp.call` on an `ask` server is `Remote`: the dispatcher queues the token, and the
+   human-approved replay carries `approval_granted`, which the handler checks. `mcp.test` is
+   `Remote` for the same reason: it starts the server process. A `deny` server refuses every
+   actor on every path.
 
 ## Actors and surfaces
 
@@ -176,6 +187,10 @@ sums `COALESCE(actual_usd, estimated_usd)`. `troupe ledger` shows the total and 
 purpose; OpenRouter's reported cost and the ledger are the record. `output_dir` and
 `use_ffmpeg` exist in the settings table but are not read: media always goes to
 `TROUPE_HOME/outputs` and rendering always runs ffmpeg when `render.reel` is called.
+Reference images can be public `https://` links, data URLs, local file paths or `/api/media/...`
+paths; `resolve_reference` (`troupe-media/src/caps.rs`) turns local paths into base64 data URLs
+before the provider call. BeatAPI anchor spend is written to the same ledger, and a completed
+video job with no download URL is an error, not a silent success.
 
 ## Runs
 
@@ -204,9 +219,9 @@ update.
 ## State
 
 SQLite at `TROUPE_HOME/state.db` (default: the platform data directory, or `TROUPE_HOME` when
-set), with a versioned schema (v3, `SCHEMA_VERSION` in `store.rs`) migrated on open. Tables:
+set), with a versioned schema (v4, `SCHEMA_VERSION` in `store.rs`) migrated on open. Tables:
 `audit`, `runs`, `spend`, `approvals`, `personas`, `assets`, `mcp_servers`, `idempotency`,
-`settings`, `projects`, `episodes`, `scenes`, `shots`. Generated media, downloads, renders and
+`settings`, `projects`, `episodes`, `scenes`, `shots`, `automations`. Generated media, downloads, renders and
 browser screenshots go to `TROUPE_HOME/outputs`; the mini studio reads its packs from
 `TROUPE_HOME/characters`, `content`, `assets` and `config` (seeded on first run) and writes
 its ledger to `TROUPE_HOME/data/cost_log.csv`. Settings are layered: defaults,
@@ -252,13 +267,19 @@ The routes:
 | `GET /api/personas`, `/api/assets`, `/api/skills`, `/api/runs`, `/api/ledger`, `/api/audit` | The store's lists and the ledger. |
 | `GET /api/hooks`, `/api/projects`, `/api/projects/:id`, `/api/social`, `/api/models`, `/api/stats` | Hook formats; projects and one project's tree; publishing status; the model catalogue; counts by asset kind. |
 | `GET /api/characters`, `/api/characters/:id`, `/api/scripts`, `/api/scripts/:id`, `/api/promos`, `/api/clips`, `/api/clip-cost` | The mini studio's read views: character packs, clip scripts, promo features, rendered clips, the per-clip cost ledger. `?character=<id>` filters scripts and clips. |
-| `GET /api/media/*path` | A file from the outputs folder, by sanitised path segments: flat files and nested clip paths such as `clips/margo/margo_happy_place_01/final.mp4`. Segments are `[A-Za-z0-9._-]` only, empty, `.` and `..` segments are refused, and the resolved file must stay inside `outputs/`. |
+| `GET /api/media/*path` | A file from the outputs folder, by sanitised path segments: flat files and nested clip paths such as `clips/margo/margo_happy_place_01/final.mp4`. Segments are `[A-Za-z0-9._-]` only, empty, `.` and `..` segments are refused, and the resolved file must stay inside `outputs/`. A `GET` on this route (or `/api/character-media/*`) may carry the token as `?token=` instead of the `Authorization` header, because `<img>` and `<video>` cannot send a header; no other route accepts a query token. |
+| `GET /api/character-media/*path` | A character reference photo from `characters/`, same segment rules. |
+| `POST /api/upload` | Save an attached file (data URL in the body) under `outputs/uploads/` and record it as an asset; returns its media path and data URL. Body limit 48 MB. |
+| `GET /api/library`, `POST /api/library/tag`, `POST /api/library/delete` | The Assets library: list uploaded and generated media, set name and tags, remove an asset (an uploaded file is deleted from disk). |
+| `GET /api/automations?project=` | The project's automations. |
+| `GET /guide` | The written guide (`docs/guide.md`) rendered as a page. No token. |
 
 The desktop app (`troupe-app`) starts the same router in-process on an OS-chosen loopback port
 and loads the URL in a `tao` window with a `wry` web view — WebView2 on Windows, so WebView2
 has to be installed. It registers the same set of capabilities as the CLI's `bootstrap.rs`
-(media, persona, MCP, skills, browser, projects, edit and packs) and seeds the shipped packs
-the same way; it holds no rules of its own. `troupe app` launches the `troupe-app` binary that
+(media, persona, MCP, skills, browser, projects, edit and packs), serves the same bundled page
+at the same routes, and seeds the shipped packs the same way; it holds no rules of its own.
+Any change to the web app reaches the desktop window with no second edit. `troupe app` launches the `troupe-app` binary that
 sits beside `troupe`.
 
 ## The MCP surface
@@ -276,11 +297,12 @@ agent, refuses every gated capability, and returns the plan, the token and a `ne
   audio per episode; rendering an episode is the separate `episode.render` step
   (`troupe-projects`), which polls video shots and joins them with `video.concat`. It is not
   started automatically by `episode.produce` (see [`projects.md`](projects.md)).
-- **Automatic video-job polling inside the pipelines.** Video shots are submitted and
-  returned as job ids; `media.job` downloads them. The mini studio's `beat.generate` polls
-  its own jobs (`poll`, `wait_seconds`), but `studio.reel` does not.
+- **Automatic video-job polling inside the series pipelines.** Video shots are submitted and
+  returned as job ids; `media.job` downloads them, and `episode.render` polls them. The mini
+  studio's `beat.generate` polls its own jobs (`poll`, `wait_seconds`), and `studio.reel`
+  polls the single clip it submits; `episode.produce` does not poll (call `episode.render`).
 - **A dedicated face-swap, upscaling or matting model.** The creative tools are edit-model
-  prompts (see [`studios.md`](studios.md)).
+  prompts (see [`guide.md`](guide.md)).
 - **Trained identity.** A persona or character pack is reference images and prompt blocks,
   not a trained model.
 - **Settings that are not yet read**: `output_dir`, `use_ffmpeg`.
@@ -290,6 +312,7 @@ agent, refuses every gated capability, and returns the plan, the token and a `ne
 - **Separate lip-sync adapter**: `beat.generate` relies on Muse Video 2's native speaking
   video for `talking_anchor` beats and muxes the character's TTS voice over the assembled clip;
   there is no frame-accurate lip-sync step of its own.
-- **A richer web app**: the composer, generations, elements, approvals, projects and the
-  **Cast & clips** view are the working views; several read endpoints (hooks, social, models,
-  individual scripts) have API routes but no dedicated screen.
+- **A richer web app**: the composer and Generations, Assets, Characters, Scripts & clips,
+  Projects (with automation), Providers, Hook formats and the tool pages are the working
+  views. `troupe-app` shows the same pages. Some read endpoints (social status, individual
+  scripts) still have no dedicated screen.

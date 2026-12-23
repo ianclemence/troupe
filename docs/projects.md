@@ -35,7 +35,7 @@ project  (proj_…)
 | `project_id` | The owning project. |
 | `seq` | Order within the project; the next number by default. |
 | `title`, `brief` | The episode's title and what happens in it. |
-| `state` | `draft` when added by hand, `planned` when written by `series.plan`, `produced` once `episode.produce` has run on it. |
+| `state` | `draft` when added by hand, `planned` when written by `series.plan`, `producing` while `episode.produce` works on it, `produced` once the shots and dialogue exist, `rendered` when `episode.render` has joined every shot and muxed the dialogue. A partial render leaves it `produced` and names the unresolved jobs. |
 | `run_id`, `meta` | `run_id` is the `eprun_…` run `episode.produce` created for this episode (null before producing); `episode.render` reads it to find the episode's dialogue audio. `meta` is free-form and not populated by the pipeline. |
 
 ### Scene
@@ -142,11 +142,13 @@ episode (`troupe-projects`, `Exec`, free):
 2. The resulting files are passed, in order, to `video.concat` (`troupe-edit`) with
    `transition_s` (default 0 = hard cuts; clamped to shorter than the shortest clip) →
    one 1080×1920 `.mp4` in the outputs folder.
-3. The dialogue audio asset recorded for this episode's run (the `run_id` `episode.produce`
-   stored on the episode) is passed to `video.concat` as `audio`, so the rendered episode
-   carries the voiceover; when the episode has no dialogue audio the render is silent. The
-   voiceover is muxed at the start of the episode (the first dialogue file of the run), not
-   aligned line by line to individual shots.
+3. All dialogue audio recorded for this episode's run (the `run_id` `episode.produce` stored
+   on the episode) is joined, in scene order, into one track and passed to `video.concat` as
+   `audio`; when the episode has no dialogue audio the render is silent. The dialogue plays
+   from the start of the episode, not aligned line by line to individual shots.
+4. The episode becomes `rendered` only when every shot made it into the render. When a shot
+   job is still running or a poll fails, the result keeps the episode `produced` and lists
+   the unresolved job ids in `notes`.
 
 ```bash
 troupe call episode.render episode=<episode-id> transition_s=0.4
@@ -204,8 +206,9 @@ Read these before spending on a long series:
 
 - **Approval covers the dispatch, not every inner call.** Approving `series.produce` (or
   `episode.produce`) grants the pipeline's own nested media calls as it runs; the stated
-  estimate is a placeholder (about $1 per episode, or $1.50 for the whole series up front),
-  not a quote. Size the work with `--episodes` and `--scenes` first: each scene is one video
+  estimate counts the shots and dialogue of the project (about $0.25 per video shot, or $0.05
+  per image shot, plus speech) and is rough, not a quote. The `production.plan` estimate is
+  the same shape. Size the work with `--episodes` and `--scenes` first: each scene is one video
   submission (or one image) plus an optional speech call, and video models typically cost
   several cents per second of clip. The budget cap is the backstop.
 - **Video shots are submitted, not downloaded.** In `video` mode `episode.produce` returns a
@@ -217,15 +220,17 @@ Read these before spending on a long series:
   produces (shots and voiceover) but does not call `episode.render`; run
   `troupe call episode.render episode=<episode-id>` after the video jobs complete. It is
   local ffmpeg and costs nothing.
-- **Audio is per line.** Each scene's dialogue is its own speech file; `episode.render`
-  muxes the episode's first dialogue file at the start of the episode rather than aligning
-  each line to its scene or shot, so line-by-line synchronisation is not there yet.
+- **Audio is per line, joined at render.** Each scene's dialogue is its own speech file;
+  `episode.render` joins them in scene order and muxes the result from the start of the
+  episode. Line-by-line synchronisation to shots is not there yet.
 - **Planning is one model reply.** A malformed reply fails the call; calling `series.plan`
   again appends rather than replaces. There is no edit or reorder capability for scenes and
   shots — start a new project for a new plan.
-- **Episode states are advanced only to `produced`.** `episode.render` does not change the
-  episode state further, and shots are put back in order by `seq` when rendering.
+- **Episode states follow the work.** `producing` while `episode.produce` runs, `produced`
+  when shots and dialogue exist (even if a render was partial), `rendered` when
+  `episode.render` has included every shot. Shots are put back in order by `seq` when rendering.
 - **Preview the cost** with `--plan` on `series.plan`, `episode.produce` and `series.produce`;
   the plan's estimate is deliberately rough and the ledger is the record.
-- **The web app** lists projects and shows one project's tree (`/api/projects`,
-  `/api/projects/:id`); creating and producing a series is a CLI or MCP operation.
+- **The web app** lists projects, creates them, shows one project's tree and its **What is
+  next** line, and can plan, produce and render from the project dialog. **Automation** inside
+  a project runs the same pipeline on a schedule (see [`automation.md`](automation.md)).

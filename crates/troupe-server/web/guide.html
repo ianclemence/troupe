@@ -28,7 +28,7 @@
 </head>
 <body>
 <main>
-<nav class="top"><a href="/">&larr; Back to troupe</a><span style="color:var(--muted)">troupe guide</span></nav>
+<nav class="top"><a href="/">&larr; Back to troupe</a><a href="/guide" id="guide-home">troupe guide</a></nav>
 <article id="doc"></article>
 </main>
 <script>
@@ -36,7 +36,7 @@
   var M = __GUIDE__;
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function inline(s) {
-    return esc(s).replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>').replace(/`([^`]+)`/g, '<code>$1</code>');
+    return esc(s).replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (m, label, href) { return /\.md$/.test(href) ? '<a href="/guide/' + encodeURIComponent(href) + '">' + label + '</a>' : '<a href="' + href + '">' + label + '</a>'; }).replace(/`([^`]+)`/g, '<code>$1</code>');
   }
   var lines = M.split('\n'), out = [], i = 0;
   while (i < lines.length) {

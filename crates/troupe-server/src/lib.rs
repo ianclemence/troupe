@@ -85,6 +85,7 @@ pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/", get(index))
         .route("/guide", get(guide_page))
+        .route("/guide/:name", get(guide_doc))
         .route("/api/session", get(api_session))
         .route("/api/capabilities", get(api_capabilities))
         .route("/api/capabilities/:id", get(api_capability))
@@ -195,6 +196,26 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
         return false;
     }
     a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+/// A named doc page under /guide/<name> so links inside the guide work in the
+/// browser. Only the docs that ship in this release are served.
+async fn guide_doc(Path(name): Path<String>) -> Response {
+    let clean = name.trim_end_matches(".md");
+    let text: &str = match clean {
+        "architecture" => include_str!("../../../docs/architecture.md"),
+        "automation" => include_str!("../../../docs/automation.md"),
+        "browser" => include_str!("../../../docs/browser.md"),
+        "guide" => include_str!("../../../docs/guide.md"),
+        "hooks" => include_str!("../../../docs/hooks.md"),
+        "mcp" => include_str!("../../../docs/mcp.md"),
+        "mini-studio" => include_str!("../../../docs/mini-studio.md"),
+        "projects" => include_str!("../../../docs/projects.md"),
+        "reference" => include_str!("../../../docs/reference.md"),
+        "skills" => include_str!("../../../docs/skills.md"),
+        _ => return (StatusCode::NOT_FOUND, "no such guide page").into_response(),
+    };
+    axum::response::Html(GUIDE_APP.replace("__GUIDE__", &serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into()))).into_response()
 }
 
 async fn guide_page() -> impl IntoResponse {

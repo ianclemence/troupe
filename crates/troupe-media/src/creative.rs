@@ -190,8 +190,8 @@ pub fn register(registry: &mut Registry) -> Result<()> {
         .handlers(plan_video_effect, apply_video_effect)?;
 
     registry
-        .define::<AudioArgs>("audio.generate", "Generate a sound effect, ambience or music")
-        .description("Generates audio that is not speech (a sound effect, ambience or a music-like track) via OpenRouter's Seed Audio model. Spends credits.")
+        .define::<AudioArgs>("audio.generate", "Generate speech audio from text")
+        .description("Speaks text through OpenRouter's speech endpoint (kind `speech` only; music and sound effects are refused). Use media.speech for narration with a chosen voice. Spends credits.")
         .group("audio")
         .tier(Tier::Remote)
         .effect(Effect::Remote)

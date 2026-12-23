@@ -2,7 +2,7 @@
 
 troupe is a local studio for AI video: short-form UGC ads, recurring creator characters and vertical microdramas. You describe what you want, the studio makes it, and every paid action waits for your approval unless you have turned on go mode for an automation.
 
-This guide walks through the whole platform in the order you would use it: setting up, making a character, generating a clip, scripting a microdrama, automating a series, and connecting other agents. Every section uses real examples you can type as written.
+This guide walks through the whole platform in the order you would use it: setting up, making a character, generating a clip, scripting a microdrama, automating a series and connecting other agents. Every section uses real examples you can type as written.
 
 ## Start troupe
 
@@ -28,7 +28,7 @@ The doctor lists whether the OpenRouter key is set, whether ffmpeg and the brows
 
 Nothing generates until you add a key to a provider. Open **Providers** in the sidebar.
 
-OpenRouter is the main provider. One key gives you writing, images, video, voice and every creative tool. To get one, open openrouter.ai, sign in, then choose **Settings → API Keys → Create key**. Paste the key into the OpenRouter card and press **Save key**. The key is written to `settings.toml` in your troupe folder with owner-only permissions and is never shown again in the app, only the masked hint.
+OpenRouter is the main provider. One key gives you writing, images, video, voice and every creative tool. To get one, open openrouter.ai, sign in, then choose **Settings → API Keys → Create key**. Paste the key into the OpenRouter card and press **Save key**. The key is written to `settings.toml` in your troupe folder with owner-only permissions. The app never shows it again, only a masked hint.
 
 Add credit at **Settings → Credits** on OpenRouter. A key with no credit fails every call.
 
@@ -99,7 +99,7 @@ Press **Create character**. The character appears in the list and can be cast an
 
 Type `@` in the Home prompt and choose the character from the menu, or write `@maya` directly. troupe attaches that character's identity photos to the generation. The face from the photos comes back in the result.
 
-The **Characters** page also lets you open a character to see its photos and voice, cast it in a reel, or delete it. A character you created can be deleted; a pack character cannot, remove the folder instead.
+The **Characters** page also lets you open a character to see its photos and voice, cast it in a reel, or delete it. A character you created can be deleted; a pack character cannot. Remove the folder under `characters/` instead.
 
 ### Identity refs
 
@@ -140,6 +140,14 @@ Six tools work from an image you choose from Assets or upload:
 
 Each tool has an optional **Model** menu if you want to change the image model for that run.
 
+These tools are edit-model prompts, not dedicated models: face swap is one edit prompt with the
+target and face attached, and there is no brush, mask, layer or video face swap. Describe what
+you want changed in words and pick clean, well-lit photos where the face is clearly visible.
+
+**Audio** under Tools speaks text through the speech model. Music and sound effects are not
+wired: the tool refuses those kinds. For a voice in a reel, the reel's voiceover is the speech
+step.
+
 ## Scripted clips and the mini studio
 
 **Scripts & clips** runs a different kind of production: a beat script for one character that troupe renders beat by beat with the character's own photos.
@@ -152,7 +160,9 @@ A live render uses the provider for generated stills and voice and asks for appr
 
 A hook is the first line of a short video. **Hook formats** gives you ten built-in formats that tend to travel, such as POV, Before and After, Day N and Ranking by Tier. Each card shows the fill-in template, real examples, the first visual beat and the reach it usually earns.
 
-Press **Fill this template**, fill the blanks and troupe returns the opening line.
+Press **Fill this template**, fill the blanks, and troupe returns the opening line. A hook
+format supplies the opening line only; the score next to a format on the page is the reach
+multiple observed in the source sample, not a prediction for your video.
 
 ### Get a recommendation
 
@@ -187,12 +197,12 @@ Press **Create project**. troupe opens the project.
 The top of a project always tells you the next move.
 
 - With no episodes yet, it offers **Plan the series**: the writing model turns the brief into episodes, scenes and shots.
-- With a planned episode, it offers **Produce and render**: troupe generates the shots and dialogue voiceover, then joins the clip into one vertical video.
+- With a planned episode, it offers **Produce & render**: troupe generates the shots and dialogue voiceover, then joins the clip into one vertical video. An episode that is already produced offers **Render episode** instead.
 - With every episode rendered, it offers **Plan next episode**: the team writes the next part of the story.
 
-The bar under that line shows how many episodes are rendered. Press **Produce all** to run every episode in one go.
+The bar under that line shows how many episodes are rendered. Press **Produce all** to run every unrendered episode in one go.
 
-The episode list below shows each episode with its scenes: the setting, the action, the dialogue in quotes and the shot prompt. Each episode also has its own **Produce episode** button.
+The episode list below shows each episode with its scenes: the setting, the action, the dialogue in quotes and the shot prompt. Each episode also has its own **Produce episode** button, which produces and then renders it.
 
 ### Edit or remove a project
 
@@ -200,7 +210,7 @@ From the project, press **Rename** to change the title. Press **Delete** to remo
 
 ## Automation
 
-Automation keeps a project moving on a schedule. Turn it on inside a project under **Automation**.
+Automation keeps a project moving on a schedule. Turn it on inside a project under **Automation**. The full rules are in [automation.md](automation.md).
 
 1. **Schedule**. Write it the way you say it: `every 6h`, `daily 09:00`, `weekdays 09:00` or `mon,wed,fri 18:00`.
 2. **When it runs**. Choose one of two modes. **Stop at a plan for my approval** means every run ends at a plan and waits for you. **Director goes ahead within limits** means the team produces and renders on its own until a limit stops it.
@@ -226,7 +236,7 @@ Publishing is never automatic. `studio.publish` stays a step only you can approv
 
 The bar at the bottom right shows anything running or waiting on you, on every screen. A video clip, a reel, an image edit or an automation plan is shown there while it runs. You can open another tool and start other work; the first job keeps going.
 
-When a call needs your approval, the bar shows an amber **Approval waiting** chip with a **Review** button. Press it to see the plan and choose **Approve and run** or **Cancel**. The same pending approvals are in the **Approvals** button at the top right. troupe never runs a paid or destructive action without your grant, and an agent cannot approve its own request.
+When a call needs your approval, the bar shows an amber **Approval waiting** chip with a **Review** button. Press it to see the plan, then choose **Approve & run** or **Cancel**. The same pending approvals are in the **Approvals** button at the top right. troupe never runs a paid or destructive action without your grant, and an agent cannot approve its own request.
 
 When a clip finishes, a short message tells you it is ready and it appears in **Generations**.
 
@@ -270,9 +280,8 @@ The fastest way to keep costs low: keep the text model on a cheap model such as 
 
 ## Where to go next
 
-- [studio and capability map](studios.md)
 - [mini studio](mini-studio.md)
 - [projects and series](projects.md)
 - [hooks](hooks.md)
-- [full capability reference](reference.md)
-- [live checks](live-checks.md), the two paths to try first with a real key
+- [reference: every capability, setting and env var](reference.md)
+- [automation](automation.md)

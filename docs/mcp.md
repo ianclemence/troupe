@@ -88,18 +88,19 @@ explicitly given; it never executes text from a model's output.
 | `mcp.remove` | destructive, human-only | a person | Forget the server and remove its env file. Needs approval. |
 | `mcp.enable` | write, human-only | a person | On/off without losing the definition. |
 | `mcp.trust` | write, human-only | a person | `ask`, `allow` or `deny`. The security decision. |
-| `mcp.test` | exec | anyone | Handshake and `tools/list`. Calls no tool. A failure is stored as the server's `last_error`. |
-| `mcp.call` | exec | person; agent per trust | Call one tool (`server`, `tool`, `arguments`); result as data. |
+| `mcp.test` | remote | anyone with an approval | Handshake and `tools/list`. Calls no tool. A failure is stored as the server's `last_error`. It is `Remote` because testing starts the server process: an agent needs an approval token for an `ask` server, and disabled or `deny` servers are refused to everyone. |
+| `mcp.call` | remote | person; agent per trust | Call one tool (`server`, `tool`, `arguments`); result as data. Remote: an unapproved call returns the plan and a single-use token instead of running. |
 | `mcp.call_trusted` | exec | the assistant | Only for a server marked `allow`; the handler re-reads trust and refuses anything else. |
 
 Trust is enforced where the call runs:
 
 | Trust | An agent's call |
 | --- | --- |
-| `ask` (default) | refused with `approval_required`; the plan names server, tool and arguments for a human |
-| `allow` | the agent uses `mcp.call_trusted`, which refuses anything not exactly `allow` |
-| `deny` | the tools are not offered; both paths refuse |
+| `ask` (default) | `mcp.call` queues a plan and a token; a human approves it and the replay runs with the grant. An agent without a grant is refused. |
+| `allow` | the agent uses `mcp.call_trusted`, which refuses anything not exactly `allow`; `mcp.call` also runs with a granted approval |
+| `deny` | refused to every actor, a person included, on every path (`mcp.call`, `mcp.call_trusted`, `mcp.test`) |
 
+A stdio request has a real deadline: `timeout_seconds` (clamped 5 to 600) kills a server that does not answer.
 A stdio server is started with a small, named environment (PATH, SystemRoot,
 APPDATA, USERPROFILE, TEMP, HOME, LANG) and **not** troupe's environment, so the
 OpenRouter key is never inherited. Arguments are an argv array, never a shell.

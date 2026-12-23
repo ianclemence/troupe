@@ -39,7 +39,9 @@ and an agent cannot approve its own operation.
   endpoint (kind `speech`); it refuses `music` and `sfx` instead of returning a spoken
   recording of the prompt.
 - **Hooks with benchmarks.** Ten built-in short-form hook formats, each a fill-in template
-  with observations from the source cards. `troupe formats` lists them.
+  with observations from the source cards. `troupe formats` lists them. Add your own with
+  `hooks.add` (or **Add format** in the app), and ask `hooks.recommend` for the formats that
+  fit what you are making.
 - **Projects and microdramas.** project → episode → scene → shot, planned by the text model
   from a brief and produced shot by shot with dialogue voiceover. `episode.produce` generates
   shots and dialogue and leaves the episode `produced`; `episode.render` polls the shot jobs,
@@ -165,14 +167,13 @@ refuses to register one that cannot.
 | Mixed Media | Restyle a clip or still with a style prompt | `video.effects`, `image.effects` |
 | Projects / Series | Campaigns, series and microdramas from a brief | `project.*`, `episode.*`, `scene.*`, `shot.*`, `series.plan`, `episode.produce`, `episode.render`, `series.produce`, `production.plan`, `production.produce` |
 
-[`docs/studios.md`](docs/studios.md) gives every studio's inputs, what actually happens and an
-honest note on each primitive.
+[`docs/guide.md`](docs/guide.md) walks through every tool: inputs, what happens and the limits.
 
 ---
 
 ## Capabilities by domain
 
-Run `troupe groups` and `troupe capabilities` for the live list; the registry has 118
+Run `troupe groups` and `troupe capabilities` for the live list; the registry has 129
 capabilities in twenty-two domains. `troupe describe <id>` prints one capability with its tier
 and argument schema.
 
@@ -187,7 +188,7 @@ and argument schema.
 | `persona` | `persona.set`, `persona.get`, `persona.list`, `persona.delete` | The recurring AI influencer. |
 | `studio` | `studio.reel`, `studio.hooks`, `studio.publish` | The UGC pipeline, the Hook Multiplier, and the human-only publishing step. |
 | `render` | `render.reel` | Assemble a run into one vertical `.mp4` with ffmpeg (local, free). |
-| `hooks` | `hooks.formats`, `hooks.fill` | The ten built-in hook formats and a slot filler. |
+| `hooks` | `hooks.formats`, `hooks.fill`, `hooks.add`, `hooks.remove`, `hooks.recommend` | The ten built-in hook formats, your own formats, a slot filler and recommendations for what you are making. |
 | `skills` | `skills.list`, `skills.get`, `skills.search` | Built-in and user skills. |
 | `social` | `social.status` | Which publishing platforms are configured. |
 | `browser` | `browser.open`, `navigate`, `back`, `forward`, `reload`, `snapshot`, `click`, `type`, `key`, `scroll`, `hover`, `screenshot`, `text`, `console`, `status`, `close`, `evaluate`, `viewport`, `tabs` | The built-in browser agent over `agent-browser`. |
@@ -199,6 +200,7 @@ and argument schema.
 | `production` | `production.team`, `production.prompt`, `production.plan`, `production.produce` | The production team roster, the six-part prompt builder, the director's plan and the budgeted end-to-end production run. |
 | `templates` | `template.list`, `template.get`, `template.add` | Prompt templates: built-in and user-added, by category and tag. |
 | `provider` | `provider.status`, `provider.configure`, `provider.test` | Which providers are configured, the model per role, changing an assignment (human-only), pinging the catalogues (free). |
+| `automation` | `automation.add`, `automation.list`, `automation.update`, `automation.enable`, `automation.remove`, `automation.run_now`, `automation.tick` | Put a project on a schedule: the director plans the next piece of work, waits for your approval (plan_first) or proceeds (go), within limits (runs per day, budget, failure pause). |
 
 **Editing tools** (`troupe-edit`, inspired by FilmCraft and PhotoCraft): captions
 (`captions.*`), grade presets and edit-list assembly (`video.grade`, `video.trim`,
@@ -206,7 +208,7 @@ and argument schema.
 (`image.adjust`, `image.crop`, `image.resize`, `image.transform`), and the
 finishing tools: tone curves, white balance, denoise, pixelate, perspective, channel
 mixer, watermark overlay, audio loudness normalisation, mixing, ducking, tempo and
-video speed. See [`docs/edit-tools.md`](docs/edit-tools.md).
+video speed. Every one is local ffmpeg or pure Rust and costs nothing.
 
 ---
 
@@ -327,8 +329,11 @@ without an approval.
 Requests are checked against a host allow-list (`127.0.0.1:PORT`, `localhost:PORT`, `[::1]:PORT`),
 a foreign `Origin` is refused and there is no CORS (`OPTIONS` is never answered). The API is a
 thin view of the registry: `/api/invoke` calls `Registry::dispatch`; a gated call returns a
-plan and a token, and `/api/approve` replays the stored record. The page has a composer
-(`studio.reel`), generations and elements (personas) views, and an approvals drawer.
+plan and a token, and `/api/approve` replays the stored record. The page has a composer,
+Generations, Assets (a shared library of uploads), Characters (Elements and character packs in
+one list), Scripts & clips, Projects (with Automation inside each project), Providers (keys,
+models per job, spend), Hook formats, the tool pages, a task bar for background work and
+approvals, and the guide at `/guide`.
 
 The TUI fills every panel by dispatching a capability: `p` Personas, `r` Reels, `s` Skills,
 `a` Approvals, `l` Ledger, `h` Home, Tab cycles views, arrows or `j`/`k` move, Enter opens a
@@ -386,8 +391,13 @@ troupe series plan <project> --episodes 2 --scenes 3
 troupe series run <project> --yes
 ```
 
+Projects can also be put on **automation** (`automation.*`): a schedule per project and a
+mode (`plan_first` waits for you to approve each plan, `go` lets the director proceed within
+runs-per-day, budget and failure limits). See [`docs/automation.md`](docs/automation.md).
+
 Hooks: pick a format (`troupe formats`), fill it (`hooks.fill`, or the JSON values in
-`troupe hooks`), and use the line as the opening line/brief. `studio.hooks` runs one reel per
+`troupe hooks`), add your own (`hooks.add`) and ask for recommendations (`hooks.recommend`),
+and use the line as the opening line/brief. `studio.hooks` runs one reel per
 hook and ranks the variants by a small heuristic score. The reach benchmarks attached to the
 formats come from the ten source cards and are not a guarantee. See
 [`docs/projects.md`](docs/projects.md) and [`docs/hooks.md`](docs/hooks.md).
@@ -546,7 +556,7 @@ crates/
   troupe-projects  project/episode/scene/shot capabilities; series.plan, episode.produce, episode.render, series.produce
   troupe-edit      captions (SRT/VTT), grade presets, image finishing (curves, white balance, denoise, pixelate, perspective, channel mixer, overlay), audio finishing (loudness, mix, duck, tempo), retime, edit-list assembly (ffmpeg)
   troupe-packs     the character-agnostic mini studio: character packs, beat scripts, router, BeatAPI adapter, assembly, QA, cost ledger
-  troupe-skills    skills.* and hooks.*; 12 built-in SKILL.md skills; the 10 built-in hook formats
+  troupe-skills    skills.* and hooks.*; 18 built-in SKILL.md skills; the 10 built-in hook formats
   troupe-browser   browser.* over agent-browser (19 capabilities)
   troupe-mcp       the 5-tool MCP server and the mcp.* client
   troupe-server    loopback axum API and the bundled web app
@@ -568,16 +578,15 @@ docs/              architecture, mini-studio, studios, skills, browser, hooks, p
 | Document | Contents |
 | --- | --- |
 | [`docs/guide.md`](docs/guide.md) | The complete guide: set up, connect a provider, make a character, generate, script a microdrama, automate a series. Written for first-time use. |
-| [`docs/live-checks.md`](docs/live-checks.md) | The two paths that need a live provider key: uploaded references reaching the model, and an automation run rendering an episode. |
+| [`docs/reference.md`](docs/reference.md) | Every capability by domain with tier, approval and agent flags; settings; environment variables; data layout; CLI. |
+| [`docs/automation.md`](docs/automation.md) | Automation: what a run does, the two modes, the four limits, schedules and capabilities. |
 | [`docs/architecture.md`](docs/architecture.md) | Registry, dispatcher, tiers, approvals, spend, runs, state, crates and the web server's security model. |
 | [`docs/mcp.md`](docs/mcp.md) | The five MCP tools, the agent actor, approvals and the external-MCP client. |
-| [`docs/studios.md`](docs/studios.md) | Each studio mapped to troupe's capabilities: inputs, what happens, honest notes. |
 | [`docs/mini-studio.md`](docs/mini-studio.md) | The character-agnostic mini studio: character packs, beat scripts, router, BeatAPI Muse Video 2, assembly, QA, cost ledger, onboarding a character. |
 | [`docs/projects.md`](docs/projects.md) | project → episode → scene → shot; `series.plan`, `episode.produce`, `series.produce`. |
-| [`docs/hooks.md`](docs/hooks.md) | The ten hook formats, `hooks.formats`, `hooks.fill`, `studio.hooks`, the workflow and the benchmarks. |
-| [`docs/skills.md`](docs/skills.md) | The SKILL.md format, the built-in skills, user skills and where they came from. |
+| [`docs/hooks.md`](docs/hooks.md) | The hook formats, your own formats and recommendations, `studio.hooks`, the workflow and the benchmarks. |
+| [`docs/skills.md`](docs/skills.md) | The SKILL.md format, the eighteen built-in skills, user skills. |
 | [`docs/browser.md`](docs/browser.md) | The built-in browser agent: capabilities, how it wraps agent-browser, install, safety. |
-| [`docs/edit-tools.md`](docs/edit-tools.md) | The editing tools (`troupe-edit`): captions, grade presets, trim/concat, deterministic image adjustments, and what was learned from FilmCraft and PhotoCraft. |
 
 ## Testing
 

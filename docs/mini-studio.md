@@ -64,9 +64,10 @@ placeholders too; swap them for real cover art and screen recordings.
 The fields (see `characters/margo/character.json` for the full example):
 
 - `id`, `display_name`, `niche`, `age_range`
-- `voice_profile`: `provider`, `voice_id`, `pace`, `notes`, `instructions`
+- `voice_profile`: `provider`, `voice_id` (a provider voice id such as `af_bella`; leave it empty to use `speech_voice` from settings — a pack label like `margo_v1` is ignored and the settings voice is used), `pace`, `notes`, `instructions`
+- `generation_defaults.tts_model` sets the speech model for this character; a model set for `tts` in `config/providers.json` wins over it
 - `identity_blocks`: `face`, `accessories`, `texture`
-- `negative_prompt`
+- `negative_prompt`: sent to the image/video model as an explicit `Avoid: …` line in every generation prompt
 - `references`: `hero_scene`, `face_lock`, `angles[]`, `expressions{name: path}`
 - `looks{look_id}`: `image`, `prompt_fragment`, `use_for[]`
 - `scene`: `hero`, `camera`, `audio`
@@ -262,9 +263,11 @@ troupe beat cost --clip margo_happy_place_01
 troupe --yes beat compose --character margo --brief "..." --promo-feature spoiler_position_lock
 ```
 
-In the web app the sidebar entry **Cast & clips** lists the packs, the scripts
-and the rendered clips (with the final MP4 playing in place), and a
-**Render preview** button per script goes through the normal approval flow.
+The web app shows the packs as characters under **Characters** (next to the
+Elements you create) and their scripts under **Scripts & clips**. The page
+lists the scripts and the rendered clips (with the final MP4 playing in
+place), and a **Render preview** button per script goes through the normal
+approval flow.
 `GET /api/characters`, `/api/characters/:id`, `/api/scripts`, `/api/scripts/:id`,
 `/api/promos`, `/api/clips`, `/api/clip-cost` and nested
 `/api/media/clips/<character>/<clip>/final.mp4` back the view.

@@ -63,8 +63,11 @@ with the same reel body.
 
 | Capability | Tier | Arguments | Returns |
 | --- | --- | --- | --- |
-| `hooks.formats` | Read | none | `formats`: the ten objects above, in benchmark order. CLI: `troupe formats` (`--json` for the full data). |
+| `hooks.formats` | Read | none | `formats`: the ten built-in objects above (each tagged `source: "builtin"`) followed by your own formats (`source: "user"`). CLI: `troupe formats` (`--json` for the full data). |
 | `hooks.fill` | Read | `format` (an id); optional `values`: an object keyed by the slot names (`"Relatable Situation"`, `"Thing"`, `"Change"`, `"N"`, `"Chasing a Goal"`, `"Situation"`, `"Know This"`, `"Choice"`, `"Tier"`, `"Did This"`, `"What Happened"`, `"Common Habit"`, `"Hidden Fact"`, `"Get the Result"`, `"Item"`, `"Price"`) | `id`, `hook` (the filled line) and `first_beat`. An unknown id is `not_found`. |
+| `hooks.add` | Write | `id`, `name`, `template` (with `[Slots]`), optional `description`, `examples`, `first_beat`, `tags`, `use_for` | Save your own format to `TROUPE_HOME/hooks/<id>.json`. Built-in ids are refused; an existing id is refused until removed. |
+| `hooks.remove` | Write | `id` | Delete one of your formats. Built-in ids cannot be removed. |
+| `hooks.recommend` | Read | `about` (what you are making), optional `limit` (default 3, max 20) | The best-fitting formats, built-in and yours, each with `score` and `why`. Deterministic word matching; no model call. |
 
 `hooks.fill` is a plain text substitution: `[slot]` is replaced by the value for that slot, and
 a slot you leave out stays as `[slot]`. The template's fixed words stay: filling `pov-relatable`
@@ -98,6 +101,18 @@ entirely.
 `studio.hooks` is the *Hook Multiplier*: a `Remote` capability that does not read these
 formats. It takes explicit `hooks` (the lines you filled or wrote) or a `count`, and runs a
 full reel per hook.
+
+## Your own formats and recommendations
+
+A custom format is a template with `[Slots]` in brackets, a name, and optional `tags` and
+`use_for` words (`ugc`, `product`, `book`, `beauty`, `drama`, `howto`, ...). Save one in the
+app on **Hook formats** under **Add format**, or with `hooks.add`. It then fills like a built-in
+through `hooks.fill` and appears in `hooks.formats`.
+
+`hooks.recommend` (the **Recommend a format** box in the app) scores every format against a
+short description of the work: `product`, `topic`, `audience` or a brief. Shared words and the
+format's `use_for` tags or text raise the score; built-ins get a small tie-breaker from their
+observed reach multiple. Each result carries `why` (for example `suits: book, ugc`).
 
 ## How hooks feed the reels
 

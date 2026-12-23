@@ -1,7 +1,7 @@
 # Skills
 
 A skill is an instruction document for an agent (or a person) that says what to do for a job
-and which troupe capabilities to call. troupe ships twelve built-in skills and reads your own
+and which troupe capabilities to call. troupe ships eighteen built-in skills and reads your own
 from `<TROUPE_HOME>/skills/<name>/SKILL.md`. Skills are documentation: reading one never runs
 anything and never spends. Every capability a skill names is still dispatched through the
 registry, with its tier, approval and audit unchanged.
@@ -54,7 +54,7 @@ from the web API `POST /api/invoke`.
 
 ## Built-in skills
 
-All twelve are compiled into the binary from `crates/troupe-skills/skills/<name>/SKILL.md`
+All eighteen are compiled into the binary from `crates/troupe-skills/skills/<name>/SKILL.md`
 (`include_str!`), so they cannot be missing at runtime and need no files on disk.
 
 | Skill | What it is for |
@@ -71,6 +71,12 @@ All twelve are compiled into the binary from `crates/troupe-skills/skills/<name>
 | `youtube-thumbnail` | A truthful YouTube thumbnail or vertical cover with a 3–5 word cover line, in 16:9, 9:16 or 4:5. |
 | `marketplace-cards` | Marketplace listing images: a compliant white-background main image, secondary images and A+ copy. |
 | `prompt-guide` | House rules for image, video and speech prompts: structure, camera moves, reference use, words-per-second figures. |
+| `production-team` | The director and specialists: `production.team`, `production.plan`, `production.produce`, `production.prompt`; who spends and the budget stop. |
+| `microdrama` | A vertical microdrama from a brief: `series.plan`, `episode.produce`, `episode.render`, `production.produce`. |
+| `mini-studio` | Scripted clips from a character pack: `cast.*`, `script.*`, `beat.plan`, `beat.generate`, `provider.configure`. |
+| `edit-tools` | Local ffmpeg finishing: `video.*`, `captions.*`, `audio.*`, `image.adjust`, `image.crop` and the rest. |
+| `mcp-client` | External MCP servers: `mcp.list`, `mcp.test`, `mcp.call`, `mcp.call_trusted`; the trust levels. |
+| `templates` | Prompt templates: `template.list`, `template.get`, `template.add`, and the six-part prompt. |
 
 List them with `troupe skills`; read one with `troupe skills <name>` (or `--json`):
 
@@ -142,7 +148,7 @@ drive a vendor CLI and its models; the troupe versions drive `troupe_*` tools an
 | `higgsfield-soul-id` | `identity` |
 | `higgsfield-youtube-thumbnail` | `youtube-thumbnail` |
 | Marketing Studio skills from the same repository (hooks, modes, avatars) | `publish` (as a human-only step), plus the hook formats in [`hooks.md`](hooks.md) |
-| — (not from the repository) | `browser` (the built-in browser agent) and `prompt-guide` (the prompt rules from the feature research) |
+| — (not from the repository) | `browser` (the built-in browser agent), `prompt-guide` (the prompt rules from the feature research), `production-team`, `microdrama`, `mini-studio`, `edit-tools`, `mcp-client` and `templates` (written for this platform) |
 
 The repository's `higgsfield-websites` skill (a Cloudflare-hosted website builder) has no
 troupe counterpart and was not carried over. The reference clone was used as research
