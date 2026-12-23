@@ -336,7 +336,11 @@ fn produce(ctx: &Ctx, a: &ProduceArgs, mut plan_first: bool) -> Result<Outcome> 
                 let duration = a.shot_seconds.or(sh.get("duration").and_then(Value::as_i64)).unwrap_or(5).clamp(4, 15);
                 let pctx = Ctx { actor: Actor::agent("series"), surface: Surface::Agent, run_id: Some(run_id.clone()), ..ctx.clone() };
                 if mode == "image" {
-                    let out = inner(&media, &pctx, "media.image", json!({"prompt": prompt, "aspect_ratio": "9:16", "resolution": "2K", "n": 1, "persona": persona, "run": run_id}))?;
+                    let mut ia = json!({"prompt": prompt, "aspect_ratio": "9:16", "resolution": "2K", "n": 1, "persona": persona, "run": run_id});
+                    if let Some(m) = &a.image_model {
+                        ia["model"] = json!(m);
+                    }
+                    let out = inner(&media, &pctx, "media.image", ia)?;
                     let files = out.data.get("files").and_then(Value::as_array).cloned().unwrap_or_default();
                     for f in files {
                         if let Some(p) = f.as_str() {
@@ -349,7 +353,11 @@ fn produce(ctx: &Ctx, a: &ProduceArgs, mut plan_first: bool) -> Result<Outcome> 
                     sh2["asset_path"] = out.data.pointer("/files/0").cloned().unwrap_or(Value::Null);
                     ctx.store.upsert_shot(&sh2)?;
                 } else {
-                    let out = inner(&media, &pctx, "media.video", json!({"prompt": prompt, "duration": duration, "resolution": "1080p", "aspect_ratio": "9:16", "generate_audio": false, "persona": persona, "run": run_id}))?;
+                    let mut va = json!({"prompt": prompt, "duration": duration, "resolution": "1080p", "aspect_ratio": "9:16", "generate_audio": false, "persona": persona, "run": run_id});
+                    if let Some(m) = &a.video_model {
+                        va["model"] = json!(m);
+                    }
+                    let out = inner(&media, &pctx, "media.video", va)?;
                     let job_id = out.data.get("job_id").and_then(Value::as_str).unwrap_or("").to_string();
                     let mut sh2 = sh.clone();
                     sh2["state"] = json!("submitted");

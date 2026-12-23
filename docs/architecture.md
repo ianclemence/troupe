@@ -229,17 +229,18 @@ its ledger to `TROUPE_HOME/data/cost_log.csv`. Settings are layered: defaults,
 
 ## The web server security model
 
-`troupe web` serves the web app on loopback (`127.0.0.1`, default port 4317, `--port 0`
-asks the OS for one). The model mirrors devd's. To open it from a phone or another device on
-school or home network, add `--lan`: the server binds `0.0.0.0` and the host allow-list also
-accepts a literal IP address on the bound port. The bearer token, the origin check and the
-absence of CORS still apply to every request. `--lan` is opt-in; the default is loopback only.
+`troupe web` serves the web app on all interfaces (`0.0.0.0`, default port 4317, `--port 0`
+asks the OS for one), like Kaya's web console, so a phone on the same network or tailnet can
+open it. The host allow-list accepts `127.0.0.1`, `localhost`, `[::1]` or any literal IP
+address on the bound port; a DNS name is refused. The bearer token, the origin check against
+the same host and the absence of CORS still apply to every request. `troupe web --no-lan`
+limits the server to loopback.
 
 1. **A bearer token on every `/api/*` call.** 256 bits, hex-encoded, from the OS random source
    (32 bytes from `/dev/urandom`, or two UUIDs on Windows), compared in constant time. The
    server injects the token into the page it serves, so the page presents it on its own
    same-origin requests. `troupe web` (and `--print`) prints the plain URL, `http://127.0.0.1:<port>/`; the token exists only in the page the server serves, never in the URL.
-2. **Loopback bind by default.** `--lan` binds all interfaces and accepts a literal IP in the Host header for this device's network; a DNS name is refused.
+2. **All interfaces by default.** The server binds `0.0.0.0` and accepts a literal IP in the Host header for this device's network; a DNS name is refused. `--no-lan` binds `127.0.0.1` only.
 3. **A host allow-list.** A `Host` header other than `127.0.0.1:PORT`, `localhost:PORT` or
    `[::1]:PORT` is refused with `403`.
 4. **An origin check, and no CORS.** An `Origin` is accepted only when it is exactly one of the

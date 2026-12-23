@@ -112,9 +112,20 @@ fn prop_limits_block_a_run() {
     let r = reg.dispatch(&c, &InvokeRequest::new("automation.run_now").args(json!({"id": id2})), Approval::NotRequired).unwrap().outcome.unwrap().data;
     assert_eq!(r["skipped"], true);
     assert_eq!(c.store.get_automation(&id2).unwrap().unwrap()["enabled"], false, "paused after max failures");
-    // Budget block: a zero budget with any spend recorded blocks the next task.
+    // A per-automation budget counts only that automation's own runs. Spend on another
+    // run does not use up its allowance.
     c.store.insert_spend(&troupe_core::SpendRow { id: "s1".into(), run_id: None, capability: "x".into(), model: "m".into(), provider: "p".into(), kind: "image".into(), estimated_usd: 5.0, actual_usd: Some(5.0), job_id: None, status: "completed".into(), output: None, created_at: troupe_core::now() }).unwrap();
     let a3 = call(&reg, &c, "automation.add", json!({"project": pid, "spec": "every 6h", "mode": "plan_first", "budget_usd": 5.1}));
+    let r_other = reg.dispatch(&c, &InvokeRequest::new("automation.run_now").args(json!({"id": a3["id"]})), Approval::NotRequired).unwrap().outcome.unwrap().data;
+    assert!(r_other.get("skipped").is_none(), "spend outside the automation must not block it: {r_other}");
+    // Now put spend on that automation's own run: its budget blocks the next task.
+    let auto_mode = format!("automation:{}", a3["id"].as_str().unwrap());
+    // Raise the settings cap so the global cap does not interfere with this check.
+    let mut settings2 = (*c.settings).clone();
+    settings2.budget_cap_usd = 100.0;
+    let c = Ctx { settings: Arc::new(settings2), ..c.clone() };
+    c.store.create_run("r_auto_spend", "auto", &auto_mode).unwrap();
+    c.store.insert_spend(&troupe_core::SpendRow { id: "s2".into(), run_id: Some("r_auto_spend".into()), capability: "x".into(), model: "m".into(), provider: "p".into(), kind: "image".into(), estimated_usd: 5.0, actual_usd: Some(5.0), job_id: None, status: "completed".into(), output: None, created_at: troupe_core::now() }).unwrap();
     let r3 = reg.dispatch(&c, &InvokeRequest::new("automation.run_now").args(json!({"id": a3["id"]})), Approval::NotRequired).unwrap().outcome.unwrap().data;
     assert_eq!(r3["skipped"], true, "budget block: {r3}");
     assert!(r3["why"].as_str().unwrap().contains("budget"), "{r3}");

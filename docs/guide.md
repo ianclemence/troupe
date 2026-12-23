@@ -14,7 +14,7 @@ troupe web
 
 This starts the local server and opens the app at `http://127.0.0.1:4317/` in your default browser. The app keeps running for as long as that terminal stays open. Run `troupe app` instead and troupe opens the same app in its own window. The window and the browser show the same screens and share the same data.
 
-To open the app from your phone or another device on the same network, start it with `troupe web --lan`. It prints the address to open, for example `http://192.168.1.50:4317/`. Only your network can reach it, and the page is still token-protected.
+The app is reachable from your phone or another device on the same network or tailnet: `troupe web` prints the address to open, for example `http://192.168.1.50:4317/`. The page is token-protected. To limit it to this computer, start it with `troupe web --no-lan`.
 
 All your work is stored under `~/.local/share/troupe` on Linux and macOS, or `%LOCALAPPDATA%\troupe` on Windows. Set `TROUPE_HOME` to keep it somewhere else.
 

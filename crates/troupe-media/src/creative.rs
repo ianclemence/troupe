@@ -203,8 +203,8 @@ pub fn register(registry: &mut Registry) -> Result<()> {
 
 // ---- image.edit ---------------------------------------------------------
 
-fn plan_edit(_: &Ctx, a: &EditArgs) -> Result<Plan> {
-    let model = a.model.clone().unwrap_or_else(|| "google/gemini-nano-banana-3".into());
+fn plan_edit(ctx: &Ctx, a: &EditArgs) -> Result<Plan> {
+    let model = a.model.clone().unwrap_or_else(|| image_model(ctx));
     Ok(Plan::new(format!("Edit an image with {model}"))
         .step(format!("Instruction: {}", a.instruction.chars().take(120).collect::<String>()))
         .step("Send the source image + instruction to the image model")
@@ -213,7 +213,7 @@ fn plan_edit(_: &Ctx, a: &EditArgs) -> Result<Plan> {
 }
 
 fn apply_edit(ctx: &Ctx, a: &EditArgs) -> Result<Outcome> {
-    let model = a.model.clone().unwrap_or_else(|| "google/gemini-nano-banana-3".into());
+    let model = a.model.clone().unwrap_or_else(|| image_model(ctx));
     let mut refs = vec![a.image.clone()];
     refs.extend(a.references.clone().unwrap_or_default());
     let (urls, cost, gen_id) = Client::new(ctx).generate_image(
@@ -254,7 +254,7 @@ fn validate_upscale_resolution(resolution: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-fn plan_upscale(_: &Ctx, a: &UpscaleArgs) -> Result<Plan> {
+fn plan_upscale(ctx: &Ctx, a: &UpscaleArgs) -> Result<Plan> {
     let res = a.resolution.clone().unwrap_or_else(|| "2K".into());
     validate_upscale_resolution(a.resolution.as_deref())?;
     Ok(Plan::new(format!("Upscale the image to {res}"))
@@ -263,7 +263,7 @@ fn plan_upscale(_: &Ctx, a: &UpscaleArgs) -> Result<Plan> {
 }
 
 fn apply_upscale(ctx: &Ctx, a: &UpscaleArgs) -> Result<Outcome> {
-    let model = a.model.clone().unwrap_or_else(|| "google/gemini-nano-banana-3".into());
+    let model = a.model.clone().unwrap_or_else(|| image_model(ctx));
     let res = a.resolution.clone().unwrap_or_else(|| "2K".into());
     validate_upscale_resolution(a.resolution.as_deref())?;
     let prompt = format!(
@@ -276,7 +276,7 @@ fn apply_upscale(ctx: &Ctx, a: &UpscaleArgs) -> Result<Outcome> {
 
 // ---- image.angles -------------------------------------------------------
 
-fn plan_angles(_: &Ctx, a: &AnglesArgs) -> Result<Plan> {
+fn plan_angles(ctx: &Ctx, a: &AnglesArgs) -> Result<Plan> {
     let angles = a.angles.clone().unwrap_or_else(default_angles);
     Ok(Plan::new(format!("Generate {} angle(s) from one reference", angles.len()))
         .step(format!("Angles: {}", angles.join(", ")))
@@ -289,7 +289,7 @@ fn default_angles() -> Vec<String> {
 }
 
 fn apply_angles(ctx: &Ctx, a: &AnglesArgs) -> Result<Outcome> {
-    let model = a.model.clone().unwrap_or_else(|| "google/gemini-nano-banana-3".into());
+    let model = a.model.clone().unwrap_or_else(|| image_model(ctx));
     let angles = a.angles.clone().unwrap_or_else(default_angles);
     let client = Client::new(ctx);
     let mut files = Vec::new();
@@ -330,7 +330,7 @@ fn plan_face_swap(_: &Ctx, _: &FaceSwapArgs) -> Result<Plan> {
 }
 
 fn apply_face_swap(ctx: &Ctx, a: &FaceSwapArgs) -> Result<Outcome> {
-    let model = a.model.clone().unwrap_or_else(|| "google/gemini-nano-banana-3".into());
+    let model = a.model.clone().unwrap_or_else(|| image_model(ctx));
     let prompt = "The first image is the target scene. Replace the person's face in the target with the face from the second image. Keep the target's pose, body, clothing, lighting and background unchanged; match the new face naturally to the light.";
     let (urls, cost, gen_id) = Client::new(ctx).generate_image(&model, prompt, None, None, 1, &[a.target.clone(), a.face.clone()])?;
     finish_image(ctx, "image.face_swap", &model, prompt, urls, cost, gen_id, a.run.as_deref(), None)
@@ -345,7 +345,7 @@ fn plan_effects(_: &Ctx, a: &EffectsArgs) -> Result<Plan> {
 }
 
 fn apply_effects(ctx: &Ctx, a: &EffectsArgs) -> Result<Outcome> {
-    let model = a.model.clone().unwrap_or_else(|| "google/gemini-nano-banana-3".into());
+    let model = a.model.clone().unwrap_or_else(|| image_model(ctx));
     let prompt = format!(
         "Apply this visual effect to the image: {}. Keep the subject recognisable. {}",
         a.effect,
@@ -357,8 +357,8 @@ fn apply_effects(ctx: &Ctx, a: &EffectsArgs) -> Result<Outcome> {
 
 // ---- video.effects ------------------------------------------------------
 
-fn plan_video_effect(_: &Ctx, a: &VideoEffectArgs) -> Result<Plan> {
-    let model = a.model.clone().unwrap_or_else(|| "bytedance/seedance-2.0".into());
+fn plan_video_effect(ctx: &Ctx, a: &VideoEffectArgs) -> Result<Plan> {
+    let model = a.model.clone().unwrap_or_else(|| video_model(ctx));
     Ok(Plan::new(format!("Submit a video effect job with {model}"))
         .step(format!("Prompt: {}", a.prompt.chars().take(120).collect::<String>()))
         .step("Poll with media.job and download the clip")
@@ -366,7 +366,7 @@ fn plan_video_effect(_: &Ctx, a: &VideoEffectArgs) -> Result<Plan> {
 }
 
 fn apply_video_effect(ctx: &Ctx, a: &VideoEffectArgs) -> Result<Outcome> {
-    let model = a.model.clone().unwrap_or_else(|| "bytedance/seedance-2.0".into());
+    let model = a.model.clone().unwrap_or_else(|| video_model(ctx));
     let duration = a.duration.unwrap_or(5);
     models::validate_video(&model, Some(duration), None, None, None).map_err(TroupeError::invalid)?;
     let mut body = json!({"model": model, "prompt": a.prompt, "duration": duration});
@@ -433,6 +433,18 @@ fn apply_audio(ctx: &Ctx, a: &AudioArgs) -> Result<Outcome> {
     }));
     record_spend(ctx, a.run.as_deref(), "audio.generate", &model, "audio", 0.05, None, None, &Some(path_s.clone()));
     Ok(Outcome::with_data(format!("{model} produced {} bytes of audio", bytes.len()), json!({"file": path_s, "model": model, "media_type": ct})))
+}
+
+/// The image model the edit tools use when no per-call model is given: the
+/// Providers default (`settings.image_model`), falling back to a strong edit model.
+fn image_model(ctx: &Ctx) -> String {
+    let m = ctx.settings.image_model.trim();
+    if m.is_empty() { "google/gemini-nano-banana-3".into() } else { m.to_string() }
+}
+/// The video model the effects tool uses when none is given: the Providers default.
+fn video_model(ctx: &Ctx) -> String {
+    let m = ctx.settings.video_model.trim();
+    if m.is_empty() { "bytedance/seedance-2.0".into() } else { m.to_string() }
 }
 
 // ---- shared -------------------------------------------------------------

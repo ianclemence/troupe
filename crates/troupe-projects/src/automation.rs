@@ -383,10 +383,21 @@ pub fn run_one(ctx: &Ctx, row: &Value, respect_limits: bool) -> Result<Value> {
     let task_kind = task["task"].as_str().unwrap_or("plan");
     let est = estimate(ctx, project_id, task_kind, vm);
     // 4. Budget: the automation's budget, else the settings cap.
-    let budget = row.get("budget_usd").and_then(Value::as_f64).filter(|b| *b > 0.0).unwrap_or(ctx.settings.budget_cap_usd);
-    let spent = ctx.store.spend_total(None).unwrap_or(0.0);
-    if respect_limits && budget > 0.0 && spent + est > budget {
-        return skip(&format!("budget: spent ${spent:.2} of ${budget:.2}; next task estimates ${est:.2}"));
+    // A per-automation budget counts only this automation's own runs; without
+    // one, the settings cap counts all spend. Either one can block the run.
+    let settings_cap = ctx.settings.budget_cap_usd;
+    let total_spent = ctx.store.spend_total(None).unwrap_or(0.0);
+    if respect_limits && settings_cap > 0.0 && total_spent + est > settings_cap {
+        return skip(&format!("budget: spent ${total_spent:.2} of the ${settings_cap:.2} settings cap; next task estimates ${est:.2}"));
+    }
+    let auto_budget = row.get("budget_usd").and_then(Value::as_f64).filter(|b| *b > 0.0);
+    let auto_spent = ctx.store.spend_for_automation(id).unwrap_or(0.0);
+    let budget = auto_budget.unwrap_or(settings_cap);
+    let spent = if auto_budget.is_some() { auto_spent } else { total_spent };
+    if let Some(b) = auto_budget {
+        if respect_limits && auto_spent + est > b {
+            return skip(&format!("budget: this automation spent ${auto_spent:.2} of its ${b:.2} budget; next task estimates ${est:.2}"));
+        }
     }
 
     let run_id = format!("autorun_{}", &uuid::Uuid::new_v4().simple().to_string()[..12]);

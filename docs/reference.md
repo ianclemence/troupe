@@ -295,8 +295,8 @@ Settings load in layers: defaults, then `TROUPE_HOME/settings.toml`, then the en
 ## Command line
 
 ```bash
-troupe web                     # the app in a browser (loopback 127.0.0.1:4317)
-troupe web --lan               # same, reachable from phones on your network (prints the address)
+troupe web                     # the app in a browser on all interfaces; prints the network address to open on a phone
+troupe web --no-lan            # this computer only (127.0.0.1)
 troupe app                     # the desktop window
 troupe doctor                  # check this machine
 troupe capabilities [--group]  # the list above

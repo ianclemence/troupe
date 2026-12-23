@@ -1743,7 +1743,7 @@
   }
   function closeSheet() { var back = $('#sheet-backdrop'); if (back) back.hidden = true; }
   document.addEventListener('click', function (e) { if (e.target && e.target.id === 'sheet-backdrop') closeSheet(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modalStack.length) closeSheet(); });
 
   function navItem(view, label, ic) {
     return '<button type="button" class="nav-item' + (state.view === view ? ' active' : '') + '" data-nav="' + view + '" title="' + esc(label) + '"><span class="ic">' + icon(ic, 16) + '</span><span class="text">' + esc(label) + '</span></button>';

@@ -2,7 +2,7 @@
 //!
 //! A native window (via tao + wry, i.e. the platform WebView: WebView2 on
 //! Windows) that loads the same loopback web application the browser uses. It
-//! starts the troupe server in-process on an OS-chosen loopback port and points
+//! starts the troupe server in-process on an OS-chosen loopback port (loopback only) and points
 //! the window at it, so the desktop app is another view of the same capability
 //! registry and holds no rules of its own.
 
@@ -51,7 +51,9 @@ fn run() -> Result<(), TroupeError> {
         .enable_all()
         .build()
         .map_err(|e| TroupeError::internal(e.to_string()))?;
-    let state = Arc::new(troupe_server::AppState::new(Arc::new(registry), ctx, 0));
+    // The desktop window is this machine's own view: loopback only. LAN access is
+    // `troupe web`, which binds all interfaces by default.
+    let state = Arc::new(troupe_server::AppState::new(Arc::new(registry), ctx, 0).with_lan(false));
     let (bound, _handle) = runtime
         .block_on(troupe_server::serve(state, 0))
         .map_err(|e| TroupeError::internal(e.to_string()))?;

@@ -324,7 +324,7 @@ without an approval.
 
 ## Web, desktop and TUI
 
-`troupe web` binds `127.0.0.1` by default; `troupe web --lan` binds all interfaces and accepts a literal IP in the `Host` header so a phone on the same network can open it (the bearer token and origin check still apply). The served page presents a 256-bit bearer token on its
+`troupe web` binds all interfaces (`0.0.0.0`), like Kaya's web console, and accepts a literal IP in the `Host` header so a phone on the same network or tailnet can open it; the bearer token and origin check still apply. `troupe web --no-lan` limits it to `127.0.0.1`. The served page presents a 256-bit bearer token on its
 `/api/*` calls; the server injects it into the page, so it never has to be embedded elsewhere.
 Requests are checked against a host allow-list (`127.0.0.1:PORT`, `localhost:PORT`, `[::1]:PORT`),
 a foreign `Origin` is refused and there is no CORS (`OPTIONS` is never answered). The API is a

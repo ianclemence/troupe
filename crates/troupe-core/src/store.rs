@@ -584,6 +584,20 @@ impl Store {
         Ok(total)
     }
 
+    /// Spend attributed to one automation's runs: sums the spend of runs whose
+    /// mode is `automation:<id>`. Used for a per-automation budget so manual
+    /// spend elsewhere does not use up the automation's allowance.
+    pub fn spend_for_automation(&self, automation_id: &str) -> Result<f64> {
+        let conn = self.conn.lock().expect("store lock");
+        let mode = format!("automation:{automation_id}");
+        let total: f64 = conn.query_row(
+            "SELECT COALESCE(SUM(COALESCE(s.actual_usd, s.estimated_usd)), 0) FROM spend s JOIN runs r ON r.id = s.run_id WHERE r.mode = ?1",
+            [mode],
+            |r| r.get(0),
+        )?;
+        Ok(total)
+    }
+
     // ---- automations -----------------------------------------------------
 
     pub fn upsert_automation(&self, a: &Value) -> Result<()> {

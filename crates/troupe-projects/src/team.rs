@@ -414,7 +414,7 @@ fn apply_production_produce(ctx: &Ctx, a: &ProductionProduceArgs) -> Result<Outc
         // Budget gate before spending on this episode (director's hard rule).
         let (est, _, _) = estimate_production(ctx, &a.project, a.mode.as_deref().unwrap_or("video"))?;
         let spent = ctx.store.spend_total(None).unwrap_or(0.0);
-        if budget > 0.0 && spent + est > budget && spent > 0.0 {
+        if budget > 0.0 && spent + est > budget {
             results.push(json!({"episode": ep_id, "state": "skipped_budget", "estimated_usd": est, "spent_usd": spent, "budget_usd": budget, "note": "director stopped: producing this episode would pass the budget; raise budget_usd to continue"}));
             break;
         }
