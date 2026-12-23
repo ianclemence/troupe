@@ -265,7 +265,7 @@ fn run() -> Result<(), TroupeError> {
                     return;
                 }
                 #[cfg(target_os = "macos")]
-                let primary = modifiers.contains(ModifiersState::META);
+                let primary = modifiers.contains(ModifiersState::SUPER);
                 #[cfg(not(target_os = "macos"))]
                 let primary = modifiers.contains(ModifiersState::CONTROL);
                 // No native menu bar: Cmd/Ctrl+Q quits (saving the window

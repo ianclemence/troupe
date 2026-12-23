@@ -15,3 +15,7 @@
 
 # Cargo
 Cargo.lock.bak
+
+# Absolute-path artifacts from test runs on Windows (a C:/tmp tree once got committed)
+**/C:/
+**/browser-home/
