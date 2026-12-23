@@ -109,6 +109,13 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/models", get(api_models))
         .route("/api/stats", get(api_stats))
         .route("/api/media/*path", get(serve_media))
+        .route("/api/character-media/*path", get(serve_character_media))
+        .route("/api/upload", post(api_upload))
+        .route("/api/library", get(api_library))
+        .route("/api/automations", get(api_automations_list))
+        .route("/api/library/tag", post(api_library_tag))
+        .route("/api/library/delete", post(api_library_delete))
+        .layer(axum::extract::DefaultBodyLimit::max(48 * 1024 * 1024))
         .layer(axum::middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state)
 }
@@ -160,7 +167,7 @@ async fn guard(
             .and_then(|h| h.strip_prefix("Bearer "))
             .map(|t| constant_time_eq(t, &state.token))
             .unwrap_or(false);
-        let query_ok = path.starts_with("/api/media/")
+        let query_ok = (path.starts_with("/api/media/") || path.starts_with("/api/character-media/"))
             && request.method() == axum::http::Method::GET
             && request
                 .uri()
@@ -308,7 +315,21 @@ async fn api_approvals(State(state): State<Arc<AppState>>) -> Response {
 }
 
 async fn api_personas(State(state): State<Arc<AppState>>) -> Response {
-    Json(json!({"personas": state.ctx.store.list_personas().unwrap_or_default()})).into_response()
+    // One Characters list: hand-made Elements plus every character pack,
+    // synced into persona rows (packs are tagged meta.source = "pack").
+    // `cast.sync` runs the same upsert the CLI seeding does; `cast.list` is
+    // the fallback for a pack whose persona row could not be written.
+    let _ = read_via(&state.ctx, &state.registry, "cast.sync", json!({}));
+    let mut list = state.ctx.store.list_personas().unwrap_or_default();
+    if let Ok(v) = read_via(&state.ctx, &state.registry, "cast.list", json!({})) {
+        for c in v.get("characters").and_then(Value::as_array).cloned().unwrap_or_default() {
+            let id = c.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+            if !id.is_empty() && !list.iter().any(|p| p.get("id").and_then(Value::as_str) == Some(id.as_str())) {
+                list.push(json!({"id": id, "name": c.get("display_name").cloned().unwrap_or(json!(id)), "handle": format!("@{id}"), "status": "active", "identity": {}, "voice": {}, "brand_kit": {}, "meta": {"source": "pack", "niche": c.get("niche")}}));
+            }
+        }
+    }
+    Json(json!({"personas": list})).into_response()
 }
 
 #[derive(Deserialize)]
@@ -361,6 +382,118 @@ async fn api_clips(State(state): State<Arc<AppState>>, Query(q): Query<Character
 async fn api_clip_cost(State(state): State<Arc<AppState>>, Query(q): Query<CharacterFilter>) -> Response {
     // `character` doubles as the clip filter here: pass ?character=<clip id> or nothing.
     match read_via(&state.ctx, &state.registry, "beat.cost", json!({"clip": q.character})) {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err_response(&e),
+    }
+}
+
+/// The Assets library: files the person uploaded for reuse across tools and
+/// projects (images, clips, voice), newest first, with their tags.
+async fn api_library(State(state): State<Arc<AppState>>) -> Response {
+    let all = state.ctx.store.list_assets(None, 2000).unwrap_or_default();
+    let mut out: Vec<Value> = all
+        .into_iter()
+        .filter(|a| a.get("kind").and_then(Value::as_str).map(|k| matches!(k, "image" | "video" | "audio")).unwrap_or(false))
+        .filter(|a| a.get("path").and_then(Value::as_str).map(|p| !p.is_empty()).unwrap_or(false))
+        .map(|mut a| {
+            // meta is stored as a JSON string; return it parsed (an object) so the app reads tags directly.
+            if let Some(raw) = a.get("meta").and_then(Value::as_str) {
+                if let Ok(v) = serde_json::from_str::<Value>(raw) {
+                    a["meta"] = v;
+                }
+            }
+            a
+        })
+        .collect();
+    out.truncate(500);
+    Json(json!({"assets": out})).into_response()
+}
+
+#[derive(Deserialize)]
+struct AssetTagBody {
+    id: String,
+    /// Tags to set (replaces the stored list); empty clears them; omitted keeps them.
+    tags: Option<Vec<String>>,
+    /// Optional display name.
+    title: Option<String>,
+}
+
+/// Set the name/tags on an uploaded asset in the library.
+async fn api_library_tag(State(state): State<Arc<AppState>>, Json(body): Json<AssetTagBody>) -> Response {
+    let all = state.ctx.store.list_assets(None, 5000).unwrap_or_default();
+    let Some(mut row) = all.into_iter().find(|a| a.get("id").and_then(Value::as_str) == Some(body.id.as_str())) else {
+        return (StatusCode::NOT_FOUND, "no asset with that id").into_response();
+    };
+    let mut meta: Value = row.get("meta").and_then(Value::as_str).and_then(|s| serde_json::from_str(s).ok()).unwrap_or(json!({}));
+    // Unwrap a stored JSON string (older rows double-encoded the meta value).
+    if let Some(inner) = meta.as_str() {
+        if let Ok(v) = serde_json::from_str::<Value>(inner) {
+            meta = v;
+        }
+    }
+    if !meta.is_object() {
+        meta = json!({});
+    }
+    let tags: Vec<String> = match &body.tags {
+        Some(list) => {
+            let t: Vec<String> = list.iter().map(|t| t.trim().to_lowercase()).filter(|t| !t.is_empty()).collect();
+            meta["tags"] = json!(t);
+            t
+        }
+        None => meta.get("tags").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default(),
+    };
+    if let Some(t) = &body.title {
+        meta["title"] = json!(t.trim());
+        row["prompt"] = json!(t.trim());
+    }
+    let _ = state.ctx.store.insert_asset(&json!({
+        "id": body.id, "run_id": row.get("run_id").cloned().unwrap_or(Value::Null), "persona_id": row.get("persona_id").cloned().unwrap_or(Value::Null),
+        "kind": row.get("kind").cloned().unwrap_or(json!("image")), "path": row.get("path").cloned().unwrap_or(Value::Null),
+        "url": row.get("url").cloned().unwrap_or(Value::Null), "model": row.get("model").cloned().unwrap_or(Value::Null),
+        "prompt": row.get("prompt").cloned().unwrap_or(Value::Null), "job_id": row.get("job_id").cloned().unwrap_or(Value::Null),
+        "meta": meta.to_string(), "created_at": row.get("created_at").cloned().unwrap_or(Value::Null),
+    }));
+    Json(json!({"ok": true, "id": body.id, "tags": tags, "meta": meta})).into_response()
+}
+
+#[derive(Deserialize)]
+struct AssetDeleteBody {
+    id: String,
+}
+
+/// Remove an asset from the library. Uploaded files (capability=upload) are
+/// deleted from disk; generated media files stay on disk but leave the list.
+async fn api_library_delete(State(state): State<Arc<AppState>>, Json(body): Json<AssetDeleteBody>) -> Response {
+    let all = state.ctx.store.list_assets(None, 5000).unwrap_or_default();
+    let Some(row) = all.into_iter().find(|a| a.get("id").and_then(Value::as_str) == Some(body.id.as_str())) else {
+        return (StatusCode::NOT_FOUND, "no asset with that id").into_response();
+    };
+    let is_upload = row.get("meta").and_then(Value::as_str).and_then(|m| serde_json::from_str::<Value>(m).ok()).map(|m| m.get("capability").and_then(Value::as_str) == Some("upload")).unwrap_or(false);
+    if is_upload {
+        if let Some(path) = row.get("path").and_then(Value::as_str) {
+            let outputs = state.ctx.paths.outputs();
+            let p = std::path::Path::new(path);
+            let inside = outputs.canonicalize().ok().zip(p.canonicalize().ok()).map(|(o, f)| f.starts_with(&o)).unwrap_or(false);
+            if inside {
+                let _ = std::fs::remove_file(p);
+            }
+        }
+    }
+    match state.ctx.store.delete_asset(&body.id) {
+        Ok(true) => Json(json!({"ok": true, "id": body.id})).into_response(),
+        Ok(false) => (StatusCode::NOT_FOUND, "no asset with that id").into_response(),
+        Err(e) => err_response(&e),
+    }
+}
+
+
+#[derive(Deserialize)]
+struct AutomationQuery {
+    project: Option<String>,
+}
+
+async fn api_automations_list(State(state): State<Arc<AppState>>, Query(q): Query<AutomationQuery>) -> Response {
+    match read_via(&state.ctx, &state.registry, "automation.list", json!({"project": q.project})) {
         Ok(v) => Json(v).into_response(),
         Err(e) => err_response(&e),
     }
@@ -452,11 +585,27 @@ async fn api_models(State(state): State<Arc<AppState>>, Query(q): Query<ModelsQu
     let video = read_via(&state.ctx, &state.registry, "media.models", json!({})).unwrap_or_else(|_| json!({"known": [], "openrouter": []}));
     let images = read_via(&state.ctx, &state.registry, "image.models", json!({})).unwrap_or_else(|_| json!({"models": []}));
     let audio = read_via(&state.ctx, &state.registry, "audio.models", json!({})).unwrap_or_else(|_| json!({"models": []}));
+    // Text models: the public chat catalogue (no spend, no key).
+    let text: Vec<Value> = state.ctx.http.get(&format!("{}/api/v1/models", state.ctx.settings.openrouter_origin.trim_end_matches('/')), None)
+        .ok()
+        .and_then(|(_, v)| v.get("data").and_then(Value::as_array).cloned())
+        .map(|list| {
+            list.into_iter()
+                .filter_map(|m| {
+                    let id = m.get("id").and_then(Value::as_str)?.to_string();
+                    let arch = m.pointer("/architecture/modality").and_then(Value::as_str).unwrap_or("text->text");
+                    if !arch.starts_with("text->") { return None; }
+                    Some(json!({"id": id, "name": m.get("name").and_then(Value::as_str).unwrap_or(&id)}))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     let value = json!({
         "known": video.get("known").cloned().unwrap_or(json!([])),
         "openrouter": video.get("openrouter").cloned().unwrap_or(json!([])),
         "images": images.get("models").cloned().unwrap_or(json!([])),
         "audio": audio.get("models").cloned().unwrap_or(json!([])),
+        "text": text,
     });
     // Only remember a non-empty answer: a network failure must not be cached
     // for ten minutes.
@@ -493,6 +642,117 @@ async fn api_stats(State(state): State<Arc<AppState>>) -> Response {
 }
 
 /// Serve a file from the outputs folder (images/audio/video) for the web UI.
+#[derive(Deserialize)]
+struct UploadBody {
+    /// File name (used only for its extension).
+    name: Option<String>,
+    /// The file as a data URL (data:image/png;base64,...) or bare base64.
+    data: String,
+    /// Optional media kind for the asset row: image, video, audio.
+    kind: Option<String>,
+}
+
+/// Save a file attached in the app (an image, a clip, a voice clip) under
+/// outputs/uploads/ and return its media URL and path, so it can be attached
+/// as a reference to a generation or reused in any tool.
+async fn api_upload(State(state): State<Arc<AppState>>, Json(body): Json<UploadBody>) -> Response {
+    use base64::Engine as _;
+    let raw = body.data.trim();
+    let (mime, b64) = match raw.strip_prefix("data:") {
+        Some(rest) => match rest.split_once(',') {
+            Some((meta, payload)) => (meta.split(';').next().unwrap_or("application/octet-stream").to_string(), payload),
+            None => return (StatusCode::BAD_REQUEST, "malformed data URL").into_response(),
+        },
+        None => ("application/octet-stream".to_string(), raw),
+    };
+    let ext = match mime.as_str() {
+        "image/png" => "png",
+        "image/jpeg" | "image/jpg" => "jpg",
+        "image/webp" => "webp",
+        "image/gif" => "gif",
+        "video/mp4" => "mp4",
+        "video/quicktime" => "mov",
+        "audio/mpeg" | "audio/mp3" => "mp3",
+        "audio/wav" | "audio/x-wav" => "wav",
+        _ => match body.name.as_deref().and_then(|n| n.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase())) {
+            Some(e) if e.len() <= 5 && e.chars().all(|c| c.is_ascii_alphanumeric()) => leak(e),
+            _ => return (StatusCode::BAD_REQUEST, "unsupported file type (images png/jpg/webp/gif, mp4/mov, mp3/wav)").into_response(),
+        },
+    };
+    let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(b64.trim()) else {
+        return (StatusCode::BAD_REQUEST, "file data is not valid base64").into_response();
+    };
+    if bytes.is_empty() {
+        return (StatusCode::BAD_REQUEST, "empty file").into_response();
+    }
+    let kind = body.kind.clone().unwrap_or_else(|| if mime.starts_with("video/") { "video".into() } else if mime.starts_with("audio/") { "audio".into() } else { "image".into() });
+    let dir = state.ctx.paths.outputs().join("uploads");
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        return (StatusCode::INTERNAL_SERVER_ERROR, format!("cannot create uploads folder: {e}")).into_response();
+    }
+    let id = format!("up_{}", uuid::Uuid::new_v4().simple());
+    let path = dir.join(format!("{id}.{ext}"));
+    if let Err(e) = std::fs::write(&path, &bytes) {
+        return (StatusCode::INTERNAL_SERVER_ERROR, format!("cannot write upload: {e}")).into_response();
+    }
+    let path_s = path.to_string_lossy().to_string();
+    let _ = state.ctx.store.insert_asset(&json!({
+        "id": id, "run_id": Value::Null, "kind": kind, "path": path_s, "model": Value::Null,
+        "prompt": body.name.clone().unwrap_or_else(|| "attached file".into()),
+        "meta": json!({"capability": "upload", "mime": mime}).to_string(),
+        "created_at": troupe_core::now(),
+    }));
+    Json(json!({
+        "id": id,
+        "path": path_s,
+        "url": format!("/api/media/uploads/{id}.{ext}"),
+        "data_url": format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)),
+        "kind": kind, "mime": mime, "bytes": bytes.len(),
+        "name": body.name,
+    }))
+    .into_response()
+}
+
+fn leak(s: String) -> &'static str {
+    Box::leak(s.into_boxed_str())
+}
+
+/// Serve a character reference photo from the troupe home's `characters/`
+/// folder (pack characters keep their refs there, outside outputs/). Same
+/// segment rules as serve_media: plain [A-Za-z0-9._-] segments, no `..`, and
+/// the resolved file must stay inside characters/.
+async fn serve_character_media(State(state): State<Arc<AppState>>, Path(path): Path<String>) -> Response {
+    let segments: Vec<String> = path.split('/').map(|seg| seg.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')).collect::<String>()).collect();
+    if segments.is_empty() || segments.iter().any(|s| s.is_empty() || s == "." || s == "..") {
+        return (StatusCode::NOT_FOUND, "not found").into_response();
+    }
+    let root = state.ctx.paths.root.join("characters");
+    let mut file = root.clone();
+    for seg in &segments {
+        file.push(seg);
+    }
+    let inside = match (root.canonicalize(), file.canonicalize()) {
+        (Ok(r), Ok(f)) => f.starts_with(&r),
+        _ => false,
+    };
+    if !inside || !file.is_file() {
+        return (StatusCode::NOT_FOUND, "not found").into_response();
+    }
+    match std::fs::read(&file) {
+        Ok(bytes) => {
+            let ct = match file.extension().and_then(|e| e.to_str()).unwrap_or("") {
+                "png" => "image/png",
+                "jpg" | "jpeg" => "image/jpeg",
+                "webp" => "image/webp",
+                "gif" => "image/gif",
+                _ => "application/octet-stream",
+            };
+            ([(axum::http::header::CONTENT_TYPE, ct)], bytes).into_response()
+        }
+        Err(_) => (StatusCode::NOT_FOUND, "not found").into_response(),
+    }
+}
+
 async fn serve_media(State(state): State<Arc<AppState>>, Path(path): Path<String>) -> Response {
     // Serve files under the outputs folder, including nested clip folders such
     // as `clips/margo/margo_happy_place_01/final.mp4`. Every path segment must
@@ -542,6 +802,18 @@ pub async fn serve(state: Arc<AppState>, port: u16) -> Result<(SocketAddr, tokio
     // against AppState's port) accepts the real Host header. Without this,
     // port 0 (desktop app, `troupe web --port 0`) 403s every request.
     state.port.store(bound.port(), std::sync::atomic::Ordering::SeqCst);
+    // Automations tick on this process's clock, once every 30 seconds, through
+    // the registry (`automation.tick`), so the web app, the desktop window and
+    // the MCP server all share the same automation engine.
+    {
+        let tick_state = state.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+            if tick_state.registry.get("automation.tick").is_some() {
+                let _ = read_via(&tick_state.ctx, &tick_state.registry, "automation.tick", json!({}));
+            }
+        });
+    }
     let app = router(state);
     let handle = tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;

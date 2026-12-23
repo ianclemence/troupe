@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::error::Result;
 
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 
 pub struct Store {
     conn: Mutex<Connection>,
@@ -310,6 +310,25 @@ impl Store {
             CREATE INDEX IF NOT EXISTS ix_episodes_project ON episodes(project_id, seq);
             CREATE INDEX IF NOT EXISTS ix_scenes_episode ON scenes(episode_id, seq);
             CREATE INDEX IF NOT EXISTS ix_shots_scene ON shots(scene_id, seq);
+            CREATE TABLE IF NOT EXISTS automations (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                spec TEXT NOT NULL,
+                mode TEXT NOT NULL DEFAULT 'plan_first',
+                enabled INTEGER NOT NULL DEFAULT 1,
+                max_runs_per_day INTEGER NOT NULL DEFAULT 3,
+                budget_usd REAL,
+                max_failures INTEGER NOT NULL DEFAULT 2,
+                next_run_at TEXT,
+                last_run_id TEXT,
+                last_result TEXT,
+                last_error TEXT,
+                failures INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_automations_next ON automations(enabled, next_run_at);
             "#,
         )?;
         conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
@@ -565,6 +584,150 @@ impl Store {
         Ok(total)
     }
 
+    // ---- automations -----------------------------------------------------
+
+    pub fn upsert_automation(&self, a: &Value) -> Result<()> {
+        let now = now();
+        let id = a.get("id").and_then(Value::as_str).unwrap_or("");
+        if id.is_empty() {
+            return Err(crate::TroupeError::invalid("automation needs an id"));
+        }
+        let conn = self.conn.lock().expect("store lock");
+        conn.execute(
+            "INSERT INTO automations (id, project_id, name, spec, mode, enabled, max_runs_per_day, budget_usd, max_failures, next_run_at, last_run_id, last_result, last_error, failures, created_at, updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)
+             ON CONFLICT(id) DO UPDATE SET
+               project_id = excluded.project_id, name = excluded.name, spec = excluded.spec, mode = excluded.mode,
+               enabled = excluded.enabled, max_runs_per_day = excluded.max_runs_per_day, budget_usd = excluded.budget_usd,
+               max_failures = excluded.max_failures, next_run_at = excluded.next_run_at, last_run_id = excluded.last_run_id,
+               last_result = excluded.last_result, last_error = excluded.last_error, failures = excluded.failures,
+               updated_at = excluded.updated_at",
+            params![
+                id,
+                a.get("project_id").and_then(Value::as_str).unwrap_or(""),
+                a.get("name").and_then(Value::as_str).unwrap_or("Automation"),
+                a.get("spec").and_then(Value::as_str).unwrap_or("daily 09:00"),
+                a.get("mode").and_then(Value::as_str).unwrap_or("plan_first"),
+                a.get("enabled").and_then(Value::as_bool).unwrap_or(true) as i64,
+                a.get("max_runs_per_day").and_then(Value::as_i64).unwrap_or(3),
+                a.get("budget_usd").and_then(Value::as_f64),
+                a.get("max_failures").and_then(Value::as_i64).unwrap_or(2),
+                a.get("next_run_at").and_then(Value::as_str),
+                a.get("last_run_id").and_then(Value::as_str),
+                a.get("last_result").and_then(Value::as_str),
+                a.get("last_error").and_then(Value::as_str),
+                a.get("failures").and_then(Value::as_i64).unwrap_or(0),
+                a.get("created_at").and_then(Value::as_str).unwrap_or(&now),
+                now,
+            ],
+        )?;
+        Ok(())
+    }
+
+    fn automation_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
+        Ok(serde_json::json!({
+            "id": r.get::<_, String>(0)?,
+            "project_id": r.get::<_, String>(1)?,
+            "name": r.get::<_, String>(2)?,
+            "spec": r.get::<_, String>(3)?,
+            "mode": r.get::<_, String>(4)?,
+            "enabled": r.get::<_, i64>(5)? != 0,
+            "max_runs_per_day": r.get::<_, i64>(6)?,
+            "budget_usd": r.get::<_, Option<f64>>(7)?,
+            "max_failures": r.get::<_, i64>(8)?,
+            "next_run_at": r.get::<_, Option<String>>(9)?,
+            "last_run_id": r.get::<_, Option<String>>(10)?,
+            "last_result": r.get::<_, Option<String>>(11)?,
+            "last_error": r.get::<_, Option<String>>(12)?,
+            "failures": r.get::<_, i64>(13)?,
+            "created_at": r.get::<_, String>(14)?,
+            "updated_at": r.get::<_, String>(15)?,
+        }))
+    }
+
+    const AUTOMATION_COLS: &'static str = "id, project_id, name, spec, mode, enabled, max_runs_per_day, budget_usd, max_failures, next_run_at, last_run_id, last_result, last_error, failures, created_at, updated_at";
+
+    pub fn get_automation(&self, id: &str) -> Result<Option<Value>> {
+        let conn = self.conn.lock().expect("store lock");
+        let row = conn
+            .query_row(&format!("SELECT {} FROM automations WHERE id = ?1", Self::AUTOMATION_COLS), [id], Self::automation_from_row)
+            .optional()?;
+        Ok(row)
+    }
+
+    pub fn list_automations(&self, project_id: Option<&str>) -> Result<Vec<Value>> {
+        let conn = self.conn.lock().expect("store lock");
+        let mut out = Vec::new();
+        match project_id {
+            Some(pid) => {
+                let mut stmt = conn.prepare(&format!("SELECT {} FROM automations WHERE project_id = ?1 ORDER BY created_at", Self::AUTOMATION_COLS))?;
+                let rows = stmt.query_map([pid], Self::automation_from_row)?;
+                for r in rows {
+                    out.push(r?);
+                }
+            }
+            None => {
+                let mut stmt = conn.prepare(&format!("SELECT {} FROM automations ORDER BY created_at", Self::AUTOMATION_COLS))?;
+                let rows = stmt.query_map([], Self::automation_from_row)?;
+                for r in rows {
+                    out.push(r?);
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// Enabled automations whose next_run_at is at or before `now` (RFC 3339 UTC).
+    pub fn due_automations(&self, now_utc: &str) -> Result<Vec<Value>> {
+        let conn = self.conn.lock().expect("store lock");
+        let mut stmt = conn.prepare(&format!("SELECT {} FROM automations WHERE enabled = 1 AND next_run_at IS NOT NULL AND next_run_at <= ?1 ORDER BY next_run_at", Self::AUTOMATION_COLS))?;
+        let rows = stmt.query_map([now_utc], Self::automation_from_row)?;
+        let mut out = Vec::new();
+        for r in rows {
+            out.push(r?);
+        }
+        Ok(out)
+    }
+
+    pub fn delete_automation(&self, id: &str) -> Result<bool> {
+        let conn = self.conn.lock().expect("store lock");
+        Ok(conn.execute("DELETE FROM automations WHERE id = ?1", [id])? == 1)
+    }
+
+    pub fn set_automation_enabled(&self, id: &str, enabled: bool) -> Result<()> {
+        let conn = self.conn.lock().expect("store lock");
+        conn.execute("UPDATE automations SET enabled = ?2, updated_at = ?3 WHERE id = ?1", params![id, enabled as i64, now()])?;
+        Ok(())
+    }
+
+    /// Record an attempt: the run it started (or none), an error/why, the
+    /// next due time, and the failure counter (reset to 0 on success).
+    pub fn record_automation_attempt(&self, id: &str, run_id: Option<&str>, note: Option<&str>, next_run_at: Option<&str>, failed: bool) -> Result<()> {
+        let conn = self.conn.lock().expect("store lock");
+        if failed {
+            conn.execute(
+                "UPDATE automations SET last_error = ?2, failures = failures + 1, next_run_at = COALESCE(?3, next_run_at), updated_at = ?4 WHERE id = ?1",
+                params![id, note, next_run_at, now()],
+            )?;
+        } else {
+            conn.execute(
+                "UPDATE automations SET last_run_id = COALESCE(?2, last_run_id), last_result = ?3, last_error = NULL, failures = 0, next_run_at = COALESCE(?4, next_run_at), updated_at = ?5 WHERE id = ?1",
+                params![id, run_id, note, next_run_at, now()],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Runs started by automation for a project since `since` (RFC 3339).
+    /// Automation runs carry mode "automation:<automation id>" so the daily
+    /// limit counts only automation work, not the person's own runs.
+    pub fn count_automation_runs_since(&self, automation_id: &str, since: &str) -> Result<i64> {
+        let conn = self.conn.lock().expect("store lock");
+        let mode = format!("automation:{automation_id}");
+        let n: i64 = conn.query_row("SELECT COUNT(*) FROM runs WHERE mode = ?1 AND created_at >= ?2", params![mode, since], |r| r.get(0))?;
+        Ok(n)
+    }
+
     // ---- approvals -------------------------------------------------------
 
     pub fn insert_approval(&self, a: &ApprovalRow) -> Result<()> {
@@ -742,6 +905,14 @@ impl Store {
     }
 
     // ---- assets ----------------------------------------------------------
+
+    /// Remove an asset from the library (the file on disk is handled by the
+    /// caller). Returns true when a row was removed.
+    pub fn delete_asset(&self, id: &str) -> Result<bool> {
+        let conn = self.conn.lock().expect("store lock");
+        let n = conn.execute("DELETE FROM assets WHERE id = ?1", [id])?;
+        Ok(n == 1)
+    }
 
     pub fn insert_asset(&self, v: &Value) -> Result<()> {
         let conn = self.conn.lock().expect("store lock");
@@ -1359,5 +1530,43 @@ mod tests {
         assert_eq!(p["name"], "Maya");
         assert_eq!(p["voice"]["voice"], "sarah");
         assert_eq!(store.list_personas().unwrap().len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod automation_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn automations_round_trip_and_due_filter_works() {
+        let st = Store::open_in_memory().unwrap();
+        st.upsert_automation(&json!({"id": "a1", "project_id": "p1", "name": "Daily", "spec": "daily 09:00", "mode": "go", "enabled": true, "max_runs_per_day": 5, "next_run_at": "2026-01-01T08:00:00Z", "created_at": now()})).unwrap();
+        st.upsert_automation(&json!({"id": "a2", "project_id": "p1", "name": "Off", "spec": "daily 09:00", "enabled": false, "next_run_at": "2026-01-01T08:00:00Z", "created_at": now()})).unwrap();
+        st.upsert_automation(&json!({"id": "a3", "project_id": "p2", "name": "Later", "spec": "daily 09:00", "enabled": true, "next_run_at": "2026-02-01T08:00:00Z", "created_at": now()})).unwrap();
+        assert_eq!(st.list_automations(Some("p1")).unwrap().len(), 2);
+        let due = st.due_automations("2026-01-01T09:00:00Z").unwrap();
+        assert_eq!(due.len(), 1, "only the enabled one at or before now: {due:?}");
+        assert_eq!(due[0]["id"], "a1");
+        assert_eq!(due[0]["max_runs_per_day"], 5);
+        assert_eq!(due[0]["mode"], "go");
+        // An attempt updates counters: success resets failures, failure increments.
+        st.record_automation_attempt("a1", Some("run_1"), Some("started"), Some("2026-01-02T08:00:00Z"), false).unwrap();
+        let a = st.get_automation("a1").unwrap().unwrap();
+        assert_eq!(a["last_run_id"], "run_1"); assert_eq!(a["failures"], 0); assert_eq!(a["next_run_at"], "2026-01-02T08:00:00Z");
+        st.record_automation_attempt("a1", None, Some("budget spent"), None, true).unwrap();
+        st.record_automation_attempt("a1", None, Some("budget spent"), None, true).unwrap();
+        let a = st.get_automation("a1").unwrap().unwrap();
+        assert_eq!(a["failures"], 2); assert_eq!(a["last_error"], "budget spent");
+        st.record_automation_attempt("a1", Some("run_2"), Some("started"), None, false).unwrap();
+        assert_eq!(st.get_automation("a1").unwrap().unwrap()["failures"], 0);
+        // Daily count only counts runs whose mode is automation:<id>.
+        st.create_run("r_auto", "auto", "automation:a1").unwrap();
+        st.create_run("r_manual", "manual", "studio").unwrap();
+        assert_eq!(st.count_automation_runs_since("a1", "2000-01-01T00:00:00Z").unwrap(), 1);
+        st.set_automation_enabled("a1", false).unwrap();
+        assert_eq!(st.due_automations("2026-03-01T00:00:00Z").unwrap().len(), 1, "a1 disabled, a3 due");
+        assert!(st.delete_automation("a1").unwrap());
+        assert!(st.get_automation("a1").unwrap().is_none());
     }
 }

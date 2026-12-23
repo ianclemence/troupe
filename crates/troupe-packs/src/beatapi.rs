@@ -41,6 +41,14 @@ fn base_url_for(ctx: &Ctx) -> String {
             return b.trim().trim_end_matches('/').to_string();
         }
     }
+    // A key saved from the app lives in an owner-only file under the troupe home.
+    if let Ok(text) = std::fs::read_to_string(ctx.paths.root.join("beatapi.env")) {
+        if let Some(ep) = text.lines().find_map(|l| l.strip_prefix("BEATAPI_ENDPOINT=")) {
+            if !ep.trim().is_empty() {
+                return ep.trim().trim_end_matches('/').to_string();
+            }
+        }
+    }
     if let Ok(cfg) = crate::pack::providers(ctx) {
         if let Some(ep) = cfg.pointer("/talking_anchor/endpoint").and_then(Value::as_str) {
             if !ep.trim().is_empty() {
@@ -54,13 +62,41 @@ fn base_url_for(ctx: &Ctx) -> String {
 fn api_key() -> Result<String> {
     match std::env::var("BEATAPI_API_KEY") {
         Ok(k) if !k.trim().is_empty() => Ok(k.trim().to_string()),
-        _ => Err(TroupeError::invalid("BEATAPI_API_KEY is not set; set it to use BeatAPI Muse Video 2, or set config/providers.json talking_anchor.provider to openrouter")),
+        _ => read_stored_key().ok_or_else(|| TroupeError::invalid("BEATAPI_API_KEY is not set; set it to use BeatAPI Muse Video 2, or set config/providers.json talking_anchor.provider to openrouter")),
     }
+}
+
+/// Read the key saved from the app (provider.configure role=beatapi_api_key)
+/// or a `beatapi.env` beside the current directory / troupe home.
+fn read_stored_key() -> Option<String> {
+    let mut candidates = Vec::new();
+    if let Ok(dir) = std::env::var("TROUPE_HOME") {
+        candidates.push(std::path::PathBuf::from(dir).join("beatapi.env"));
+    }
+    if let Some(proj) = dirs_dir() {
+        candidates.push(proj.join("beatapi.env"));
+    }
+    candidates.dedup();
+    for c in candidates {
+        if let Ok(text) = std::fs::read_to_string(&c) {
+            if let Some(k) = text.lines().find_map(|l| l.strip_prefix("BEATAPI_API_KEY=")) {
+                if !k.trim().is_empty() {
+                    return Some(k.trim().to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+fn dirs_dir() -> Option<std::path::PathBuf> {
+    let p = troupe_core::Paths::discover().ok()?;
+    Some(p.root.clone())
 }
 
 /// Whether a BeatAPI key is configured.
 pub fn available() -> bool {
-    std::env::var("BEATAPI_API_KEY").map(|v| !v.trim().is_empty()).unwrap_or(false)
+    std::env::var("BEATAPI_API_KEY").map(|v| !v.trim().is_empty()).unwrap_or(false) || read_stored_key().is_some()
 }
 
 fn request_json(ctx: &Ctx, method: &str, path: &str, body: Option<&Value>, idem: Option<&str>) -> Result<Value> {

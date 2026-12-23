@@ -31,6 +31,60 @@ pub struct FillArgs {
     pub values: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct AddHookArgs {
+    /// Format id (lowercase letters, digits and hyphens). Built-in ids are refused.
+    pub id: String,
+    /// Display name, e.g. "Unpopular opinion".
+    pub name: String,
+    /// Template with [Slots] in brackets, e.g. "Unpopular opinion: [Opinion]. Here's why.".
+    pub template: String,
+    /// What the format does, one line.
+    #[serde(default)]
+    pub description: String,
+    /// Example hook lines using the format.
+    #[serde(default)]
+    pub examples: Vec<String>,
+    /// What the first 1-2 seconds of the video show.
+    #[serde(default)]
+    pub first_beat: String,
+    /// Tags for discovery.
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// What it suits: ugc, product, story, drama, howto, book, beauty, ...
+    #[serde(default)]
+    pub use_for: Vec<String>,
+}
+impl AddHookArgs {
+    fn to_format(&self) -> crate::hooks_store::UserHookFormat {
+        crate::hooks_store::UserHookFormat {
+            id: self.id.trim().to_string(),
+            name: self.name.trim().to_string(),
+            template: self.template.trim().to_string(),
+            fields: crate::hooks_store::slot_names(&self.template),
+            description: self.description.trim().to_string(),
+            examples: self.examples.clone(),
+            first_beat: self.first_beat.trim().to_string(),
+            tags: self.tags.clone(),
+            use_for: self.use_for.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct HookIdArgs {
+    /// Format id.
+    pub id: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct RecommendArgs {
+    /// What you are working on: product, topic, audience or a brief.
+    pub about: String,
+    /// How many to recommend (default 3, max 20).
+    pub limit: Option<u32>,
+}
+
 pub fn register(registry: &mut Registry) -> Result<()> {
     registry
         .define::<Empty>("skills.list", "List the built-in and user skills")
@@ -95,7 +149,11 @@ pub fn register(registry: &mut Registry) -> Result<()> {
         .idempotent()
         .handlers(
             |_, _| Ok(Plan::new("List hook formats")),
-            |_, _| Ok(Outcome::with_data("10 hook formats", json!({"formats": crate::hook_formats::formats_json()}))),
+            |ctx, _| {
+                let all = crate::hooks_store::all_json(ctx);
+                let n = all.len();
+                Ok(Outcome::with_data(format!("{n} hook formats"), json!({"formats": all})))
+            },
         )?;
 
     registry
@@ -108,11 +166,62 @@ pub fn register(registry: &mut Registry) -> Result<()> {
         .idempotent()
         .handlers(
             |_, a| Ok(Plan::new(format!("Fill hook format `{}`", a.format))),
-            |_, a| {
-                let f = crate::hook_formats::find(&a.format).ok_or_else(|| TroupeError::not_found(format!("no hook format `{}`", a.format)))?;
+            |ctx, a| {
                 let values = a.values.clone().unwrap_or_default();
-                let line = crate::hook_formats::fill(f, &values);
-                Ok(Outcome::with_data(line.clone(), json!({"id": f.id, "hook": line, "first_beat": f.first_beat})))
+                let (line, extra) = crate::hooks_store::fill_any(ctx, &a.format, &values)?;
+                if let Some(f) = crate::hook_formats::find(&a.format) {
+                    return Ok(Outcome::with_data(line.clone(), json!({"id": f.id, "hook": line, "first_beat": f.first_beat})));
+                }
+                Ok(Outcome::with_data(line.clone(), json!({"id": a.format, "hook": line, "first_beat": extra.get("first_beat")})))
+            },
+        )?;
+
+    registry
+        .define::<AddHookArgs>("hooks.add", "Add a hook format of your own")
+        .description("Validates and saves a custom hook format under TROUPE_HOME/hooks/<id>.json so hooks.formats, hooks.fill and the Hook formats page list it next to the built-ins. Use [Slots] in the template; built-in ids are protected. Free, local, no approval needed.")
+        .group("hooks")
+        .tier(Tier::Write)
+        .effect(Effect::Write)
+        .agent_safe()
+        .handlers(
+            |_, a| {
+                crate::hooks_store::validate_user_format(&a.to_format()).map_err(TroupeError::invalid)?;
+                Ok(Plan::new(format!("Save hook format `{}` ({})", a.id, a.name)))
+            },
+            |ctx, a| {
+                let f = crate::hooks_store::save_user(ctx, &a.to_format())?;
+                Ok(Outcome::with_data(format!("hook format `{}` saved", f.id), json!({"id": f.id, "name": f.name, "template": f.template, "fields": f.fields})))
+            },
+        )?;
+
+    registry
+        .define::<HookIdArgs>("hooks.remove", "Remove a hook format of your own")
+        .description("Deletes a user hook format from TROUPE_HOME/hooks. Built-in formats cannot be removed.")
+        .group("hooks")
+        .tier(Tier::Write)
+        .effect(Effect::Write)
+        .agent_safe()
+        .handlers(
+            |_, a| Ok(Plan::new(format!("Remove hook format `{}`", a.id))),
+            |ctx, a| {
+                crate::hooks_store::delete_user(ctx, &a.id)?;
+                Ok(Outcome::with_data(format!("hook format `{}` removed", a.id), json!({"id": a.id})))
+            },
+        )?;
+
+    registry
+        .define::<RecommendArgs>("hooks.recommend", "Recommend hook formats for what you are working on")
+        .description("Scores every hook format (built-ins and your own) against a description of the work — product, topic, audience, or a project brief — and returns the best fits with the reason each was picked. Deterministic, free, no model call.")
+        .group("hooks")
+        .tier(Tier::Read)
+        .effect(Effect::Read)
+        .agent_safe()
+        .idempotent()
+        .handlers(
+            |_, _| Ok(Plan::new("Recommend hook formats")),
+            |ctx, a| {
+                let list = crate::hooks_store::recommend(ctx, &a.about, a.limit.unwrap_or(3) as usize);
+                Ok(Outcome::with_data(format!("{} hook format(s) recommended", list.len()), json!({"about": a.about, "formats": list})))
             },
         )?;
 

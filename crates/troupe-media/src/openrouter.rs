@@ -201,6 +201,25 @@ impl<'a> Client<'a> {
         Ok(v.get("data").and_then(Value::as_array).cloned().unwrap_or_default())
     }
 
+    /// List text/chat models (public, no key): the id, name and context length.
+    pub fn text_models(&self) -> Result<Vec<Value>> {
+        let url = format!("{}/api/v1/models", self.origin());
+        let (_, v) = self.ctx.http.get(&url, None).map_err(TroupeError::provider)?;
+        let list = v.get("data").and_then(Value::as_array).cloned().unwrap_or_default();
+        Ok(list
+            .into_iter()
+            .filter_map(|m| {
+                let id = m.get("id").and_then(Value::as_str)?;
+                // Chat/completion models only: the catalogue mixes modalities.
+                let arch = m.pointer("/architecture/modality").and_then(Value::as_str).unwrap_or("text->text");
+                if !arch.starts_with("text->") || (!arch.contains("text") && arch != "text->text") {
+                    return None;
+                }
+                Some(json!({"id": id, "name": m.get("name").and_then(Value::as_str).unwrap_or(id), "context": m.get("context_length").and_then(Value::as_i64)}))
+            })
+            .collect())
+    }
+
     /// List speech models (public, no key).
     pub fn speech_models(&self) -> Result<Vec<Value>> {
         let url = format!("{}/api/v1/audio/speech/models", self.origin());

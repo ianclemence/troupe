@@ -6,6 +6,7 @@
 //! may do it.
 
 pub mod capability;
+pub mod automation;
 pub mod config;
 pub mod core_ctx;
 pub mod error;

@@ -246,6 +246,10 @@ mod tests {
     use std::sync::Arc;
     use troupe_core::{Paths, Settings, Store};
 
+    // Tests that touch the process environment hold this lock so they do not
+    // race each other (AGENT_BROWSER_BIN / TROUPE_BROWSER_TIMEOUT_SECS are global).
+    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     fn ctx() -> Ctx {
         Ctx::new(
             Arc::new(Store::open_in_memory().unwrap()),
@@ -266,6 +270,7 @@ mod tests {
 
     #[test]
     fn a_missing_binary_is_reported_as_unsupported() {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let c = ctx();
         // Point at a path that cannot exist, whatever is on PATH here.
         std::env::set_var("AGENT_BROWSER_BIN", "C:/nonexistent-troupe-test/agent-browser");
@@ -294,6 +299,7 @@ mod tests {
             writeln!(f, "#!/bin/sh\nsleep 30").unwrap();
         }
         std::process::Command::new("chmod").arg("+x").arg(&script).status().unwrap();
+        let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         std::env::set_var("AGENT_BROWSER_BIN", &script);
         std::env::set_var("TROUPE_BROWSER_TIMEOUT_SECS", "1");
         let started = std::time::Instant::now();

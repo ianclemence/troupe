@@ -150,6 +150,19 @@ pub fn register(registry: &mut Registry) -> Result<()> {
         .handlers(plan_simple("List character packs"), apply_cast_list)?;
 
     registry
+        .define::<Empty>("cast.sync", "Sync character packs into Characters")
+        .description("Upserts every character pack under `characters/` as a Character (persona row tagged source=pack) so one Characters list shows packs and hand-made Elements together. A hand-made Element is never overwritten. Free.")
+        .group("cast")
+        .tier(Tier::Write)
+        .effect(Effect::Write)
+        .agent_safe()
+        .idempotent()
+        .handlers(plan_simple("Sync character packs"), |ctx, _| {
+            let n = crate::character_personas(ctx)?;
+            Ok(Outcome::with_data(format!("{n} character pack(s) synced"), json!({"synced": n})))
+        })?;
+
+    registry
         .define::<CastIdArgs>("cast.get", "Read a character pack")
         .description("Returns one character pack (character.json plus the reference files present in its refs folder).")
         .group("cast")

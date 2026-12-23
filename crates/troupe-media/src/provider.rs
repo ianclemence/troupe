@@ -35,6 +35,12 @@ pub struct ConfigureArgs {
     pub model: Option<String>,
     /// For `budget_cap_usd`: the new cap in USD (>= 0; 0 disables the cap).
     pub budget_usd: Option<f64>,
+    /// For `openrouter_api_key`: the OpenRouter key to store in settings.toml
+    /// (owner-only file). Never echoed back in the outcome or the audit trail.
+    pub api_key: Option<String>,
+    /// For `beatapi_api_key`: the BeatAPI key, written to an owner-only file
+    /// under the troupe home (the data dir), never the database.
+    pub clear: Option<bool>,
 }
 
 fn key_source(ctx: &Ctx) -> &'static str {
@@ -90,14 +96,16 @@ fn status_data(ctx: &Ctx) -> Value {
                 "id": "openrouter",
                 "configured": source != "none",
                 "key_source": source,
+                "key_hint": mask_key(ctx.settings.api_key()),
                 "origin": ctx.settings.openrouter_origin,
                 "roles": ["text", "image", "video", "speech"],
                 "note": "One key drives media.text/image/video/speech and the creative tools.",
             },
             {
                 "id": "beatapi",
-                "configured": std::env::var("BEATAPI_API_KEY").map(|v| !v.trim().is_empty()).unwrap_or(false),
-                "key_source": if std::env::var("BEATAPI_API_KEY").map(|v| !v.trim().is_empty()).unwrap_or(false) { "environment" } else { "none" },
+                "configured": beatapi_configured(ctx),
+                "key_source": beatapi_source(ctx),
+                "key_hint": "env var BEATAPI_API_KEY",
                 "base_url": ctx.settings.beatapi_base_url.clone().unwrap_or_else(|| "https://api.beatapi.io".into()),
                 "roles": ["talking_anchor"],
                 "note": "Only used by the mini-studio packs when talking_anchor.provider is beatapi.",
@@ -107,7 +115,35 @@ fn status_data(ctx: &Ctx) -> Value {
         "packs_routing": packs_routing(ctx),
         "budget_cap_usd": ctx.settings.budget_cap_usd,
         "approval_threshold_usd": ctx.settings.approval_threshold_usd,
+        "settings_file": ctx.paths.settings_file().display().to_string(),
     })
+}
+
+fn beatapi_configured(ctx: &Ctx) -> bool {
+    beatapi_source(ctx) != "none"
+}
+fn beatapi_source(ctx: &Ctx) -> &'static str {
+    if std::env::var("BEATAPI_API_KEY").map(|v| !v.trim().is_empty()).unwrap_or(false) {
+        "environment"
+    } else if std::fs::read_to_string(ctx.paths.root.join("beatapi.env")).map(|t| t.lines().any(|l| l.starts_with("BEATAPI_API_KEY=") && l.len() > 15)).unwrap_or(false) {
+        "settings"
+    } else {
+        "none"
+    }
+}
+
+/// A masked hint of a stored key ("sk-or-…4f2a"), never the key itself.
+fn mask_key(key: Option<&str>) -> String {
+    match key.map(str::trim) {
+        Some(k) if !k.is_empty() => {
+            if k.len() <= 8 {
+                "••••".to_string()
+            } else {
+                format!("{}…{}", &k[..k.len().min(7)], &k[k.len() - 4..])
+            }
+        }
+        _ => String::new(),
+    }
 }
 
 pub fn register(registry: &mut Registry) -> Result<()> {
@@ -211,7 +247,16 @@ fn validate_configure(a: &ConfigureArgs) -> Result<()> {
             Some(b) if b.is_finite() && b >= 0.0 => Ok(()),
             _ => Err(TroupeError::invalid("`budget_usd` must be a finite number >= 0 for role `budget_cap_usd`")),
         },
-        other => Err(TroupeError::invalid(format!("unknown role `{other}` (text|image|video|speech|voice|beatapi_base_url|budget_cap_usd)"))),
+        "openrouter_api_key" | "beatapi_api_key" => {
+            if a.clear.unwrap_or(false) {
+                return Ok(());
+            }
+            match a.api_key.as_deref().map(str::trim) {
+                Some(k) if !k.is_empty() && k.len() <= 512 && !k.chars().any(|c| c.is_control() || c.is_whitespace()) => Ok(()),
+                _ => Err(TroupeError::invalid("`api_key` must be a non-empty key without spaces (or pass clear=true to remove the stored key)")),
+            }
+        }
+        other => Err(TroupeError::invalid(format!("unknown role `{other}` (text|image|video|speech|voice|beatapi_base_url|budget_cap_usd|openrouter_api_key|beatapi_api_key)"))),
     }
 }
 
@@ -219,6 +264,24 @@ fn apply_configure(ctx: &Ctx, a: &ConfigureArgs) -> Result<Outcome> {
     validate_configure(a)?;
     let mut settings: Settings = (*ctx.settings).clone();
     let model = a.model.clone().unwrap_or_default();
+    if a.role == "beatapi_api_key" {
+        let file = ctx.paths.root.join("beatapi.env");
+        if a.clear.unwrap_or(false) {
+            let _ = std::fs::remove_file(&file);
+        } else {
+            let key = a.api_key.clone().unwrap_or_default();
+            std::fs::write(&file, format!("BEATAPI_API_KEY={}\n", key.trim())).map_err(|e| TroupeError::internal(format!("cannot write {}: {e}", file.display())))?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600));
+            }
+        }
+        return Ok(Outcome::with_data(
+            if a.clear.unwrap_or(false) { "BeatAPI key removed".to_string() } else { format!("BeatAPI key saved to {}", file.display()) },
+            json!({"role": "beatapi_api_key", "configured": !a.clear.unwrap_or(false), "file": file.display().to_string(), "assignments": assignments(ctx)}),
+        ));
+    }
     match a.role.as_str() {
         "text" => settings.text_model = model.trim().to_string(),
         "image" => settings.image_model = model.trim().to_string(),
@@ -227,12 +290,19 @@ fn apply_configure(ctx: &Ctx, a: &ConfigureArgs) -> Result<Outcome> {
         "voice" => settings.speech_voice = model.trim().to_string(),
         "beatapi_base_url" => settings.beatapi_base_url = Some(model.trim().trim_end_matches('/').to_string()),
         "budget_cap_usd" => settings.budget_cap_usd = a.budget_usd.unwrap_or(0.0),
+        "openrouter_api_key" => settings.openrouter_api_key = if a.clear.unwrap_or(false) { None } else { a.api_key.clone() },
         _ => unreachable!("validated above"),
     }
     let file = ctx.paths.settings_file();
     settings
         .save(&file)
         .map_err(|e| TroupeError::internal(format!("cannot save settings to {}: {e}", file.display())))?;
+    #[cfg(unix)]
+    {
+        // settings.toml can hold the API key: keep it owner-only.
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600));
+    }
     Ok(Outcome::with_data(
         format!("{} assigned and saved to {}", a.role, file.display()),
         json!({

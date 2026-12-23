@@ -8,6 +8,7 @@
 
 use troupe_core::{Registry, Result};
 
+pub mod automation;
 pub mod caps;
 pub mod series;
 pub mod team;
@@ -21,5 +22,6 @@ pub fn register(registry: &mut Registry) -> Result<()> {
     register_caps(registry)?;
     register_series(registry)?;
     register_team(registry)?;
+    automation::register(registry)?;
     Ok(())
 }

@@ -10,6 +10,7 @@ use troupe_core::{Ctx, Registry, Result, TroupeError};
 
 pub mod caps;
 pub mod hook_formats;
+pub mod hooks_store;
 
 /// One parsed skill.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

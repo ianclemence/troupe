@@ -39,7 +39,7 @@ impl Default for Settings {
         Self {
             openrouter_api_key: None,
             openrouter_origin: "https://openrouter.ai".into(),
-            text_model: "openai/gpt-4o-mini".into(),
+            text_model: "deepseek/deepseek-chat".into(),
             image_model: "bytedance-seed/seedream-4.5".into(),
             video_model: "bytedance/seedance-2.0".into(),
             speech_model: "elevenlabs/eleven-v3".into(),

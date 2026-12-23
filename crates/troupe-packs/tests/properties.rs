@@ -213,3 +213,31 @@ fn prop_beatapi_uses_the_routed_model() {
     assert_eq!(troupe_packs::beatapi::video_body_model_for_test(""), troupe_packs::beatapi::VIDEO_MODEL);
     assert_eq!(troupe_packs::beatapi::video_body_model_for_test("  "), troupe_packs::beatapi::VIDEO_MODEL);
 }
+
+/// One Characters list: every character pack is synced into the personas
+/// table (meta.source=pack), so Characters and the composer's @mention show
+/// packs and hand-made Elements together. A hand-made Element is never
+/// overwritten by a pack with the same id, and syncing is idempotent.
+#[test]
+fn prop_character_packs_are_listed_as_characters() {
+    let dir = tempfile::tempdir().unwrap();
+    let c = setup(dir.path());
+    // A hand-made Element whose id collides with a pack: it must survive.
+    c.store.upsert_persona("margo", &json!({"id": "margo", "name": "Hand-made Margo", "status": "active", "identity": {"reference_images": []}, "voice": {}, "brand_kit": {}, "meta": {"source": "element"}})).unwrap();
+    let listed = troupe_packs::list_characters(&c);
+    let ids: Vec<&str> = listed.iter().filter_map(|p| p["id"].as_str()).collect();
+    assert!(ids.contains(&"margo") && ids.contains(&"dev"), "packs must appear in the unified list: {ids:?}");
+    let margo = listed.iter().find(|p| p["id"] == "margo").unwrap();
+    assert_eq!(margo["name"], "Hand-made Margo", "a hand-made Element must not be overwritten by the pack sync");
+    let dev = listed.iter().find(|p| p["id"] == "dev").unwrap();
+    assert_eq!(dev["meta"]["source"], "pack");
+    assert!(dev["identity"]["reference_images"].as_array().map(|a| !a.is_empty()).unwrap_or(false), "a pack character carries its reference photos");
+    assert!(dev["identity"]["reference_images"].as_array().unwrap().iter().all(|p| p.as_str().unwrap().split(['/', '\\']).next().is_some() && std::path::Path::new(p.as_str().unwrap()).is_absolute()), "reference paths are absolute so the media layer can read them");
+    // Idempotent: a second sync changes nothing and does not duplicate.
+    let n1 = listed.len();
+    let _ = troupe_packs::character_personas(&c).unwrap();
+    let listed2 = troupe_packs::list_characters(&c);
+    assert_eq!(listed2.len(), n1, "sync must not duplicate characters");
+    // A voice label that is not a provider voice is not passed as a voice id.
+    assert!(dev["voice"]["voice"].is_null(), "a pack label like dev_v1 must not become a provider voice: {}", dev["voice"]);
+}

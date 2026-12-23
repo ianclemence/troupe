@@ -455,7 +455,7 @@ Settings load in layers: defaults, then `TROUPE_HOME/settings.toml`, then the en
 | --- | --- | --- |
 | `openrouter_api_key` | — | `OPENROUTER_API_KEY` overrides. The only credential generation needs. |
 | `openrouter_origin` | `https://openrouter.ai` | `OPENROUTER_API_ORIGIN` overrides with `https://openrouter.ai`, `https://eu.openrouter.ai` or `https://us.openrouter.ai`. |
-| `text_model` | `openai/gpt-4o-mini` | Scripts, hooks, captions, series plans. |
+| `text_model` | `deepseek/deepseek-chat` | Scripts, hooks, captions, series plans. |
 | `image_model` | `bytedance-seed/seedream-4.5` | `TROUPE_IMAGE_MODEL` overrides. |
 | `video_model` | `bytedance/seedance-2.0` | `TROUPE_VIDEO_MODEL` overrides. |
 | `speech_model` | `elevenlabs/eleven-v3` | Narration. |

@@ -275,6 +275,53 @@ fn apply_text(ctx: &Ctx, a: &TextArgs) -> Result<Outcome> {
 
 // ---- images -------------------------------------------------------------
 
+/// Turn a reference into something OpenRouter can fetch: http(s) URLs and
+/// data URLs pass through; a local file path, an absolute output path, or an
+/// `/api/media/...` web path becomes a base64 data URL from the file on disk.
+/// A reference that cannot be read is returned unchanged (the provider reports it).
+pub(crate) fn resolve_reference(ctx: &Ctx, r: &str) -> String {
+    use base64::Engine as _;
+    let t = r.trim();
+    if t.starts_with("http://") || t.starts_with("https://") || t.starts_with("data:") {
+        return t.to_string();
+    }
+    let outputs = ctx.paths.outputs();
+    let root = &ctx.paths.root;
+    let candidates: Vec<std::path::PathBuf> = if let Some(rest) = t.strip_prefix("/api/media/") {
+        let clean = rest.split('?').next().unwrap_or(rest);
+        vec![outputs.join(clean)]
+    } else {
+        let p = std::path::Path::new(t);
+        if p.is_absolute() {
+            vec![p.to_path_buf()]
+        } else if let Some(rest) = t.strip_prefix("/outputs/").or_else(|| t.strip_prefix("outputs/")) {
+            vec![outputs.join(rest)]
+        } else {
+            vec![root.join("characters").join(t), outputs.join(t), root.join(t)]
+        }
+    };
+    for c in candidates {
+        let canon = c.canonicalize().ok();
+        let Some(canon) = canon else { continue };
+        // only files under the troupe home (characters, outputs, assets) are read.
+        let inside = [root.canonicalize().ok(), outputs.canonicalize().ok()].into_iter().flatten().any(|base| canon.starts_with(&base));
+        if !inside || !canon.is_file() {
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(&canon) else { continue };
+        let mime = match canon.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref() {
+            Some("jpg") | Some("jpeg") => "image/jpeg",
+            Some("webp") => "image/webp",
+            Some("gif") => "image/gif",
+            Some("mp4") => "video/mp4",
+            Some("mov") => "video/quicktime",
+            _ => "image/png",
+        };
+        return format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes));
+    }
+    t.to_string()
+}
+
 pub(crate) fn persona_references(ctx: &Ctx, persona: Option<&str>) -> (Vec<String>, Option<String>) {
     let Some(id) = persona else { return (Vec::new(), None) };
     let Some(p) = ctx.store.get_persona(id).ok().flatten() else { return (Vec::new(), Some(id.to_string())) };
@@ -330,6 +377,9 @@ fn apply_image(ctx: &Ctx, a: &ImageArgs) -> Result<Outcome> {
     let (persona_refs, persona_id) = persona_references(ctx, a.persona.as_deref());
     let mut refs = a.references.clone().unwrap_or_default();
     refs.extend(persona_refs);
+    // Uploaded files, generated images and character photos become data URLs
+    // so the provider can read them without a public link.
+    let refs: Vec<String> = refs.iter().map(|r| resolve_reference(ctx, r)).collect();
     let client = Client::new(ctx);
     let (urls, cost, gen_id) = client.generate_image(
         &model,
@@ -386,6 +436,7 @@ fn apply_video(ctx: &Ctx, a: &VideoArgs) -> Result<Outcome> {
     let (persona_refs, _) = persona_references(ctx, a.persona.as_deref());
     let mut refs = a.references.clone().unwrap_or_default();
     refs.extend(persona_refs);
+    let refs: Vec<String> = refs.iter().map(|r| resolve_reference(ctx, r)).collect();
 
     let mut body = json!({
         "model": model,
