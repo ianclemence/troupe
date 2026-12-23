@@ -1650,6 +1650,7 @@
           '<div class="meter' + (hot ? ' hot' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
         '</button>' +
         navItem('providers', 'Providers', 'server') +
+        '<a class="nav-item" href="/guide" target="_blank" rel="noopener" title="Guide"><span class="ic">' + icon('book', 16) + '</span><span class="text">Guide</span></a>' +
         '<button type="button" class="account" data-action="account" title="Workspace info"><span class="avatar">' + icon('user', 13) + '</span><span class="acct-text"><span style="display:block;font-size:12px;font-weight:500;color:var(--fg);line-height:1.2">' + esc(accountLabel()) + '</span><span style="display:block;font-size:11px;color:var(--dim)">Local workspace</span></span></button>';
     }
   }

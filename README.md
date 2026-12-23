@@ -567,6 +567,7 @@ docs/              architecture, mini-studio, studios, skills, browser, hooks, p
 
 | Document | Contents |
 | --- | --- |
+| [`docs/guide.md`](docs/guide.md) | The complete guide: set up, connect a provider, make a character, generate, script a microdrama, automate a series. Written for first-time use. |
 | [`docs/architecture.md`](docs/architecture.md) | Registry, dispatcher, tiers, approvals, spend, runs, state, crates and the web server's security model. |
 | [`docs/mcp.md`](docs/mcp.md) | The five MCP tools, the agent actor, approvals and the external-MCP client. |
 | [`docs/studios.md`](docs/studios.md) | Each studio mapped to troupe's capabilities: inputs, what happens, honest notes. |

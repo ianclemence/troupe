@@ -33,6 +33,9 @@ use troupe_core::{
 
 /// The web app, bundled into the binary.
 pub const WEB_APP: &str = include_str!("../web/index.html");
+/// The complete written guide, served at /guide as plain text.
+pub const GUIDE: &str = include_str!("../../../docs/guide.md");
+pub const GUIDE_APP: &str = include_str!("../web/guide.html");
 
 /// Shared state for every handler.
 pub struct AppState {
@@ -81,6 +84,7 @@ pub fn new_token() -> String {
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/", get(index))
+        .route("/guide", get(guide_page))
         .route("/api/session", get(api_session))
         .route("/api/capabilities", get(api_capabilities))
         .route("/api/capabilities/:id", get(api_capability))
@@ -191,6 +195,11 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
         return false;
     }
     a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+async fn guide_page() -> impl IntoResponse {
+    // The guide is Markdown; the viewer page renders it. No token: a guide is public.
+    axum::response::Html(GUIDE_APP.replace("__GUIDE__", &serde_json::to_string(GUIDE).unwrap_or_else(|_| "\"\"".into())))
 }
 
 async fn index(State(state): State<Arc<AppState>>) -> impl IntoResponse {
