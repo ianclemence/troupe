@@ -51,11 +51,23 @@ pub struct AppState {
     models_cache: std::sync::Mutex<Option<(std::time::Instant, Value)>>,
     /// How long a cached catalogue is considered fresh.
     pub models_ttl: std::time::Duration,
+    /// LAN mode (`troupe web --lan`): bind 0.0.0.0 and accept a Host header naming
+    /// this machine's IP on the port. Off by default: loopback only.
+    pub lan: bool,
 }
 
 impl AppState {
     pub fn new(registry: Arc<Registry>, ctx: Ctx, port: u16) -> Self {
-        Self { registry, ctx, token: new_token(), port: std::sync::atomic::AtomicU16::new(port), models_cache: std::sync::Mutex::new(None), models_ttl: std::time::Duration::from_secs(600) }
+        Self { registry, ctx, token: new_token(), port: std::sync::atomic::AtomicU16::new(port), models_cache: std::sync::Mutex::new(None), models_ttl: std::time::Duration::from_secs(600), lan: false }
+    }
+
+    /// Turn on LAN mode: bind every interface and accept any Host header whose
+    /// host part is an IP address or `localhost` on the bound port. The bearer
+    /// token, the Origin check against the same host and the absence of CORS
+    /// still apply to every request.
+    pub fn with_lan(mut self) -> Self {
+        self.lan = true;
+        self
     }
 
     /// The port the host allow-list and origin check compare against.
@@ -141,7 +153,8 @@ async fn guard(
     // can omit it).
     let host = headers.get("host").and_then(|h| h.to_str().ok()).unwrap_or("").to_lowercase();
     let allowed = [format!("127.0.0.1:{}", state.bound_port()), format!("localhost:{}", state.bound_port()), format!("[::1]:{}", state.bound_port())];
-    if !allowed.iter().any(|a| a == &host) {
+    let host_ok = allowed.iter().any(|a| a == &host) || (state.lan && lan_host_ok(&host, state.bound_port()));
+    if !host_ok {
         return (StatusCode::FORBIDDEN, "host not allowed").into_response();
     }
     // Origin check: a foreign Origin is refused outright. The comparison is exact
@@ -157,7 +170,13 @@ async fn guard(
             "http://localhost".to_string(),
             "http://[::1]".to_string(),
         ];
-        if !origins.iter().any(|o| o == &origin) {
+        let origin_ok = origins.iter().any(|o| o == &origin)
+            || (state.lan
+                && origin
+                    .strip_prefix("http://")
+                    .map(|rest| lan_host_ok(rest, state.bound_port()))
+                    .unwrap_or(false));
+        if !origin_ok {
             return (StatusCode::FORBIDDEN, "origin not allowed").into_response();
         }
     }
@@ -189,6 +208,17 @@ async fn guard(
         }
     }
     next.run(request).await
+}
+
+/// A Host value in LAN mode: `<ip>:<port>` (IPv4 or bracketed IPv6) where the
+/// host is a literal IP address, so a DNS-rebinding name cannot match.
+fn lan_host_ok(host: &str, port: u16) -> bool {
+    let Some((h, p)) = host.rsplit_once(':') else { return false };
+    if p != port.to_string() {
+        return false;
+    }
+    let h = h.trim_start_matches('[').trim_end_matches(']');
+    h.parse::<std::net::IpAddr>().is_ok()
 }
 
 fn constant_time_eq(a: &str, b: &str) -> bool {
@@ -248,6 +278,7 @@ async fn api_session(State(state): State<Arc<AppState>>) -> Response {
     Json(json!({
         "version": env!("CARGO_PKG_VERSION"),
         "port": state.bound_port(),
+        "lan": state.lan,
         "home": state.ctx.paths.root.display().to_string(),
         "groups": state.registry.groups(),
         "pending_approvals": state.ctx.store.list_approvals(Some("pending")).map(|l| l.len()).unwrap_or(0),
@@ -823,7 +854,7 @@ async fn serve_media(State(state): State<Arc<AppState>>, Path(path): Path<String
 
 /// Serve the web app on loopback and return the bound address.
 pub async fn serve(state: Arc<AppState>, port: u16) -> Result<(SocketAddr, tokio::task::JoinHandle<()>)> {
-    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let addr = if state.lan { SocketAddr::from(([0, 0, 0, 0], port)) } else { SocketAddr::from(([127, 0, 0, 1], port)) };
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .map_err(|e| TroupeError::internal(format!("cannot bind {addr}: {e}")))?;

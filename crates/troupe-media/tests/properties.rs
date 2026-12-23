@@ -355,3 +355,63 @@ fn prop_every_capability_named_in_a_skill_exists_in_the_registry() {
     assert!(checked >= 100, "only {checked} capability references checked");
     assert!(missing.is_empty(), "skills name capabilities that do not exist: {missing:?}");
 }
+
+/// LAN mode (`troupe web --lan`): the Host allow-list accepts a literal IP on the
+/// bound port and nothing else, the loopback names still work, and a DNS name
+/// (rebinding) is refused. Off by default: without LAN, only loopback names pass.
+#[test]
+fn prop_lan_host_rules() {
+    let reg = Arc::new(full_registry());
+    let c = human();
+    // Off by default: 0.0.0.0 binding is not enabled and the state reports lan=false.
+    let state = troupe_server::AppState::new(reg, c, 8401);
+    assert!(!state.lan, "LAN must be opt-in");
+    let lan = state.with_lan();
+    assert!(lan.lan);
+    // Drive the guard through a real listener on localhost and a Host header naming an IP.
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+    let addr = rt.block_on(async move {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        lan.port.store(port, std::sync::atomic::Ordering::SeqCst);
+        let app = troupe_server::router(Arc::new(lan));
+        tokio::spawn(async move { let _ = axum::serve(listener, app).await; });
+        port
+    });
+    let _guard = rt;
+    let status = |host_hdr: &str| -> u16 {
+        use std::io::{Read, Write};
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", addr)).unwrap();
+        let _ = s.write_all(format!("GET / HTTP/1.1\r\nHost: {host_hdr}\r\nConnection: close\r\n\r\n").as_bytes());
+        let mut buf = String::new();
+        let _ = s.read_to_string(&mut buf);
+        buf.split_whitespace().nth(1).and_then(|c| c.parse().ok()).unwrap_or(0)
+    };
+    assert_eq!(status(&format!("127.0.0.1:{addr}")), 200, "loopback still works");
+    assert_eq!(status(&format!("192.168.1.50:{addr}")), 200, "a literal LAN IP on the bound port passes in LAN mode");
+    assert_eq!(status(&format!("192.168.1.50:{}", addr + 1)), 403, "the port must match the bound port");
+    assert_eq!(status(&format!("evil.example:{addr}")), 403, "a DNS name is refused (no rebinding)");
+    assert_eq!(status(&format!("127.0.0.1.evil.com:{addr}")), 403);
+    // Without LAN, the LAN IP is refused too.
+    let state2 = Arc::new(troupe_server::AppState::new(Arc::new(full_registry()), human(), 0));
+    let rt2 = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+    let addr2 = rt2.block_on(async move {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        state2.port.store(port, std::sync::atomic::Ordering::SeqCst);
+        let app = troupe_server::router(state2);
+        tokio::spawn(async move { let _ = axum::serve(listener, app).await; });
+        port
+    });
+    let _guard2 = rt2;
+    let status2 = |host_hdr: &str| -> u16 {
+        use std::io::{Read, Write};
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", addr2)).unwrap();
+        let _ = s.write_all(format!("GET / HTTP/1.1\r\nHost: {host_hdr}\r\nConnection: close\r\n\r\n").as_bytes());
+        let mut buf = String::new();
+        let _ = s.read_to_string(&mut buf);
+        buf.split_whitespace().nth(1).and_then(|c| c.parse().ok()).unwrap_or(0)
+    };
+    assert_eq!(status2(&format!("192.168.1.50:{addr2}")), 403, "loopback mode refuses a LAN IP");
+    assert_eq!(status2(&format!("127.0.0.1:{addr2}")), 200);
+}
