@@ -732,6 +732,70 @@ impl Store {
         Ok(())
     }
 
+    /// Record a failed automation run: the run is marked `failed` with the
+    /// error, the failure is counted, and after `max_failures` consecutive
+    /// failures the automation is disabled in the same update, so a failure
+    /// pauses it immediately instead of at the next tick. Returns true when
+    /// the automation was paused by this call.
+    pub fn record_automation_failure(&self, id: &str, run_id: Option<&str>, error: &str, next_run_at: Option<&str>) -> Result<bool> {
+        let conn = self.conn.lock().expect("store lock");
+        let now = now();
+        let (failures, max_failures): (i64, i64) = conn
+            .query_row("SELECT failures, max_failures FROM automations WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
+            .optional()?
+            .unwrap_or((0, 2));
+        let failures = failures + 1;
+        let pause = failures >= max_failures;
+        conn.execute(
+            "UPDATE automations SET last_run_id = COALESCE(?7, last_run_id), last_error = ?2, failures = ?3, enabled = CASE WHEN ?4 THEN 0 ELSE enabled END, next_run_at = COALESCE(?5, next_run_at), updated_at = ?6 WHERE id = ?1",
+            params![id, error, failures, pause as i64, next_run_at, now, run_id],
+        )?;
+        if let Some(rid) = run_id {
+            conn.execute(
+                "UPDATE runs SET state = 'failed', updated_at = ?2, meta = json_set(COALESCE(NULLIF(meta, ''), '{}'), '$.error', ?3) WHERE id = ?1",
+                params![rid, now, error],
+            )?;
+        }
+        Ok(pause)
+    }
+
+    /// Supersede an automation's still-pending `production.produce` approvals
+    /// for a project when a new plan is queued: each old token is marked
+    /// `superseded` with the run that replaced it. Returns how many were
+    /// superseded.
+    pub fn supersede_automation_approvals(&self, project_id: &str, new_run_id: &str) -> Result<usize> {
+        let pending = self.list_approvals(Some("pending"))?;
+        let conn = self.conn.lock().expect("store lock");
+        let mut n = 0usize;
+        for row in pending {
+            if row.capability != "production.produce" {
+                continue;
+            }
+            if row.args.get("project").and_then(Value::as_str) != Some(project_id) {
+                continue;
+            }
+            let changed = conn.execute(
+                "UPDATE approvals SET state = 'superseded', decided_at = ?2, result = ?3 WHERE token = ?1 AND state = 'pending'",
+                params![row.token, now(), serde_json::json!({"superseded_by": new_run_id}).to_string()],
+            )?;
+            n += changed;
+        }
+        Ok(n)
+    }
+
+    /// Spend by one automation's own runs since `since` (RFC 3339 UTC): the
+    /// ledger rows joined to runs whose mode is `automation:<id>`.
+    pub fn spend_for_automation_since(&self, automation_id: &str, since: &str) -> Result<f64> {
+        let conn = self.conn.lock().expect("store lock");
+        let mode = format!("automation:{automation_id}");
+        let total: f64 = conn.query_row(
+            "SELECT COALESCE(SUM(COALESCE(s.actual_usd, s.estimated_usd)), 0) FROM spend s JOIN runs r ON r.id = s.run_id WHERE r.mode = ?1 AND s.created_at >= ?2",
+            params![mode, since],
+            |r| r.get(0),
+        )?;
+        Ok(total)
+    }
+
     /// Runs started by automation for a project since `since` (RFC 3339).
     /// Automation runs carry mode "automation:<automation id>" so the daily
     /// limit counts only automation work, not the person's own runs.

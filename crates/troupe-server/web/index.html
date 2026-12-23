@@ -113,7 +113,30 @@
   @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
   @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
   @keyframes upward { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+  /* Coarse pointers (phones, tablets): every tappable control is at least 44px
+     tall (Apple's and WCAG's minimum target), including the small icons. */
+  @media (pointer: coarse) {
+    .icon-btn { width: 44px; height: 44px; }
+    .setup-chip { min-height: 44px; }
+    .ctl { min-height: 44px; }
+    .chip, .fchip, .seg, .tab-pill, .tab, .mode-tab, .link-btn, .btn.sm, .task, .task-x { min-height: 44px; }
+    .btn.sm { padding: 0 12px; }
+    .sheet-item, .tabbar-item { min-height: 48px; }
+    .tabbar { min-height: 52px; }
+    .toast-x, .attach-x, .menu-item, .pop-item { min-height: 44px; }
+    select.select, input.input { min-height: 44px; font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; animation-iteration-count: 1 !important; } }
+  /* Touch screens: hover styles would stick after a tap (there is no way to
+     "un-hover" without tapping elsewhere), so neutralise the hover-only
+     effects. Rules below come after the component rules and win on order. */
+  @media (hover: none) {
+    .btn:hover:not(.primary):not(.accent):not(.danger) { background: var(--surface); border-color: var(--border-strong); color: var(--fg); }
+    .btn.primary:hover { background: var(--primary); border-color: var(--primary); }
+    .icon-btn:hover, .nav-item:not(.active):hover, .tab:not(.active):hover, .mode-tab:not(.on):hover { background: transparent; color: var(--muted); }
+    .setup-chip:hover:not([aria-expanded="true"]) { background: transparent; border-color: var(--border); }
+    .card:not(.hoverable):hover, .gen-card:hover, .asset-card:hover, .proj-card:hover, .tool-card:hover { border-color: var(--border); }
+  }
 
   /* ---------- shell ---------- */
   .shell { display: grid; grid-template-columns: 228px minmax(0, 1fr); height: 100vh; }
@@ -231,6 +254,10 @@
   .mode-tab.on { background: var(--surface-3); color: var(--fg); border-color: var(--border-strong); }
   .mode-tab.on svg { color: var(--accent); }
   .composer-body { flex: 1; min-width: 0; padding: 12px 12px 12px 6px; display: flex; flex-direction: column; gap: 10px; }
+  .composer-options { display: none; align-items: center; gap: 8px; height: 40px; padding: 0 4px; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; }
+  .composer-options .opts-sum { flex: 1; min-width: 0; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .composer-options .chev { display: grid; place-items: center; color: var(--dim); transition: transform .15s; }
+  .composer-options[aria-expanded="true"] .chev { transform: rotate(180deg); }
 
   .setup-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .setup-chip {
@@ -815,6 +842,34 @@
     .model-foot { grid-template-columns: 1fr; }
     .grid.g3, .grid.g2, .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .setup-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* Phone composer: prompt and Generate first; the five setup chips live
+       behind one Options row so they do not push the prompt off screen. */
+    .composer-options { display: flex; }
+    .composer.is-collapsed .setup-row { display: none; }
+    .composer.is-collapsed .setup-chip { min-height: 44px; }
+    /* Home on a phone: the three shortcuts are one compact row and the
+       Generate button sits directly under the prompt, above the secondary
+       control chips, so prompt, model and Generate are all on the first screen. */
+    .ws { padding: 14px 14px 32px; }
+    .ws-title { font-size: 20px; margin-bottom: 2px; }
+    .ws-sub { display: none; }
+    .ws-actions { display: flex; flex-wrap: nowrap; gap: 6px; margin-bottom: 10px; flex-direction: row; }
+    .ws-actions .btn { display: inline-flex; }
+    .ws-actions .btn { height: 38px; width: auto; flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 12px; gap: 4px; }
+    .ws-actions .btn .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .composer { gap: 0; }
+    .mode-tabs { padding: 6px 10px 0; }
+    .mode-tab { height: 36px; }
+    .composer-body { padding: 4px 10px 10px; gap: 6px; }
+    .composer-options { height: 36px; }
+    .prompt { min-height: 72px; padding: 10px 2px; }
+    .composer-hint { font-size: 11px; gap: 6px; min-height: 16px; padding: 0 2px; }
+    .controls { gap: 4px; }
+    .controls .ctl.square { width: 40px; }
+    .composer .btn-generate { order: 1; margin-top: 2px; height: 46px; }
+    .composer #controls .ctl:not(.btn-generate) { order: 2; }
+    .composer #controls .ctl.model { order: 0; flex: 1 1 0; min-width: 0; }
+    .composer #controls { row-gap: 6px; }
     .composer { flex-direction: column; }
     .mode-tabs { flex-direction: row; padding: 10px 10px 0; }
     .mode-tab { writing-mode: horizontal-tb; transform: none; width: auto; height: 40px; min-height: 0; max-height: none; flex: 1; }
@@ -822,7 +877,8 @@
     .prompt { font-size: 16px; min-height: 92px; }
     .controls { gap: 4px; }
     .ctl { height: 40px; }
-    .btn-generate { flex: 1 1 100%; margin-top: 6px; height: 46px; font-size: 15px; }
+    .btn-generate { flex: 1 1 100%; margin-top: 0; height: 46px; font-size: 15px; order: 0; }
+    .controls .ctl.square { width: 40px; height: 40px; }
     .stat-grid { grid-template-columns: 1fr 1fr; }
     .field-row, .field-row.three { grid-template-columns: 1fr; }
     .script-grid { grid-template-columns: 1fr; }
@@ -850,8 +906,7 @@
   @media (max-width: 420px) {
     .grid.g3, .grid.g2, .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .gen-meta .prompt-line { min-height: 0; font-size: 12.5px; }
-    .ws-actions { flex-direction: column; }
-    .ws-actions .btn { width: 100%; }
+    .ws-actions .btn { padding: 0 4px; font-size: 11.5px; height: 36px; }
   }
 </style>
 </head>
@@ -982,6 +1037,7 @@
     chevRight: '<path d="m9 18 6-6-6-6"/>',
     chevLeft: '<path d="m15 18-6-6 6-6"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
+    download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     refresh: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="m3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="m21 3v5h-5"/>',
@@ -1110,9 +1166,13 @@
   // Interactive (token-less) approval: the browser asks first, then performs the invoke itself as the person.
   // Used when the server asks for approval without issuing a token (or the token flow is unavailable).
   var interactiveCaps = {};
-  async function invokeInteractive(id, args) {
+  // approvalKey comes from the original request so the approved call carries
+  // the same idempotency key as the call it is approving.
+  async function invokeInteractive(id, args, approvalKey) {
     var headers = { 'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json', 'X-Troupe-Approval': 'granted', 'X-Troupe-Human-Approval': '1', 'X-Troupe-Actor': 'human:web' };
-    var res = await fetch('/api/invoke', { method: 'POST', headers: headers, body: JSON.stringify({ id: id, args: args || {}, approval: 'granted', approved: true, confirm: true, human_approved: true, actor: 'human:web' }) });
+    var body = { id: id, args: args || {}, approval: 'granted', approved: true, confirm: true, human_approved: true, actor: 'human:web' };
+    if (approvalKey) body.key = approvalKey;
+    var res = await fetch('/api/invoke', { method: 'POST', headers: headers, body: JSON.stringify(body) });
     var text = ''; try { text = await res.text(); } catch (e) {}
     var json = null; try { json = text ? JSON.parse(text) : null; } catch (e) {}
     return json || {};
@@ -1120,8 +1180,17 @@
   function isApprovalRequired(r) {
     return !!(r && approvalTokenOf(r)) || !!(r && isObj(r.error) && (str(r.error.code) === 'approval_required' || r.error.approval_token)) || !!(r && r.ok === false && isObj(r.error) && /requires explicit human approval|requires approval/i.test(str(r.error.message)));
   }
-  async function invoke(id, args) {
-    var r = await post('/api/invoke', { id: id, args: args || {} });
+  // One key per user action: retries of the same action (a dropped response,
+  // a double click) carry the same key, so a capability that requires one
+  // (studio.reel, studio.publish) runs once instead of twice.
+  function newIdemKey() {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+    return 'k-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+  async function invoke(id, args, opts) {
+    var body = { id: id, args: args || {} };
+    if (opts && opts.key) body.key = opts.key;
+    var r = await post('/api/invoke', body);
     if (isApprovalRequired(r)) {
       // normalise so callers can rely on `capability` being present
       r.capability = str(r.capability) || str(r.error && r.error.capability) || str(r.approval_capability) || id;
@@ -1228,10 +1297,22 @@
       '<div class="modal-body">' + (o.html || '') + '</div>' + (o.footer ? '<div class="modal-foot">' + o.footer + '</div>' : '');
     backdrop.appendChild(el); root.appendChild(backdrop);
     var entry = { el: el, backdrop: backdrop, onClose: o.onClose || null, closable: o.closable !== false, close: null };
+    // Focus trap: remember what was focused before the dialog opened, keep Tab
+    // inside the dialog while it is open, and give focus back on close.
+    entry.previousFocus = (document.activeElement && document.activeElement.focus) ? document.activeElement : null;
+    el.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || modalStack[modalStack.length - 1] !== entry) return;
+      var focusables = Array.prototype.slice.call(el.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(function (n) { return n.offsetParent !== null || n === document.activeElement; });
+      if (!focusables.length) return;
+      var first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !el.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || !el.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+    });
     entry.close = function (result) {
       var i = modalStack.indexOf(entry); if (i < 0) return;
       modalStack.splice(i, 1);
       if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      if (entry.previousFocus && document.contains(entry.previousFocus)) { try { entry.previousFocus.focus(); } catch (e) {} }
       if (entry.onClose) { try { entry.onClose(result); } catch (e) { console.error(e); } }
       if (popCtx && popCtx.owner && el.contains(popCtx.owner)) closePopover();
     };
@@ -1376,7 +1457,8 @@
       return '<div class="card pad" style="display:flex;flex-direction:column;gap:8px;grid-column:1/-1"><div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600">' + icon('music', 15) + '<span>' + esc(f.caption || 'Audio') + '</span>' + copyLinkBtn(url) + '</div><audio controls preload="metadata" src="' + esc(url) + '" style="width:100%"></audio></div>';
     }
     if (kind === 'video') {
-      return '<div class="media-tile' + (opts.wide ? ' wide' : '') + '"><video controls muted playsinline preload="metadata" src="' + esc(url) + '"></video>' + cap + '</div>';
+      var dl = '<a class="btn sm ghost media-dl" href="' + esc(url) + '" download="' + esc(baseName(str(f.path)) || 'clip.mp4') + '" title="Download this clip" aria-label="Download this clip">' + icon('download', 13) + '<span class="lbl">Download</span></a>';
+      return '<div class="media-tile' + (opts.wide ? ' wide' : '') + '"><video controls muted playsinline preload="metadata" src="' + esc(url) + '"></video>' + cap + (opts.noDownload ? '' : dl) + '</div>';
     }
     return '<div class="media-tile' + (opts.wide ? ' wide' : '') + '"><img loading="lazy" decoding="async" src="' + esc(url) + '" alt="' + esc(f.caption || 'Generated image') + '" onerror="this.style.display=\'none\';this.parentNode.insertAdjacentHTML(\'beforeend\',\'<span style=&quot;font-size:11px;color:#a1a1aa;padding:6px;text-align:center&quot;>Preview unavailable</span>\')"/>' + cap + '</div>';
   }
@@ -1422,6 +1504,7 @@
   function approvalTokenOf(r) {
     if (r && r.approval_token) return String(r.approval_token);
     if (r && isObj(r.error) && r.error.approval_token) return String(r.error.approval_token);
+    if (r && isObj(r.detail) && r.detail.approval_token) return String(r.detail.approval_token);
     return '';
   }
 
@@ -1438,6 +1521,9 @@
     opts = opts || {};
     var token = approvalTokenOf(resp);
     var interactive = !token && isApprovalRequired(resp);
+    // For an interactive approval, the approval token doubles as the retry key
+    // when there is one, so the approved call is deduplicated like the original.
+    if (interactive && !opts.approvalKey) opts = Object.assign({}, opts, { approvalKey: (resp && (resp.approval_key || (resp.detail && resp.detail.approval_key))) || '' });
     if (interactive) { opts = Object.assign({}, opts, { capability: (resp && str(resp.capability)) || opts.capability || str(resp && resp.error && resp.error.capability), args: opts.args || {}, interactive: true }); }
     var fallbackSummary = resp && isObj(resp.error) ? str(resp.error.message) : '';
     var capability = str(resp && resp.capability) || (resp && resp.error && resp.error.capability) || opts.capability || (isObj(resp && resp.plan && resp.plan.data) && str(resp.plan.data.capability)) || capByToken[token] || slugFromApprovalMessage(fallbackSummary) || '';
@@ -1483,7 +1569,7 @@
               try {
                 var args = opts.args || {};
                 if (!opts.capability) throw new Error('The server did not say which capability needs approval.');
-                var r = await invokeInteractive(opts.capability, args);
+                var r = await invokeInteractive(opts.capability, args, opts.approvalKey || approvalTokenOf(resp) || '');
                 if (isApprovalRequired(r)) { toast('err', 'Still waiting on approval', 'The server asked for approval again without issuing a token. Approve this request from the Approvals list instead.'); if (typeof refreshBadge === 'function') refreshBadge(); finish({ approved: false }); return; }
                 entry.onClose = null; entry.closing = true; entry.close(); var out = r.outcome || null; if (opts.onSuccess) opts.onSuccess(out || r);
                 if (out) toast('ok', 'Approved & done', str(out.summary) || '');
@@ -1800,6 +1886,7 @@
           '<button type="button" role="tab" class="mode-tab" data-mode="image" aria-selected="false">' + icon('image', 15) + 'Image</button>' +
         '</div>' +
         '<div class="composer-body">' +
+          '<button type="button" class="composer-options" id="composer-options" aria-expanded="false" aria-controls="setup-row">' + icon('sliders', 14) + '<span>Options</span><span class="opts-sum" id="composer-options-sum"></span><span class="chev">' + icon('chevDown', 13) + '</span></button>' +
           '<div class="setup-row" id="setup-row"></div>' +
           '<div class="attach-tray" id="attach-tray"></div>' +
           '<textarea class="prompt" id="prompt" rows="3" spellcheck="true" aria-label="Scene prompt" placeholder="Describe the scene. Use @ to add an element. Drop an image here to reference it."></textarea>' +
@@ -1910,10 +1997,23 @@
     var est = modelEstimate();
     return est === null ? '＋ est' : '＋ ~' + usd(est);
   }
+  // The phone Options row: collapsed by default (see the <=720px CSS), it
+  // summarises what is set so the prompt and Generate stay on the first screen.
+  function updateComposerOptions() {
+    var c = document.querySelector('.composer'); if (!c) return;
+    c.classList.add('is-collapsed');
+    var btn = $('#composer-options'); if (btn) btn.setAttribute('aria-expanded', 'false');
+    var sum = $('#composer-options-sum'); if (!sum) return;
+    var g = state.gen, changed = [];
+    ['film', 'camera', 'palette', 'lighting'].forEach(function (k) { var v = g.setup[k]; if (v && v !== 'Auto' && v !== 'auto') changed.push(v); });
+    if ((g.setup.references || 0) > 0) changed.push(g.setup.references + ' ref' + (g.setup.references === 1 ? '' : 's'));
+    sum.textContent = changed.length ? changed.join(' · ') : 'All auto';
+  }
   function renderComposerDynamic() {
     // updates only composer pieces (keeps textarea value/focus)
     var g = state.gen;
     var sr = $('#setup-row'); if (sr) sr.innerHTML = setupChips();
+    updateComposerOptions();
     var ct = $('#controls'); if (ct) ct.innerHTML = controlChips();
     var h = $('#composer-hint'); if (h) h.innerHTML = composerHint();
     var tray = $('#attach-tray'); if (tray) tray.innerHTML = attachTrayHtml();
@@ -2956,7 +3056,7 @@
     var platform = val('reel-platform'), seconds = parseInt(val('reel-seconds'), 10) || 20, mode = val('reel-mode') || 'video';
     studioCtx.values = Object.assign({}, studioCtx.values, { reel_persona: persona, reel_platform: platform, reel_seconds: seconds });
     var reelModel = pickedModel('reel-model'); studioCtx.values = Object.assign({}, studioCtx.values, { reel_model: reelModel || '' });
-    var reelArgs = { persona: persona, product: product, brief: brief, platform: platform, seconds: seconds, mode: mode }; if (reelModel && mode === 'video') reelArgs.video_model = reelModel;
+    var reelArgs = { persona: persona, product: product, brief: brief, platform: platform, seconds: seconds, mode: mode, _key: newIdemKey() }; if (reelModel && mode === 'video') reelArgs.video_model = reelModel;
     await runReelPipeline(btn, reelArgs, 'reel');
   }
   async function runReelPipeline(btn, args, key) {
@@ -2965,7 +3065,8 @@
     var taskId = taskStart('reel', (STUDIO_LABELS[key] || 'Reel') + ': ' + (args.product || args.brief || '').slice(0, 40), state.view);
     setStudioResult(key, '<div class="result-empty"><div class="glyph"><span class="spin" style="width:22px;height:22px"></span></div><h4>Producing your reel…</h4><p>' + (approvalTokenOf ? 'Writing the script and generating assets. This can take a minute.' : '') + '</p></div>');
     try {
-      var r = await invoke('studio.reel', args);
+      var reelCallArgs = Object.assign({}, args); var reelKey = reelCallArgs._key; delete reelCallArgs._key;
+      var r = await invoke('studio.reel', reelCallArgs, { key: reelKey });
       if (isApprovalRequired(r) || (r && r.plan && r.plan.requires_approval && !r.outcome)) taskUpdate(taskId, { state: 'needs_you', detail: 'approval required' });
       await handleReelInvoke(r, key, args, taskId);
     } catch (e) { taskFinish(taskId, 'failed', e.message || String(e)); studioFail(key, e); toast('err', 'Reel production failed', e.message || String(e)); }
@@ -3036,6 +3137,10 @@
     var actions = '';
     if (data.run_id && !str(data.run_role)) {
       actions += btnHtml('Render reel', 'primary', 'data-render-reel="' + esc(str(data.run_id)) + '"', 'clapper');
+      if (files.some(function (x) { return x.kind === 'video'; })) {
+        var dlFile = files.filter(function (x) { return x.kind === 'video'; })[0];
+        actions += '<a class="btn" href="' + esc(mediaUrl(dlFile.path)) + '" download="' + esc(baseName(str(dlFile.path)) || (str(data.run_id) + '.mp4')) + '" title="Download the rendered clip to share it yourself">' + icon('download', 14) + '<span class="lbl">Download</span></a>';
+      }
       actions += btnHtml('Publish', '', 'data-publish-reel="' + esc(str(data.run_id)) + '" data-platform="' + esc(str(data.platform) || 'tiktok') + '"', 'send');
       actions += btnHtml('Open generation', '', 'data-open-reel="' + esc(str(data.run_id)) + '"', 'eye');
     } else if (data.run_id) {
@@ -3079,7 +3184,7 @@
     var oldLabel = btn ? (btn.querySelector('.lbl') || {}).textContent : '';
     setBusy(btn, true, 'Checking…');
     try {
-      var r = await invoke('studio.publish', { run: runId, platform: platform || 'tiktok' });
+      var r = await invoke('studio.publish', { run: runId, platform: platform || 'tiktok' }, { key: newIdemKey() });
       var res = await handleInvokeResult(r, { successTitle: 'Publish request finished', errorTitle: 'Publishing failed', afterNote: 'Only the platform will be touched once you approve.' });
       if (res.error) { toast('err', 'Publishing failed', res.error); return; }
       if (res.outcome) {
@@ -4207,7 +4312,10 @@
     state.view = view;
     state.genOffset = 0;
     renderSidebar(); renderTopbar();
+    // Switching views starts at the top: the main area is the window scroller
+    // (the tabs live in the shell, not inside #view), so reset both.
     var v = $('#view'); if (v) v.scrollTop = 0;
+    try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; var mainEl = document.querySelector('main, .main, .content'); if (mainEl) mainEl.scrollTop = 0; } catch (e) {}
     try { history.replaceState(null, '', '#' + encodeURIComponent(view)); } catch (e) {}
     try {
       if (view === 'home') { if (!state.personasLoaded) { loadPersonas().catch(function () {}); state.personasLoaded = true; } renderHomeView(); if (!state.models.loaded && !state.models.loading) loadModels(); renderTopbar(); }
@@ -4314,6 +4422,10 @@
     // composer mode tabs
     var mt = t.closest('.mode-tab'); if (mt) { switchMode(mt.getAttribute('data-mode')); return; }
     // setup chip
+    if (t.closest('#composer-options')) {
+      var c = document.querySelector('.composer'); if (c) { var collapsed = c.classList.toggle('is-collapsed'); var b = $('#composer-options'); if (b) b.setAttribute('aria-expanded', collapsed ? 'false' : 'true'); }
+      return;
+    }
     var sc = t.closest('[data-setup]'); if (sc) { syncPrompt(); openSetupPopover(sc.getAttribute('data-setup'), sc); return; }
     // model popover
     var mp = t.closest('[data-pop="model"]'); if (mp) { syncPrompt(); openModelPopover(mp); return; }

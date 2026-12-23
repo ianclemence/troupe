@@ -240,8 +240,8 @@ A capability marked `human-only` is refused to an agent even with an approval. `
 | Capability | Tier | Approval | Agent | Summary |
 | --- | --- | --- | --- | --- |
 | `studio.hooks` | remote | yes | yes | Produce hook variants (Hook Multiplier) |
-| `studio.publish` | remote | yes | human only | Publish a reel to a platform |
-| `studio.reel` | remote | yes | yes | Produce a UGC reel |
+| `studio.publish` | remote | yes | human only | Publish a reel to a platform (requires an idempotency key; the AI-generated label is written into the caption) |
+| `studio.reel` | remote | yes | yes | Produce a UGC reel (requires an idempotency key; a reel longer than 15 s is split into shots) |
 
 ### templates (3)
 

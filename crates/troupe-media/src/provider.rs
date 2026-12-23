@@ -105,7 +105,7 @@ fn status_data(ctx: &Ctx) -> Value {
                 "id": "beatapi",
                 "configured": beatapi_configured(ctx),
                 "key_source": beatapi_source(ctx),
-                "key_hint": "env var BEATAPI_API_KEY",
+                "key_hint": beatapi_key(ctx).map(|(_, k)| mask_key(Some(&k))).unwrap_or_default(),
                 "base_url": ctx.settings.beatapi_base_url.clone().unwrap_or_else(|| "https://api.beatapi.io".into()),
                 "roles": ["talking_anchor"],
                 "note": "Only used by the mini-studio packs when talking_anchor.provider is beatapi.",
@@ -122,14 +122,36 @@ fn status_data(ctx: &Ctx) -> Value {
 fn beatapi_configured(ctx: &Ctx) -> bool {
     beatapi_source(ctx) != "none"
 }
-fn beatapi_source(ctx: &Ctx) -> &'static str {
-    if std::env::var("BEATAPI_API_KEY").map(|v| !v.trim().is_empty()).unwrap_or(false) {
-        "environment"
-    } else if std::fs::read_to_string(ctx.paths.root.join("beatapi.env")).map(|t| t.lines().any(|l| l.starts_with("BEATAPI_API_KEY=") && l.len() > 15)).unwrap_or(false) {
-        "settings"
-    } else {
-        "none"
+/// The first of these places holding a non-empty `BEATAPI_API_KEY=` line, in
+/// the same order the packs' BeatAPI client reads it: the environment, then
+/// `beatapi.env` in the troupe home or the working directory, then the
+/// directory the executable sits in. Returns (source label, key).
+pub fn beatapi_key(ctx: &Ctx) -> Option<(&'static str, String)> {
+    if let Ok(v) = std::env::var("BEATAPI_API_KEY") {
+        if !v.trim().is_empty() {
+            return Some(("environment", v));
+        }
     }
+    let read = |p: std::path::PathBuf| -> Option<String> {
+        let text = std::fs::read_to_string(p).ok()?;
+        text.lines()
+            .find_map(|l| l.trim().strip_prefix("BEATAPI_API_KEY=").map(|k| k.trim().trim_matches('"').to_string()))
+            .filter(|k| !k.is_empty())
+    };
+    let mut candidates = vec![ctx.paths.root.join("beatapi.env")];
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd.join("beatapi.env"));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("beatapi.env"));
+        }
+    }
+    candidates.into_iter().find_map(|p| read(p).map(|k| ("settings", k)))
+}
+
+pub fn beatapi_source(ctx: &Ctx) -> &'static str {
+    beatapi_key(ctx).map(|(src, _)| src).unwrap_or("none")
 }
 
 /// A masked hint of a stored key ("sk-or-…4f2a"), never the key itself.
@@ -319,4 +341,34 @@ fn apply_configure(ctx: &Ctx, a: &ConfigureArgs) -> Result<Outcome> {
             "note": "Persisted to settings.toml; new CLI invocations use it immediately, a long-running web/server process re-reads settings on restart.",
         }),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+
+    #[test]
+    fn beatapi_key_is_read_from_beatapi_env_in_the_troupe_home() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = Ctx::new(
+            Arc::new(troupe_core::Store::open_in_memory().unwrap()),
+            Arc::new(troupe_core::Paths::rooted(dir.path())),
+            Arc::new(troupe_core::Settings::default()),
+            troupe_core::Actor::human(troupe_core::Surface::Cli),
+            troupe_core::Surface::Cli,
+        );
+        // No env var in tests; a key in beatapi.env counts as configured.
+        if std::env::var_os("BEATAPI_API_KEY").is_none() {
+            assert_eq!(beatapi_source(&ctx), "none");
+            std::fs::write(dir.path().join("beatapi.env"), "BEATAPI_API_KEY=ba-test-0123456789abcdef\n").unwrap();
+            assert_eq!(beatapi_source(&ctx), "settings");
+            assert!(beatapi_configured(&ctx));
+            let (_, key) = beatapi_key(&ctx).unwrap();
+            assert_eq!(mask_key(Some(&key)), "ba-test…cdef");
+            // An empty value is not a key.
+            std::fs::write(dir.path().join("beatapi.env"), "BEATAPI_API_KEY=\n").unwrap();
+            assert_eq!(beatapi_source(&ctx), "none");
+        }
+    }
 }

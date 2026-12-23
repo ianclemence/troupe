@@ -84,6 +84,86 @@ pub fn clip_dir(ctx: &Ctx, character: &str, clip: &str) -> PathBuf {
     ctx.paths.outputs().join("clips").join(character).join(clip)
 }
 
+/// Paid generation of one beat that a previous run of the same clip already
+/// made: the clip's folder keeps every generated file (anchor_<beat>.mp4 for
+/// a video anchor, still_<beat>*.png for a generated still), plus its
+/// `vo_<beat>*.mp3` voice file. A re-render after a QA failure (or any
+/// re-render of the same clip id) reuses these instead of paying the provider
+/// again. Preview mode never writes, and live generation overwrites them.
+pub struct PriorRender {
+    /// Per beat (by index): a generated video anchor `/beat_full.mp4` or a
+    /// generated still image, whichever exists.
+    pub visuals: Vec<Option<Source>>,
+    /// Per beat: a voiceover file from the previous render.
+    pub vo: Vec<Option<String>>,
+}
+
+/// Read what a previous render of this clip left on disk. `None` when there is
+/// no earlier clip output folder.
+pub fn prior_render(dir: &Path, beat_count: usize) -> Option<PriorRender> {
+    if !dir.is_dir() {
+        return None;
+    }
+    let mut visuals = vec![None; beat_count];
+    let mut vo = vec![None; beat_count];
+    let mut any = false;
+    // Anchor clips: `anchor_<i>.mp4`; stills: `still_<i>*.png`; voice: `vo_<i>*`.
+    for i in 0..beat_count {
+        let anchor = dir.join(format!("anchor_{i:02}.mp4"));
+        if anchor.is_file() {
+            visuals[i] = Some(Source::Video { path: anchor.display().to_string() });
+            any = true;
+        } else if let Some(still) = latest_matching(dir, &format!("still_{i:02}")) {
+            visuals[i] = Some(Source::Still { image: still.clone(), zoom: 1.06 });
+            any = true;
+        }
+        if let Some(v) = latest_matching(dir, &format!("vo_{i:02}")) {
+            vo[i] = Some(v);
+            any = true;
+        }
+    }
+    if any { Some(PriorRender { visuals, vo }) } else { None }
+}
+
+/// The newest file in `dir` whose name starts with `prefix` (and has an
+/// extension), as a full path string.
+fn latest_matching(dir: &Path, prefix: &str) -> Option<String> {
+    let rd = std::fs::read_dir(dir).ok()?;
+    let mut found: Vec<(std::time::SystemTime, String)> = rd
+        .filter_map(|e| e.ok())
+        .filter_map(|e| {
+            let name = e.file_name().to_str()?.to_string();
+            if !name.starts_with(prefix) || !name.contains('.') {
+                return None;
+            }
+            let m = e.metadata().ok()?.modified().ok()?;
+            Some((m, e.path().display().to_string()))
+        })
+        .collect();
+    found.sort();
+    found.pop().map(|(_, p)| p)
+}
+
+/// Reuse the previous run's paid output for one beat (see `PriorRender`):
+/// returns the visual source and, when present, the voice file, with a short
+/// note for the beat report. `None` when there is nothing to reuse.
+pub fn reuse_beat(prior: Option<&PriorRender>, mode: Mode, i: usize) -> Option<(Source, Option<String>, String)> {
+    let p = prior?;
+    let source = p.visuals.get(i).cloned().flatten()?;
+    // Only generated work is reused (a video anchor or a generated still);
+    // local/preview assets are re-read from the pack anyway.
+    let ok = match &source {
+        Source::Video { path } => Path::new(path).is_file(),
+        Source::Still { image, .. } => Path::new(image).is_file() && mode == Mode::Live,
+        _ => false,
+    };
+    if !ok {
+        return None;
+    }
+    let vo = p.vo.get(i).cloned().flatten().filter(|v| Path::new(v).is_file());
+    Some((source, vo, "reused the generated output from the previous render (no new spend)".into()))
+}
+
 fn parse_resolution(s: &str) -> Option<(u32, u32)> {
     let (w, h) = s.split_once('x')?;
     Some((w.trim().parse().ok()?, h.trim().parse().ok()?))
@@ -253,6 +333,10 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
 
     let pctx = pipeline_ctx(ctx, &run_id);
     let inner = inner_registry()?;
+    // A re-render of the same clip (same character + script id): the paid
+    // generation the previous run made is on disk and is reused, so fixing a
+    // QA failure does not spend on the same clips again.
+    let prior = if opts.mode == Mode::Live { prior_render(&dir, script.beats.len()) } else { None };
     let mut outcomes: Vec<BeatOutcome> = Vec::new();
     let mut cost_rows: Vec<CostRow> = Vec::new();
     let refs_look = |ident: &Value| -> Vec<String> {
@@ -281,6 +365,45 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
         let mut models_used = Vec::new();
         let source: Source;
 
+        // Reuse what an earlier render of this clip already generated and paid
+        // for; only paid stages (anchor video, generated still, TTS) qualify.
+        // Only a beat whose route is a paid generation stage reuses a visual;
+        // a local asset beat keeps using the pack's asset. The voice is reused
+        // separately below (any beat with a voice line).
+        let reused = if opts.mode == Mode::Live && matches!(render_kind.as_str(), "anchor_video" | "generated_still") {
+            reuse_beat(prior.as_ref(), opts.mode, i)
+        } else {
+            None
+        };
+        if let Some((src, prev_vo, note)) = reused {
+            // The voice line for this beat: reused from the previous render
+            // when present, otherwise synthesised now (same rule as below).
+            let mut vo_file = prev_vo;
+            if vo_file.is_some() {
+                notes.push("voiceover reused from the previous render (no new spend)".into());
+            } else if opts.mode == Mode::Live && !tts["empty"].as_bool().unwrap_or(true) {
+                let text = beat.vo.clone().unwrap_or_default();
+                let char_voice = tts["voice"].as_str().unwrap_or("");
+                let voice_opt = if char_voice.is_empty() { None } else { Some(char_voice) };
+                let args = json!({"text": text, "model": tts["model"], "voice": voice_opt, "instructions": tts["instructions"], "format": "mp3", "run": run_id});
+                if let Ok(speech) = inner_call(&inner, &pctx, "media.speech", args) {
+                    vo_file = speech.pointer("/data/file").and_then(Value::as_str).map(str::to_string);
+                }
+            }
+            let seg = Segment {
+                index: i,
+                kind: beat.kind.clone(),
+                t_start: beat.t_start,
+                t_end: beat.t_end,
+                on_screen: beat.on_screen.clone(),
+                vo: beat.vo.clone(),
+                source: src,
+                vo_file,
+            };
+            notes.push(note);
+            outcomes.push(BeatOutcome { segment: seg, log, status: "generated".into(), notes });
+            continue;
+        }
         match render_kind.as_str() {
             "anchor_video" => {
                 let provider = route["provider"].as_str().unwrap_or("openrouter").to_string();
@@ -644,7 +767,15 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
 
         let mut voiced = false;
         let mut vo_file: Option<String> = None;
-        if opts.mode == Mode::Live && !tts["empty"].as_bool().unwrap_or(true) {
+        // A previous voiceover for this beat (from a re-render) is reused as is.
+        if let Some(prev) = prior.as_ref().and_then(|p| p.vo.get(i)).cloned().flatten().filter(|v| Path::new(v).is_file()) {
+            if opts.mode == Mode::Live {
+                notes.push("voiceover reused from the previous render (no new spend)".into());
+                vo_file = Some(prev);
+                voiced = true;
+            }
+        }
+        if opts.mode == Mode::Live && !tts["empty"].as_bool().unwrap_or(true) && !voiced {
             let text = beat.vo.clone().unwrap_or_default();
             let char_voice = tts["voice"].as_str().unwrap_or("");
             let voice_opt = if char_voice.is_empty() { None } else { Some(char_voice) };
@@ -718,6 +849,9 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
         .enumerate()
         .filter_map(|(i, o)| o.segment.vo_file.as_ref().map(|f| (i, f.clone(), o.segment.t_start)))
         .collect();
+    // A re-render of this clip id: earlier paid generation is reused (see
+    // prior_render), so the QA failure can be fixed without spending again.
+    let rerender_reused = prior.is_some();
     let final_mp4 = dir.join("final.mp4");
     assemble::assemble(&outcomes.iter().map(|o| o.segment.clone()).collect::<Vec<_>>(), &seg_files, &dir, &final_mp4, w, h, total_dur, &vo_files, loudness)?;
     let captions = dir.join("captions.srt");
@@ -822,6 +956,7 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
         "downloaded": seg_files.iter().map(|p| p.display().to_string()).collect::<Vec<_>>(),
         "beats": beats_report,
         "qa": report,
+        "reused_previous_render": rerender_reused,
         "cost": {"total_usd": (total_cost * 1e6).round() / 1e6, "rows": cost_rows.len()},
         // Live-only: beats that could not be generated and fell back to a still
         // (or a placeholder). In preview mode the stills are the expected source.
@@ -829,7 +964,7 @@ pub fn generate(ctx: &Ctx, a_script: &Value, opts: &GenerateOptions<'_>) -> Resu
         "placeholders": placeholders,
         "degraded": opts.mode == Mode::Live && (fallbacks + placeholders) > 0,
         "next_step": if !qa_ok {
-            "QA failed: the clip was NOT promoted to final.mp4 (see qa_failed.mp4 and qa.json). Fix the failing checks and render again."
+            "QA failed: the clip was NOT promoted to final.mp4 (see qa_failed.mp4 and qa.json). Fix the failing checks and render again — the previous run's generated clips and voice are reused, so a re-render does not pay for them again."
         } else if placeholders > 0 {
             "Some beats have a placeholder card: add the named asset under assets/ (or fix the asset name), then render again."
         } else if opts.mode == Mode::Live && fallbacks > 0 {
@@ -962,5 +1097,40 @@ mod tests {
     fn resolutions_parse() {
         assert_eq!(parse_resolution("1080x1920"), Some((1080, 1920)));
         assert_eq!(parse_resolution("nope"), None);
+    }
+}
+
+#[cfg(test)]
+mod reuse_tests {
+    use super::*;
+
+    #[test]
+    fn a_previous_render_s_generated_outputs_are_found_and_reused() {
+        let dir = tempfile::tempdir().unwrap();
+        // Nothing on disk yet: no prior render.
+        assert!(prior_render(dir.path(), 2).is_none());
+        // A previous live render left an anchor clip for beat 0, a still
+        // for beat 1 and voice files for both.
+        std::fs::write(dir.path().join("anchor_00.mp4"), b"mp4").unwrap();
+        std::fs::write(dir.path().join("still_01.png"), b"png").unwrap();
+        std::fs::write(dir.path().join("vo_00.mp3"), b"mp3").unwrap();
+        std::fs::write(dir.path().join("vo_01.mp3"), b"mp3").unwrap();
+        let prior = prior_render(dir.path(), 2).unwrap();
+        assert!(matches!(prior.visuals[0], Some(Source::Video { .. })));
+        assert!(matches!(prior.visuals[1], Some(Source::Still { .. })));
+        assert!(prior.vo[0].as_deref().unwrap().ends_with("vo_00.mp3"));
+        // Reused in live mode: gives back the visual and the voice.
+        let (src, vo, note) = reuse_beat(Some(&prior), Mode::Live, 0).unwrap();
+        assert!(matches!(src, Source::Video { .. }));
+        assert!(vo.as_deref().unwrap().ends_with("vo_00.mp3"));
+        assert!(note.contains("reused"));
+        // Preview mode does not treat the previous still as a paid reuse.
+        assert!(reuse_beat(Some(&prior), Mode::Preview, 1).is_none());
+        // A beat with nothing on disk has nothing to reuse.
+        assert!(reuse_beat(Some(&prior), Mode::Live, 5).is_none());
+        // A deleted file is not offered for reuse.
+        std::fs::remove_file(dir.path().join("anchor_00.mp4")).unwrap();
+        let prior = prior_render(dir.path(), 2).unwrap();
+        assert!(prior.visuals[0].is_none() || matches!(prior.visuals[0], Some(Source::Still { .. })));
     }
 }

@@ -226,6 +226,17 @@ impl Registry {
             )));
         }
 
+        // 4b. A capability that requires an idempotency key refuses a call that
+        //     arrives without one: the key is what lets a retried request (a
+        //     dropped connection, a double click, a re-dispatched approval) be
+        //     recognised as the same call instead of running twice.
+        if !req.dry_run && cap.requires_idempotency_key && req.idempotency_key.as_deref().map(str::trim).unwrap_or("").is_empty() {
+            return Err(TroupeError::invalid(format!(
+                "`{}` requires an idempotency key (x-idempotency-key / --idempotency-key / idempotency_key) so a retry cannot run it twice",
+                cap.id
+            )));
+        }
+
         // 5. Idempotency, checked only after the actor and approval gates above:
         //    a replayed result is still the caller's own earlier result. The key
         //    is scoped to the actor so one actor's replay can never answer
@@ -488,6 +499,12 @@ impl<A> Define<'_, A> {
     }
     pub fn idempotent(mut self) -> Self {
         self.builder = self.builder.idempotent(true);
+        self
+    }
+    /// The capability is only safe to call with an idempotency key; calls
+    /// without one are refused (so a retry can dedupe instead of running twice).
+    pub fn requires_idempotency_key(mut self) -> Self {
+        self.builder = self.builder.requires_idempotency_key(true);
         self
     }
 
@@ -788,6 +805,38 @@ mod tests {
         assert_eq!(r1.outcome.unwrap().summary, r2.outcome.unwrap().summary);
         // Both attempts are audited: the run and the replay.
         assert_eq!(c.store.recent_audit(10).unwrap().len(), 2, "a replay is audited like any attempt");
+    }
+
+    #[test]
+    fn a_capability_that_requires_an_idempotency_key_refuses_a_call_without_one() {
+        let mut reg = Registry::new();
+        reg.define::<Echo>("demo.spendy", "Spendy")
+            .group("demo")
+            .tier(Tier::Write)
+            .effect(Effect::Write)
+            .agent_safe()
+            .idempotent()
+            .requires_idempotency_key()
+            .handlers(|_, _| Ok(Plan::new("runs")), |ctx, a| {
+                let n = ctx.store.list_runs(100).unwrap().len();
+                ctx.store.create_run(&format!("run_{n}"), &a.text, "demo").unwrap();
+                Ok(Outcome::ok("ran"))
+            })
+            .unwrap();
+        let store = Arc::new(Store::open_in_memory().unwrap());
+        let c = Ctx::new(store.clone(), Arc::new(Paths::rooted("C:/tmp/troupe-test")), Arc::new(Settings::default()), Actor::human(Surface::Cli), Surface::Cli);
+        // No key: refused, nothing ran.
+        let e = reg.dispatch(&c, &InvokeRequest::new("demo.spendy").args(json!({"text": "x"})), Approval::NotRequired).unwrap_err();
+        assert!(e.to_string().contains("requires an idempotency key"), "{e}");
+        assert!(store.list_runs(10).unwrap().is_empty());
+        // A dry run still plans without a key.
+        let dry = reg.dispatch(&c, &InvokeRequest::new("demo.spendy").args(json!({"text": "x"})).dry_run(true), Approval::NotRequired).unwrap();
+        assert!(dry.plan.is_some());
+        // With a key it runs once; the same key and args replay the stored outcome.
+        let req = InvokeRequest::new("demo.spendy").args(json!({"text": "x"})).idempotency_key("retry-1");
+        reg.dispatch(&c, &req, Approval::NotRequired).unwrap();
+        reg.dispatch(&c, &req, Approval::NotRequired).unwrap();
+        assert_eq!(store.list_runs(10).unwrap().len(), 1, "a retry with the same key must not run twice");
     }
 
     #[test]

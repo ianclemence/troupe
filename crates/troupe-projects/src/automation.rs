@@ -33,11 +33,11 @@ pub struct AddAutomationArgs {
     pub name: Option<String>,
     /// Schedule: `every 30m`, `every 6h`, `daily 09:00`, `weekdays 09:00`, `mon,wed 18:00`.
     pub spec: String,
-    /// `plan_first` (default): every run stops at a plan for you to approve. `go`: the director proceeds on its own.
+    /// `plan_first` (default): every run stops at a plan for you to approve, and a new plan replaces one still waiting. `go`: the director proceeds on its own; requires a positive `budget_usd`.
     pub mode: Option<String>,
     /// Maximum runs per day (default 3). The budget is still enforced per run.
     pub max_runs_per_day: Option<u32>,
-    /// Budget for automation on this project in USD (default: the settings budget cap). Automation pauses when it cannot fit.
+    /// Budget for this automation's own runs in USD (default: the settings cap, which always applies to all spend). With `go` mode this is the ceiling for unattended spend and is required.
     pub budget_usd: Option<f64>,
     /// Consecutive failures before automation pauses itself (default 2).
     pub max_failures: Option<u32>,
@@ -259,6 +259,17 @@ fn apply_add(ctx: &Ctx, a: &AddAutomationArgs) -> Result<Outcome> {
     }
     automations_spec(&a.spec)?;
     let mode = troupe_core::automation::Mode::parse(a.mode.as_deref()).map_err(TroupeError::invalid)?;
+    if mode == troupe_core::automation::Mode::Go {
+        match a.budget_usd {
+            None => return Err(TroupeError::invalid(
+                "go mode spends on a schedule without approval, so it needs a positive budget_usd: the cap on this automation's spend (a dollar ceiling across all its runs; the limit is the smaller of budget_usd and the $2/day ceiling). Use plan_first if you want to approve each run",
+            )),
+            Some(b) if b <= 0.0 => return Err(TroupeError::invalid(
+                "go mode needs a positive budget_usd (a dollar ceiling, not 0); use plan_first if you want to approve each run",
+            )),
+            _ => {}
+        }
+    }
     let vm = visual_mode(a.visual_mode.as_deref().unwrap_or("video"))?;
     let id = format!("auto_{}", &uuid::Uuid::new_v4().simple().to_string()[..10]);
     let now = chrono::Local::now();
@@ -337,6 +348,10 @@ fn estimate(ctx: &Ctx, project_id: &str, task: &str, mode: &str) -> f64 {
     }
 }
 
+/// The most one `go` automation may spend in a UTC day, whatever its budget
+/// says: unattended spend stops here even if budget_usd is larger.
+pub const GO_DAILY_CEILING_USD: f64 = 2.0;
+
 fn since_midnight_utc() -> String {
     let now = chrono::Utc::now();
     let date = now.date_naive();
@@ -391,6 +406,15 @@ pub fn run_one(ctx: &Ctx, row: &Value, respect_limits: bool) -> Result<Value> {
         return skip(&format!("budget: spent ${total_spent:.2} of the ${settings_cap:.2} settings cap; next task estimates ${est:.2}"));
     }
     let auto_budget = row.get("budget_usd").and_then(Value::as_f64).filter(|b| *b > 0.0);
+    // Go mode spends with nobody watching, so it also has an absolute ceiling
+    // per automation per UTC day: the smaller of its budget and $2.
+    if respect_limits && mode == "go" {
+        let today_spent = ctx.store.spend_for_automation_since(id, &since_midnight_utc()).unwrap_or(0.0);
+        let day_cap = auto_budget.map(|b| b.min(GO_DAILY_CEILING_USD)).unwrap_or(GO_DAILY_CEILING_USD);
+        if today_spent + est > day_cap {
+            return skip(&format!("budget: go mode spent ${today_spent:.2} of its ${day_cap:.2} daily ceiling for this automation; next task estimates ${est:.2}"));
+        }
+    }
     let auto_spent = ctx.store.spend_for_automation(id).unwrap_or(0.0);
     let budget = auto_budget.unwrap_or(settings_cap);
     let spent = if auto_budget.is_some() { auto_spent } else { total_spent };
@@ -423,6 +447,10 @@ pub fn run_one(ctx: &Ctx, row: &Value, respect_limits: bool) -> Result<Value> {
     };
 
     if mode == "plan_first" && respect_limits {
+        // One pending plan per automation: a queued plan that is still
+        // unapproved when the next tick is due is replaced, so approvals do
+        // not pile up for work the director no longer needs.
+        let superseded = ctx.store.supersede_automation_approvals(project_id, &run_id)?;
         // Queue a plan approval: the person approves and the produce step runs.
         let r = inner.dispatch(
             &dctx,
@@ -438,7 +466,7 @@ pub fn run_one(ctx: &Ctx, row: &Value, respect_limits: bool) -> Result<Value> {
         ctx.store.record_automation_attempt(id, Some(&run_id), Some(&format!("waiting for approval: {task_label}")), Some(&next_run), false)?;
         return Ok(json!({
             "automation": id, "run_id": run_id, "task": task, "task_label": task_label, "mode": mode, "estimated_usd": est,
-            "state": "waiting_for_approval", "approval_token": token, "plan": plan_report,
+            "state": "waiting_for_approval", "approval_token": token, "plan": plan_report, "superseded_approvals": superseded,
             "summary": format!("{task_label}: plan ready for your approval"),
             "next_run_at": next_run,
         }));
@@ -459,11 +487,23 @@ pub fn run_one(ctx: &Ctx, row: &Value, respect_limits: bool) -> Result<Value> {
         }
         Err(e) => {
             ctx.store.set_run_state(&run_id, "failed")?;
-            // A failure increments the counter; after max_failures the automation is paused by the next tick.
-            ctx.store.record_automation_attempt(id, Some(&run_id), Some(&format!("{task_label} failed: {e}")), Some(&next_run), true)?;
-            Ok(json!({"automation": id, "run_id": run_id, "task": task, "task_label": task_label, "state": "failed", "error": e.to_string(), "summary": format!("{task_label} failed: {e}"), "next_run_at": next_run}))
+            // A failure increments the counter and, at max_failures, pauses
+            // the automation right away (not at the next tick). The run is
+            // marked failed with the error in the same update.
+            let paused = ctx.store.record_automation_failure(id, Some(&run_id), &e.to_string(), Some(&next_run))?;
+            Ok(failed_report(id, &run_id, &task, &task_label, &e, &next_run, paused))
         }
     }
+}
+
+/// The report of an automation run that failed. `paused` is true when this
+/// failure reached the automation's max_failures and disabled it.
+fn failed_report(id: &str, run_id: &str, task: &Value, task_label: &str, e: &TroupeError, next_run: &str, paused: bool) -> Value {
+    json!({
+        "automation": id, "run_id": run_id, "task": task, "task_label": task_label,
+        "state": "failed", "error": e.to_string(), "paused": paused,
+        "summary": format!("{task_label} failed: {e}"), "next_run_at": next_run,
+    })
 }
 
 /// Run every automation that is due. Returns the report of each one.
@@ -477,10 +517,24 @@ pub fn tick(ctx: &Ctx) -> Result<Vec<Value>> {
             Ok(report) => out.push(report),
             Err(e) => {
                 let next = row.get("spec").and_then(Value::as_str).and_then(|s| troupe_core::automation::next_due(s, chrono::Local::now()).ok());
-                let _ = ctx.store.record_automation_attempt(&id, None, Some(&e.to_string()), next.as_deref(), true);
-                out.push(json!({"automation": id, "state": "failed", "error": e.to_string()}));
+                let paused = ctx.store.record_automation_failure(&id, None, &e.to_string(), next.as_deref()).unwrap_or(false);
+                out.push(json!({"automation": id, "state": "failed", "error": e.to_string(), "paused": paused}));
             }
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_run_is_reported_with_whether_it_paused_the_automation() {
+        let r = failed_report("a1", "autorun_1", &json!({"task": "produce"}), "Produce episode 1", &TroupeError::provider("boom"), "2026-01-02T09:00:00Z", true);
+        assert_eq!(r["state"], "failed");
+        assert_eq!(r["paused"], true);
+        assert!(r["error"].as_str().unwrap().contains("boom"), "{r}");
+        assert!(r["summary"].as_str().unwrap().contains("Produce episode 1 failed"));
+    }
 }

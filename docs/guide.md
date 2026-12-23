@@ -229,7 +229,7 @@ Four limits always apply:
 
 - A new run never starts while the previous automation run is still working.
 - When the daily limit is reached, the next run is skipped.
-- When the next task would take the total spend past the budget, the run is skipped.
+- When the next task would take the total spend past the budget, the run is skipped. A per-automation budget counts only that automation's runs; the settings cap counts all spend. Go mode needs a positive budget and is also capped at $2 of its own spend per day.
 - After the chosen number of failures in a row, automation pauses itself and tells you what went wrong.
 
 Publishing is never automatic. `studio.publish` stays a step only you can approve.

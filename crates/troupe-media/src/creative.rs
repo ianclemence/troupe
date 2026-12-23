@@ -12,7 +12,7 @@ use schemars::JsonSchema;
 
 use troupe_core::{Ctx, Effect, Outcome, Plan, Registry, Result, Tier, TroupeError};
 
-use crate::caps::{persona_references, record_spend, save_media};
+use crate::caps::{record_spend, resolve_reference, save_media};
 use crate::models;
 use crate::openrouter::Client;
 
@@ -214,8 +214,8 @@ fn plan_edit(ctx: &Ctx, a: &EditArgs) -> Result<Plan> {
 
 fn apply_edit(ctx: &Ctx, a: &EditArgs) -> Result<Outcome> {
     let model = a.model.clone().unwrap_or_else(|| image_model(ctx));
-    let mut refs = vec![a.image.clone()];
-    refs.extend(a.references.clone().unwrap_or_default());
+    let mut refs = vec![resolve_reference(ctx, &a.image)];
+    refs.extend(a.references.clone().unwrap_or_default().iter().map(|r| resolve_reference(ctx, r)));
     let (urls, cost, gen_id) = Client::new(ctx).generate_image(
         &model,
         &a.instruction,
@@ -238,7 +238,7 @@ fn plan_remove_bg(_: &Ctx, _: &RemoveBgArgs) -> Result<Plan> {
 
 fn apply_remove_bg(ctx: &Ctx, a: &RemoveBgArgs) -> Result<Outcome> {
     let model = a.model.clone().unwrap_or_else(|| "recraft/remove-background".into());
-    let (urls, cost, gen_id) = Client::new(ctx).generate_image(&model, "remove the background, transparent cutout", None, None, 1, &[a.image.clone()])?;
+    let (urls, cost, gen_id) = Client::new(ctx).generate_image(&model, "remove the background, transparent cutout", None, None, 1, &[resolve_reference(ctx, &a.image)])?;
     finish_image(ctx, "image.remove_bg", &model, "remove background", urls, cost, gen_id, a.run.as_deref(), Some("png"))
 }
 
@@ -254,7 +254,7 @@ fn validate_upscale_resolution(resolution: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-fn plan_upscale(ctx: &Ctx, a: &UpscaleArgs) -> Result<Plan> {
+fn plan_upscale(_ctx: &Ctx, a: &UpscaleArgs) -> Result<Plan> {
     let res = a.resolution.clone().unwrap_or_else(|| "2K".into());
     validate_upscale_resolution(a.resolution.as_deref())?;
     Ok(Plan::new(format!("Upscale the image to {res}"))
@@ -270,7 +270,7 @@ fn apply_upscale(ctx: &Ctx, a: &UpscaleArgs) -> Result<Outcome> {
         "Upscale this image to {res} resolution. Preserve the subject, composition and colours exactly; restore fine detail and sharpen textures. {}",
         a.prompt.clone().unwrap_or_default()
     );
-    let (urls, cost, gen_id) = Client::new(ctx).generate_image(&model, &prompt, None, Some(&res), 1, &[a.image.clone()])?;
+    let (urls, cost, gen_id) = Client::new(ctx).generate_image(&model, &prompt, None, Some(&res), 1, &[resolve_reference(ctx, &a.image)])?;
     finish_image(ctx, "image.upscale", &model, &prompt, urls, cost, gen_id, a.run.as_deref(), None)
 }
 
@@ -281,7 +281,7 @@ fn plan_angles(ctx: &Ctx, a: &AnglesArgs) -> Result<Plan> {
     Ok(Plan::new(format!("Generate {} angle(s) from one reference", angles.len()))
         .step(format!("Angles: {}", angles.join(", ")))
         .step("Edit the reference image to each angle in turn")
-        .estimated(0.06 * angles.len() as f64))
+        .estimated(models::estimate_image_usd(&a.model.clone().unwrap_or_else(|| image_model(ctx)), angles.len() as u32)))
 }
 
 fn default_angles() -> Vec<String> {
@@ -298,8 +298,10 @@ fn apply_angles(ctx: &Ctx, a: &AnglesArgs) -> Result<Outcome> {
         let prompt = format!(
             "Show the same subject from a {angle} angle. Keep the identical identity, face, clothing and details; only the camera angle changes."
         );
-        let (urls, cost, _gen) = client.generate_image(&model, &prompt, None, None, 1, &[a.image.clone()])?;
-        total_cost += cost.unwrap_or(0.0);
+        let (urls, cost, _gen) = client.generate_image(&model, &prompt, None, None, 1, &[resolve_reference(ctx, &a.image)])?;
+        // The provider does not always report a cost; fall back to the model
+        // estimate so angles are never recorded as free.
+        total_cost += cost.unwrap_or_else(|| models::estimate_image_usd(&model, 1));
         for (i, u) in urls.iter().enumerate() {
             let p = save_media(ctx, u, "png", i)?;
             files.push(json!({"angle": angle, "file": p}));
@@ -316,7 +318,7 @@ fn apply_angles(ctx: &Ctx, a: &AnglesArgs) -> Result<Outcome> {
             }));
         }
     }
-    record_spend(ctx, a.run.as_deref(), "image.angles", &model, "image", 0.06 * angles.len() as f64, Some(total_cost), None, &None);
+    record_spend(ctx, a.run.as_deref(), "image.angles", &model, "image", models::estimate_image_usd(&model, angles.len() as u32), Some(total_cost), None, &None);
     Ok(Outcome::with_data(format!("{} angle(s) generated", angles.len()), json!({"model": model, "angles": files, "cost_usd": total_cost})))
 }
 
@@ -332,7 +334,7 @@ fn plan_face_swap(_: &Ctx, _: &FaceSwapArgs) -> Result<Plan> {
 fn apply_face_swap(ctx: &Ctx, a: &FaceSwapArgs) -> Result<Outcome> {
     let model = a.model.clone().unwrap_or_else(|| image_model(ctx));
     let prompt = "The first image is the target scene. Replace the person's face in the target with the face from the second image. Keep the target's pose, body, clothing, lighting and background unchanged; match the new face naturally to the light.";
-    let (urls, cost, gen_id) = Client::new(ctx).generate_image(&model, prompt, None, None, 1, &[a.target.clone(), a.face.clone()])?;
+    let (urls, cost, gen_id) = Client::new(ctx).generate_image(&model, prompt, None, None, 1, &[resolve_reference(ctx, &a.target), resolve_reference(ctx, &a.face)])?;
     finish_image(ctx, "image.face_swap", &model, prompt, urls, cost, gen_id, a.run.as_deref(), None)
 }
 
@@ -351,7 +353,7 @@ fn apply_effects(ctx: &Ctx, a: &EffectsArgs) -> Result<Outcome> {
         a.effect,
         a.instruction.clone().unwrap_or_default()
     );
-    let (urls, cost, gen_id) = Client::new(ctx).generate_image(&model, &prompt, None, None, 1, &[a.image.clone()])?;
+    let (urls, cost, gen_id) = Client::new(ctx).generate_image(&model, &prompt, None, None, 1, &[resolve_reference(ctx, &a.image)])?;
     finish_image(ctx, "image.effects", &model, &prompt, urls, cost, gen_id, a.run.as_deref(), None)
 }
 

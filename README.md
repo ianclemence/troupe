@@ -88,8 +88,12 @@ and an agent cannot approve its own operation.
 - **Render with ffmpeg.** `render.reel` assembles a run's clip or stills, the voiceover and
   the caption into one vertical `.mp4`.
 - **Publishing is human.** `studio.publish` is `Remote` and `human_only`: an agent can draft
-  and render a reel but can never post it. AI-generated content must be disclosed; the
-  publication record carries `ai_disclosed` (default `true`).
+  and render a reel but can never post it. AI-generated content must be disclosed: no
+  platform is sent a disclosure flag, so with disclosure on (`ai_disclosed`, default
+  `true`) the label `#ai-generated` is appended once to the caption text itself when the
+  reel is produced, and the publication record carries `ai_disclosed`. `studio.publish`
+  and `studio.reel` require an idempotency key, so a retried request returns the first
+  result instead of spending or posting twice.
 - **A budget.** A spend ledger records the estimate of every call and the actual cost
   OpenRouter reports. A cap refuses a call before it spends; `troupe ledger` shows both.
   BeatAPI anchor spend is recorded in the same ledger. A completed video job with no
@@ -453,7 +457,14 @@ file cannot be posted directly). The YouTube upload sends the video bytes to the
 upload URL; Instagram creates the container, polls it until processing finishes, then
 publishes; TikTok uploads the file. `social.status` says which are configured. An unconfigured
 platform is recorded honestly as "not posted". **Disclose AI-generated content** where the
-platform requires it; `ai_disclosed` defaults to `true` on every publication record.
+platform requires it: the platforms are not sent a separate disclosure flag, so the reel's
+caption gets `#ai-generated` written into it (once) unless `ai_disclosed` is `false`;
+`ai_disclosed` defaults to `true` on every publication record. Each platform needs its
+environment variables (`TIKTOK_ACCESS_TOKEN`, `YOUTUBE_ACCESS_TOKEN`,
+`IG_ACCESS_TOKEN` + `IG_USER_ID` + a public `IG_VIDEO_URL`), and TikTok posts as
+`SELF_ONLY` and YouTube as `private` until you change the post in the platform's app.
+For anything else, use the rendered `.mp4` and the caption from the reel: **Render
+reel** then download/share it yourself.
 
 ---
 

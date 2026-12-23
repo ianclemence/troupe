@@ -216,7 +216,12 @@ shell.
 | `collage_guard` | every reference handed to a provider came from the character's own folder or `assets/` |
 
 `beat.generate` still returns the clip when QA fails (`qa.ok=false`,
-`qa_failed` run state); the report names the checks to fix.
+`qa_failed` run state); the report names the checks to fix. A failed clip is
+renamed to `qa_failed.mp4` and is not recorded as a video asset. Rendering the
+same clip id again reuses the paid generation the previous run left on disk
+(the `anchor_NN.mp4` / `still_NN*` visuals and `vo_NN*` voice files under the
+clip folder, see `render::prior_render`) instead of calling the providers
+again, so fixing a QA check does not cost the clip twice.
 
 ## Cost ledger
 

@@ -275,6 +275,10 @@ fn apply_text(ctx: &Ctx, a: &TextArgs) -> Result<Outcome> {
 
 // ---- images -------------------------------------------------------------
 
+/// The largest local file inlined as a data URL (20 MB, base64 adds a third:
+/// about 27 MB, under the 30 MB per-image limit of the image models).
+pub(crate) const MAX_INLINE_REFERENCE_BYTES: u64 = 20 * 1024 * 1024;
+
 /// Turn a reference into something OpenRouter can fetch: http(s) URLs and
 /// data URLs pass through; a local file path, an absolute output path, or an
 /// `/api/media/...` web path becomes a base64 data URL from the file on disk.
@@ -307,6 +311,13 @@ pub(crate) fn resolve_reference(ctx: &Ctx, r: &str) -> String {
         let inside = [root.canonicalize().ok(), outputs.canonicalize().ok()].into_iter().flatten().any(|base| canon.starts_with(&base));
         if !inside || !canon.is_file() {
             continue;
+        }
+        // A reference larger than this is not inlined as a data URL: it would
+        // exceed the provider's request limit and fail the whole call with an
+        // opaque 400. It is returned unchanged so the provider reports it.
+        let Ok(meta) = std::fs::metadata(&canon) else { continue };
+        if meta.len() > MAX_INLINE_REFERENCE_BYTES {
+            return t.to_string();
         }
         let Ok(bytes) = std::fs::read(&canon) else { continue };
         let mime = match canon.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref() {
@@ -456,7 +467,7 @@ fn apply_video(ctx: &Ctx, a: &VideoArgs) -> Result<Outcome> {
         let mut list = Vec::new();
         for kind in ["first_frame", "last_frame"] {
             if let Some(u) = frames.get(kind).and_then(Value::as_str) {
-                list.push(json!({"type": "image_url", "image_url": {"url": u}, "frame_type": kind}));
+                list.push(json!({"type": "image_url", "image_url": {"url": resolve_reference(ctx, u)}, "frame_type": kind}));
             }
         }
         if !list.is_empty() {
@@ -487,6 +498,12 @@ fn apply_video(ctx: &Ctx, a: &VideoArgs) -> Result<Outcome> {
         output: None,
         created_at: troupe_core::now(),
     })?;
+    // The estimate belongs on the run now: this is what the person sees as the
+    // run's spend while the job renders. media.job then reconciles the run to
+    // the actual charge (it must not add the actual on top of this estimate).
+    if let Some(run) = &a.run {
+        let _ = ctx.store.add_run_cost(run, est);
+    }
     Ok(Outcome::with_data(
         format!("submitted video job {} ({})", submitted.id, submitted.status),
         json!({
@@ -550,8 +567,10 @@ fn apply_job(ctx: &Ctx, a: &JobArgs) -> Result<Outcome> {
                     "created_at": troupe_core::now(),
                 }));
             }
-            // Reconcile the run's cost with the actual charge, when the job
-            // belongs to a run.
+            // media.video added the estimate to the run when the job was
+            // submitted. Reconcile the run's cost with the actual charge by
+            // adding only the difference (adding the whole actual on top of
+            // the estimate would count the job twice).
             if let (Some(run), Some(actual)) = (&row.run_id, status.cost) {
                 let _ = ctx.store.add_run_cost(run, actual - row.estimated_usd);
             }
@@ -726,4 +745,41 @@ pub fn invoke(ctx: &Ctx, id: &str, args: Value) -> Result<troupe_core::InvokeRes
 /// Which surface a ctx is on, for tests and the CLI.
 pub fn human_cli_ctx(store: std::sync::Arc<troupe_core::Store>, paths: std::sync::Arc<troupe_core::Paths>, settings: std::sync::Arc<troupe_core::Settings>) -> Ctx {
     Ctx::new(store, paths, settings, troupe_core::Actor::human(Surface::Cli), Surface::Cli)
+}
+
+#[cfg(test)]
+mod reference_tests {
+    use super::*;
+    use std::sync::Arc;
+
+    fn ctx_in(dir: &std::path::Path) -> Ctx {
+        Ctx::new(
+            Arc::new(troupe_core::Store::open_in_memory().unwrap()),
+            Arc::new(troupe_core::Paths::rooted(dir)),
+            Arc::new(troupe_core::Settings::default()),
+            troupe_core::Actor::human(troupe_core::Surface::Cli),
+            troupe_core::Surface::Cli,
+        )
+    }
+
+    #[test]
+    fn a_local_reference_becomes_a_data_url_and_an_oversized_file_is_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let c = ctx_in(dir.path());
+        std::fs::create_dir_all(c.paths.outputs()).unwrap();
+        let small = c.paths.outputs().join("small.png");
+        std::fs::write(&small, b"\x89PNG small").unwrap();
+        let url = resolve_reference(&c, "/api/media/small.png");
+        assert!(url.starts_with("data:image/png;base64,"), "{url}");
+        // A file above the inline cap is returned as the original reference.
+        let big = c.paths.outputs().join("big.png");
+        let f = std::fs::File::create(&big).unwrap();
+        f.set_len(MAX_INLINE_REFERENCE_BYTES + 1).unwrap();
+        assert_eq!(resolve_reference(&c, &big.display().to_string()), big.display().to_string());
+        // Only files under the troupe home are read; outside paths pass through.
+        let outside = std::env::temp_dir().join("troupe_outside_ref.png");
+        std::fs::write(&outside, b"x").unwrap();
+        assert_eq!(resolve_reference(&c, &outside.display().to_string()), outside.display().to_string());
+        let _ = std::fs::remove_file(outside);
+    }
 }

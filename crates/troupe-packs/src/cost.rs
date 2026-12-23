@@ -51,6 +51,49 @@ impl CostRow {
     }
 }
 
+/// Parse one CSV line back into a `CostRow` (the inverse of `to_csv_line`).
+/// Returns None when the line is not a ledger row (header, blank, wrong shape).
+pub fn parse_csv_line(line: &str) -> Option<CostRow> {
+    // A quoted field may contain commas; split on commas outside quotes.
+    let mut fields: Vec<String> = Vec::with_capacity(9);
+    let mut cur = String::new();
+    let mut in_quotes = false;
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' if in_quotes && chars.peek() == Some(&'"') => { cur.push('"'); chars.next(); }
+            '"' => in_quotes = !in_quotes,
+            ',' if !in_quotes => { fields.push(std::mem::take(&mut cur)); }
+            _ => cur.push(c),
+        }
+    }
+    fields.push(cur);
+    if fields.len() != 9 {
+        return None;
+    }
+    let units: f64 = fields[5].parse().ok()?;
+    let usd: f64 = fields[6].parse().ok()?;
+    let retries: u32 = fields[7].parse().ok()?;
+    Some(CostRow {
+        clip_id: fields[0].clone(),
+        character_id: fields[1].clone(),
+        stage: fields[2].clone(),
+        provider: fields[3].clone(),
+        model: fields[4].clone(),
+        units,
+        usd,
+        retries,
+        timestamp: fields[8].clone(),
+    })
+}
+
+/// Every ledger row for one clip id, oldest first (for re-render without
+/// re-spending: a previous run of the same script already paid for these).
+pub fn rows_for_clip(ctx: &Ctx, clip_id: &str) -> Vec<CostRow> {
+    let Ok(text) = std::fs::read_to_string(cost_log_path(ctx)) else { return Vec::new() };
+    text.lines().filter_map(parse_csv_line).filter(|r| r.clip_id == clip_id).collect()
+}
+
 /// The csv path: `data/cost_log.csv` under the troupe home.
 pub fn cost_log_path(ctx: &Ctx) -> PathBuf {
     ctx.paths.root.join("data").join("cost_log.csv")
@@ -189,5 +232,17 @@ mod tests {
         assert_eq!(rows[0]["stage"], "still");
         assert!((rows[0]["usd"].as_f64().unwrap() - 0.03).abs() < 1e-9);
         assert_eq!(read_rows(&ctx, None).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_ledger_line_round_trips() {
+        let row = CostRow { clip_id: "c1".into(), character_id: "margo".into(), stage: "video, anchor".into(), provider: "beatapi".into(), model: "muse".into(), units: 5.0, usd: 0.25, retries: 0, timestamp: "2026-01-01T00:00:00Z".into() };
+        let line = row.to_csv_line();
+        let back = parse_csv_line(&line).unwrap();
+        assert_eq!(back.clip_id, "c1");
+        assert_eq!(back.stage, "video, anchor", "a quoted comma survives");
+        assert!((back.usd - 0.25).abs() < 1e-9);
+        assert!(parse_csv_line(COLUMNS).is_none(), "the header is not a row");
+        assert!(parse_csv_line("").is_none());
     }
 }

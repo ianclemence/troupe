@@ -17,8 +17,8 @@ The director does not spend anything to decide. The estimate in the run's metada
 
 ## Modes
 
-- **`plan_first`** (the default). The order for the next piece of work is queued as a `production.produce` approval. The run stops in `waiting_for_approval` with a token; you press **Review** on the bar at the bottom right, check the plan and approve it. Nothing is spent before you approve.
-- **`go`**. The director runs `production.produce` at once and reports what it produced. Every limit below still applies. Publishing is never automatic: `studio.publish` stays human-only and must be approved on its own.
+- **`plan_first`** (the default). The order for the next piece of work is queued as a `production.produce` approval. The run stops in `waiting_for_approval` with a token; you press **Review** on the bar at the bottom right, check the plan and approve it. Nothing is spent before you approve. There is one waiting plan per automation: when the next run is due and the old plan was never approved, the old token is marked `superseded` and a fresh plan replaces it, so approvals never pile up for work the director has moved past.
+- **`go`**. The director runs `production.produce` at once and reports what it produced. It spends without anyone in the loop, so `go` requires a positive `budget_usd` and also has a hard ceiling: one automation spends at most `min(budget_usd, $2.00)` of its own runs per UTC day. Every limit below still applies. Publishing is never automatic: `studio.publish` stays human-only and must be approved on its own.
 
 ## Limits
 
@@ -26,8 +26,8 @@ The director checks four limits before anything starts. Each limit check is skip
 
 1. **One run at a time.** A run never starts while the last run automation started is still `active`, `video_pending`, `planning` or `producing`. A run waiting for your approval does not block the next one.
 2. **Runs per day.** At most `max_runs_per_day` runs start per day (default 3, at most 50). Only runs whose mode is `automation:<id>` count, so your own manual runs do not use the allowance.
-3. **Budget.** The next estimate plus recorded spend must fit the automation's `budget_usd`, or the settings budget cap when the automation has none. Otherwise the run is skipped and says why.
-4. **Failures.** After `max_failures` (default 2, at most 20) failed runs in a row, automation pauses itself and shows the error on its row. A successful run resets the count.
+3. **Budget.** The next estimate plus recorded spend must fit the automation's `budget_usd`, or the settings budget cap when the automation has none. A per-automation `budget_usd` counts only that automation's own runs (`automation:<id>`); the settings cap always counts all spend. Otherwise the run is skipped and says why. In `go` mode the automation's own spend since midnight UTC must also stay within `min(budget_usd, $2.00)`.
+4. **Failures.** A failed run marks that run `failed` with the error on it and increments the failure count. At `max_failures` (default 2, at most 20) consecutive failures the automation is paused in the same tick that recorded the failure and shows the error on its row, rather than waiting for the next one. A successful run resets the count.
 
 ## Schedules
 

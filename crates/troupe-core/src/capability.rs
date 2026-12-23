@@ -228,6 +228,9 @@ pub struct Capability {
     pub human_only: bool,
     /// Whether repeating the call is harmless.
     pub idempotent: bool,
+    /// When true, a call without an idempotency key is refused instead of run:
+    /// the key is what makes a retry safe, so the caller must supply one.
+    pub requires_idempotency_key: bool,
     pub handler: Arc<dyn Handlers>,
 }
 
@@ -245,6 +248,7 @@ impl Capability {
             agent_safe: false,
             human_only: false,
             idempotent: false,
+            requires_idempotency_key: false,
         }
     }
 }
@@ -261,6 +265,7 @@ pub struct CapabilityBuilder {
     agent_safe: bool,
     human_only: bool,
     idempotent: bool,
+    requires_idempotency_key: bool,
 }
 
 impl CapabilityBuilder {
@@ -300,6 +305,12 @@ impl CapabilityBuilder {
         self.idempotent = v;
         self
     }
+    /// Refuse calls that arrive without an idempotency key (the capability
+    /// creates something or spends, so a retry must be able to dedupe it).
+    pub fn requires_idempotency_key(mut self, v: bool) -> Self {
+        self.requires_idempotency_key = v;
+        self
+    }
     pub fn id(&self) -> &str {
         &self.id
     }
@@ -332,6 +343,7 @@ impl CapabilityBuilder {
             agent_safe: self.agent_safe,
             human_only: self.human_only,
             idempotent: self.idempotent,
+            requires_idempotency_key: self.requires_idempotency_key,
             handler,
         }
     }
