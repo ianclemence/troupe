@@ -996,6 +996,21 @@
     .pills .tab-pill.on { background: var(--surface-3); }
     #gen-grid { gap: 10px; }
   }
+
+  /* One surface, one outline: floating bars and dialog sections are flat.
+     Depth comes from fill contrast (bar < pill < button), never nested rings. */
+  .tasks { border: 0; box-shadow: 0 16px 40px -16px rgba(0, 0, 0, .7); padding: 6px; }
+  .task { background: transparent; border: 0; padding: 4px 4px 4px 12px; min-height: 0; }
+  .task:hover { background: rgba(255, 255, 255, .05); }
+  .task.warn { background: transparent; border: 0; }
+  .task-x { border: 0; background: rgba(255, 255, 255, .14); min-height: 36px; padding: 8px 16px; }
+  .task-x:hover { background: rgba(255, 255, 255, .22); }
+  .mode-tabs { border: 0; }
+  .mode-tab { border: 0; }
+  .mode-tab.on { border: 0; background: var(--surface-3); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+  #approval-plan-host .plan { border: 0; background: transparent; padding: 2px 0 0; }
+  #approval-plan-host .cap { background: rgba(255, 255, 255, .07); border: 0; color: var(--fg); font-family: inherit; border-radius: 999px; padding: 4px 10px; }
+  #approval-plan-host .pill { border: 0; }
 </style>
 </head>
 <body>
