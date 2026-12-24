@@ -69,7 +69,7 @@
   * { scrollbar-width: thin; scrollbar-color: #27272a transparent; }
   *::-webkit-scrollbar { width: 10px; height: 10px; }
   *::-webkit-scrollbar-thumb { background: #27272a; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
-  :focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+  :focus-visible { outline: none; outline-offset: 2px; }
   .grow { flex: 1; min-width: 0; }
   .muted { color: var(--muted); }
   .dim { color: var(--dim); }
@@ -980,7 +980,7 @@
   .gen-overlay { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 24px 12px 10px; background: linear-gradient(180deg, transparent 30%, rgba(4, 6, 10, .78) 92%); color: #fff; pointer-events: none; }
   .gen-overlay .prompt-line { font-size: 12.5px; line-height: 1.42; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .55); }
   .gen-overlay .gen-sub { display: flex; gap: 10px; margin-top: 4px; font-size: 11px; color: rgba(255, 255, 255, .72); font-variant-numeric: tabular-nums; }
-  .gen-card:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: 2px; }
+  .gen-card:focus-visible { outline: none; outline-offset: 2px; }
   .asset-card { border-radius: 16px; border: 1px solid rgba(255, 255, 255, .09); background: var(--surface-2); }
   .asset-thumb img, .asset-thumb video { transition: transform .35s var(--ease-out); }
   .tab-pill { border-radius: 999px; }
