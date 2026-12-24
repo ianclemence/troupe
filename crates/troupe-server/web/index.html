@@ -1234,6 +1234,7 @@
     errCircle: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
     alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
     send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+    share2: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/>',
     wand: '<path d="m21.6 3.4-1-1a1 1 0 0 0-1.4 0L2.4 19.2a1 1 0 0 0 0 1.4l1 1a1 1 0 0 0 1.4 0L21.6 4.8a1 1 0 0 0 0-1.4z"/><path d="m14 6 4 4"/>',
     arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
     dots: '<circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>',
@@ -1954,6 +1955,7 @@
       html += navItem('elements', 'Characters', 'users');
       html += navItem('cast', 'Scripts & clips', 'clapper');
       html += navItem('favorites', 'Favorites', 'star');
+      html += navItem('posts', 'Posts', 'send');
       html += '<div class="section-label"><button type="button" data-action="toggle-tools" aria-expanded="' + (SIDEBAR_TOOLS_OPEN ? 'true' : 'false') + '"><span class="chev">' + icon('chevRight', 11) + '</span>Tools</button></div>';
       html += '<div class="studio-list' + (SIDEBAR_TOOLS_OPEN ? '' : ' collapsed') + '">';
       STUDIOS.forEach(function (st) {
@@ -2006,7 +2008,7 @@
     var l = state.ledger || {}; var total = num(l.total_usd, 0), cap = num(l.cap_usd, 0);
     var row = function (view, label, ic) { return '<button type="button" class="nav-item' + (state.view === view ? ' active' : '') + '" data-nav="' + view + '"><span class="ic">' + icon(ic, 18) + '</span><span class="text">' + esc(label) + '</span></button>'; };
     var html = '<div class="sheet-handle"></div>' +
-      row('elements', 'Characters', 'users') + row('cast', 'Scripts & clips', 'film') + row('favorites', 'Favorites', 'star') + row('providers', 'Providers', 'server') +
+      row('elements', 'Characters', 'users') + row('cast', 'Scripts & clips', 'film') + row('favorites', 'Favorites', 'star') + row('posts', 'Posts', 'send') + row('providers', 'Providers', 'server') +
       '<div class="sheet-title">Tools</div><div class="sheet-tools">' + STUDIOS.map(function (st) { return row(st[0], st[1], st[2]); }).join('') + '</div>' +
       '<div class="sheet-title">Spend</div><div class="card pad" style="display:flex;justify-content:space-between;align-items:center"><span class="muted">$' + total.toFixed(2) + ' of $' + cap.toFixed(2) + '</span><a class="btn sm" href="/guide" target="_blank" rel="noopener">' + icon('book', 13) + 'Guide</a></div>' +
       '<button type="button" class="btn wide" style="margin-top:12px" data-action="close-sheet">Done</button>';
@@ -2092,7 +2094,7 @@
   function viewTitle() {
     var v = state.view;
     if (STUDIO_LABELS[v]) return STUDIO_LABELS[v];
-    var map = { home: 'Home', generations: 'Generations', assets: 'Assets', elements: 'Characters', favorites: 'Favorites', projects: 'Projects', project: 'Project', spend: 'Spend', pricing: 'Spend', cast: 'Scripts & clips', providers: 'Providers' };
+    var map = { home: 'Home', generations: 'Generations', assets: 'Assets', elements: 'Characters', favorites: 'Favorites', posts: 'Posts', projects: 'Projects', project: 'Project', spend: 'Spend', pricing: 'Spend', cast: 'Scripts & clips', providers: 'Providers' };
     return map[v] || 'Home';
   }
   function syncViewTitle() {
@@ -2707,6 +2709,113 @@
     var qi = $('#gen-query');
     if (qi) qi.addEventListener('input', debounce(function () { state.genQuery = qi.value; renderGenerations(favOnly); var q2 = $('#gen-query'); if (q2) { q2.focus(); try { q2.setSelectionRange(q2.value.length, q2.value.length); } catch (e) {} } }, 220));
   }
+  /* Share a file with the OS share sheet when available (caption as text, file
+     attached); never put the token-bearing media URL into shared text. */
+  async function shareAsset(a, url) {
+    var caption = '';
+    try { var m = typeof a.meta === 'string' ? JSON.parse(a.meta) : a.meta; if (m && m.caption) caption = str(m.caption); } catch (e) {}
+    if (!caption) caption = str(a.prompt || '');
+    var fname = (str(a.path) || 'troupe-file').split(/[\\/]/).pop();
+    try {
+      if (url && navigator.share) {
+        try {
+          var res = await fetch(url); var blob = await res.blob();
+          var file = new File([blob], fname || 'troupe-file', { type: blob.type || 'application/octet-stream' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: caption }); return; }
+        } catch (e) { if (e && e.name === 'AbortError') return; }
+        try { await navigator.share({ title: 'troupe', text: caption }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+    } catch (e) {}
+    if (caption) copyText(caption, 'Caption');
+    toast('info', 'Download to share', 'Caption copied. Use Open file or Download to save the clip, then share it anywhere.');
+  }
+
+  /* Publish/schedule one file to connected accounts. One dialog, one approval. */
+  async function openPublishDialog(opts) {
+    opts = opts || {};
+    var accounts = [], platforms = [];
+    try { var ar = await invoke('social.accounts', {}); if (ar.outcome) accounts = arr(ar.outcome.data.accounts); } catch (e) {}
+    try { var sr = await invoke('social.status', {}); if (sr.outcome) platforms = arr(sr.outcome.data.platforms); } catch (e) {}
+    var options = [];
+    accounts.forEach(function (a) { options.push({ id: a.id, platform: a.platform, label: a.label }); });
+    platforms.forEach(function (pf) { if (pf.configured && !accounts.some(function (a) { return a.platform === pf.platform; })) options.push({ id: null, platform: pf.platform, label: pf.platform + ' (environment token)' }); });
+    var body = '';
+    if (!options.length) {
+      body = '<p class="muted">No social account is connected yet. Connect TikTok, YouTube or Instagram in Providers — paste a token once and posting works from here.</p>';
+    } else {
+      body += '<div class="field"><label for="pub-caption">Caption</label><textarea class="textarea" id="pub-caption" rows="3">' + esc(opts.caption || '') + '</textarea><p class="form-note">Posted as-is; the AI label is already in the caption when disclosure is on.</p></div>';
+      body += '<div class="field"><label>Post to</label><div style="display:flex;flex-direction:column;gap:8px">' + options.map(function (o, i) {
+        return '<label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" class="pub-acct" value="' + i + '" checked> <span>' + esc(o.label) + '</span> <span class="dim" style="text-transform:capitalize">' + esc(o.platform) + '</span></label>';
+      }).join('') + '</div></div>';
+      body += '<div class="field-row"><div class="field"><label for="pub-vis">Visibility</label><select class="select" id="pub-vis"><option value="public">Public</option><option value="private">Private</option><option value="friends">Friends (TikTok)</option><option value="unlisted">Unlisted (YouTube)</option></select></div>' +
+        '<div class="field"><label><input type="checkbox" id="pub-sched"> Schedule for later</label><input class="input" id="pub-when" type="datetime-local" disabled></div></div>';
+      body += '<p class="form-note">' + icon('lock', 12) + ' Approving runs exactly these posts. Instagram also needs its video at a public link — troupe will tell you if that is missing.</p>';
+    }
+    var entry = openModal({
+      title: 'Publish', subtitle: opts.file ? 'One approval covers every account you tick.' : '', size: 'lg', html: body,
+      footer: '<span class="left"></span>' + btnHtml('Cancel', 'ghost', 'data-close') + (options.length ? btnHtml('Post now', 'primary', 'data-pub-go="1"', 'send') : btnHtml('Connect accounts', 'primary', 'data-pub-providers="1"', 'plus')),
+      onMount: function (el, entry2) {
+        var sc = el.querySelector('#pub-sched'), when = el.querySelector('#pub-when'), goBtn = el.querySelector('[data-pub-go]');
+        if (sc && when) sc.addEventListener('change', function () { when.disabled = !sc.checked; if (goBtn) goBtn.querySelector('.lbl').textContent = sc.checked ? 'Schedule post' : 'Post now'; });
+        var pv = el.querySelector('[data-pub-providers]');
+        if (pv) pv.addEventListener('click', function () { entry2.close(); go('providers'); });
+        if (goBtn) goBtn.addEventListener('click', async function () {
+          var sel = Array.prototype.slice.call(el.querySelectorAll('.pub-acct:checked')).map(function (c) { return options[+c.getAttribute('value')]; });
+          if (!sel.length) { toast('err', 'Pick at least one account', 'Tick an account to post to.'); return; }
+          var callee = { caption: val('pub-caption'), accounts: sel.map(function (o) { return { platform: o.platform, account_id: o.id, visibility: val('pub-vis') || 'public' }; }) };
+          if (opts.file) callee.file = opts.file;
+          if (opts.run) callee.run = opts.run;
+          var scheduled = !!(sc && sc.checked && when && when.value);
+          if (scheduled) callee.schedule_at = new Date(when.value).toISOString();
+          setBusy(goBtn, true, scheduled ? 'Scheduling…' : 'Posting…');
+          var r = await invoke('social.post', callee, { key: newIdemKey() });
+          var res = await handleInvokeResult(r, { capability: 'social.post', args: callee, successTitle: scheduled ? 'Post scheduled' : 'Posted' });
+          setBusy(goBtn, false, scheduled ? 'Schedule post' : 'Post now');
+          if (res.error) { toast('err', 'Could not post', res.error); return; }
+          if (res.outcome) {
+            var results = arr(res.outcome.data && res.outcome.data.results);
+            var ok = results.filter(function (x) { return x.posted || x.status === 'scheduled'; }).length;
+            entry2.close();
+          }
+        });
+      }
+    });
+    return entry;
+  }
+
+  /* Posts: scheduled queue, published history, failures. */
+  async function renderPosts() {
+    var view = $('#view');
+    view.innerHTML = '<div class="view-inner"><div class="loader"><span class="spin"></span>Loading your posts…</div></div>';
+    var posts = [];
+    try { var r = await invoke('social.scheduled', {}); if (r.outcome) posts = arr(r.outcome.data.posts); } catch (e) { view.innerHTML = errorState('Could not load posts', e); return; }
+    var upcoming = posts.filter(function (x) { return x.status === 'scheduled' || x.status === 'posting'; });
+    var done = posts.filter(function (x) { return x.status === 'posted'; });
+    var failed = posts.filter(function (x) { return x.status === 'failed'; });
+    var row = function (x, acts) {
+      var when = x.status === 'posted' ? dateTimeStr(x.updated_at || x.publish_at) : dateTimeStr(x.publish_at);
+      return '<div class="card pad" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">' +
+        '<div class="grow" style="min-width:200px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + esc(x.platform) + '</b><span class="dim">' + esc(x.account_label || '') + '</span><span class="pill">' + esc(x.visibility || 'public') + '</span></div>' +
+        '<div class="dim" style="font-size:12.5px;margin-top:3px">' + esc((str(x.file) || '').split(/[\\/]/).pop()) + ' · ' + esc(when) + '</div>' +
+        (x.error ? '<div style="font-size:12.5px;color:var(--red);margin-top:3px">' + esc(x.error) + '</div>' : '') +
+        (x.caption ? '<div style="font-size:13px;margin-top:3px">' + esc(str(x.caption).slice(0, 140)) + '</div>' : '') + '</div>' + acts + '</div>';
+    };
+    var html = '<div class="view-inner">';
+    html += '<div class="page-head"><div><h2>Posts</h2><p>Everything you publish from troupe: what is queued, what went out, and what failed.</p></div></div>';
+    html += '<div class="section-head"><div><h3>Upcoming</h3></div></div>';
+    html += upcoming.length ? upcoming.map(function (x) { return row(x, btnHtml('Cancel', 'sm', 'data-post-cancel="' + esc(str(x.id)) + '"', 'x')); }).join('') : '<p class="form-note" style="margin-bottom:16px">Nothing scheduled. Publish a reel or asset and choose “Schedule for later”.</p>';
+    html += '<div class="section-head" style="margin-top:26px"><div><h3>Published</h3></div></div>';
+    html += done.length ? done.map(function (x) { return row(x, x.post_url ? '<a class="btn sm" href="' + esc(str(x.post_url)) + '" target="_blank" rel="noopener">View post</a>' : '<span class="mono dim">' + esc(str(x.post_id || '')) + '</span>'); }).join('') : '<p class="form-note" style="margin-bottom:16px">Nothing posted yet.</p>';
+    if (failed.length) {
+      html += '<div class="section-head" style="margin-top:26px"><div><h3>Failed</h3></div></div>';
+      html += failed.map(function (x) { return row(x, ''); }).join('');
+    }
+    var cancelled = posts.filter(function (x) { return x.status === 'cancelled'; }).length;
+    if (cancelled) html += '<p class="form-note" style="margin-top:14px">' + cancelled + ' cancelled post(s) kept for the record.</p>';
+    html += '</div>';
+    view.innerHTML = html;
+  }
+
   function openAssetModal(id) {
     var a = state.assets.filter(function (x) { return str(x.id) === id; })[0]; if (!a) return;
     var k = assetKind(a); var url = mediaUrl(a.path);
@@ -2729,11 +2838,13 @@
     var fav = isFav(a.id);
     openModal({
       title: str(a.kind) ? (str(a.kind).charAt(0).toUpperCase() + str(a.kind).slice(1)) : 'Generation', size: 'lg', html: body,
-      footer: '<span class="left">' + esc(dateStr(a.created_at)) + '</span>' + (url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + icon('eye', 15) + '<span class="lbl">Open file</span></a>' : '') + (a.prompt ? btnHtml('Copy prompt', 'outline', 'data-copyprompt="1"', 'copy') : '') + (a.run_id ? btnHtml('Open in UGC Reel', 'outline', 'data-open-reel="' + esc(str(a.run_id)) + '"', 'film') : '') + btnHtml(fav ? 'Unfavorite' : 'Favorite', '', 'data-favmodal="' + esc(a.id) + '"', 'star') + btnHtml('Close', 'primary', 'data-close'),
+      footer: '<span class="left">' + esc(dateStr(a.created_at)) + '</span>' + (url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + icon('eye', 15) + '<span class="lbl">Open file</span></a>' : '') + ((k === 'video' || k === 'render' || k === 'image') ? btnHtml('Publish', 'primary', 'data-publish-asset="1"', 'send') + btnHtml('Share', '', 'data-share-asset="1"', 'share2') : '') + (a.prompt ? btnHtml('Copy prompt', 'outline', 'data-copyprompt="1"', 'copy') : '') + (a.run_id ? btnHtml('Open in UGC Reel', 'outline', 'data-open-reel="' + esc(str(a.run_id)) + '"', 'film') : '') + btnHtml(fav ? 'Unfavorite' : 'Favorite', '', 'data-favmodal="' + esc(a.id) + '"', 'star') + btnHtml('Close', 'primary', 'data-close'),
       onMount: function (el, entry) {
         var cp = el.querySelector('[data-copyprompt]'); if (cp) cp.addEventListener('click', function () { copyText(str(a.prompt), 'Prompt'); });
         var fm = el.querySelector('[data-favmodal]'); if (fm) fm.addEventListener('click', function () { var on = toggleFav(a.id); fm.querySelector('.lbl').textContent = on ? 'Unfavorite' : 'Favorite'; toast('ok', on ? 'Added to favorites' : 'Removed from favorites', '', 1800); if (state.view === 'generations' || state.view === 'favorites') renderGenerations(state.view === 'favorites'); });
         var orl = el.querySelector('[data-open-reel]'); if (orl) orl.addEventListener('click', function () { entry.close(); var rid = orl.getAttribute('data-open-reel'); showReel(rid); });
+        var pub = el.querySelector('[data-publish-asset]'); if (pub) pub.addEventListener('click', function () { entry.close(); openPublishDialog({ file: a.path, run: a.run_id || null, caption: (meta && isObj(meta) && meta.caption) || a.prompt || '' }); });
+        var shr = el.querySelector('[data-share-asset]'); if (shr) shr.addEventListener('click', function () { shareAsset(a, url); });
       }
     });
   }
@@ -4360,6 +4471,9 @@
       st = rr && rr.outcome ? rr.outcome.data : null;
       if (!st) throw new Error('provider.status returned no data');
     } catch (e) { view.innerHTML = errorState('Could not load providers', e); return; }
+    var soc = { platforms: [], accounts: [] };
+    try { var sr2 = await invoke('social.accounts', {}); if (sr2.outcome) soc.accounts = arr(sr2.outcome.data.accounts); } catch (e) {}
+    try { var ss2 = await invoke('social.status', {}); if (ss2.outcome) soc.platforms = arr(ss2.outcome.data.platforms); } catch (e) {}
     state.providersData = st;
     var asg = st.assignments || {};
     var provs = st.providers || [];
@@ -4381,6 +4495,24 @@
       html += '</section>';
     });
     html += '</div>';
+
+    // ---- social accounts ----
+    html += '<div class="section-head" style="margin-top:34px"><div><h3>Social accounts</h3><p>Connect TikTok, YouTube and Instagram once, then publish or schedule from any reel or asset. Tokens live in an owner-only file on this computer and are never shown again. Environment tokens (TIKTOK_ACCESS_TOKEN, YOUTUBE_ACCESS_TOKEN, IG_ACCESS_TOKEN + IG_USER_ID) also work.</p></div></div>';
+    [['tiktok', 'TikTok', 'Your TikTok access token'], ['youtube', 'YouTube', 'Your YouTube Data API token'], ['instagram', 'Instagram', 'Your Graph API token']].forEach(function (sp) {
+      var pf = (soc.platforms || []).filter(function (x) { return x.platform === sp[0]; })[0] || {};
+      var mine = (soc.accounts || []).filter(function (x) { return x.platform === sp[0]; });
+      html += '<section class="card pad" style="margin-bottom:12px">';
+      html += '<div class="provider-head"><div class="provider-title"><span class="provider-dot ' + (pf.configured ? 'on' : '') + '"></span><h3>' + esc(sp[1]) + '</h3>' + (pf.configured ? '<span class="pill green">Connected</span>' : '<span class="pill">Not connected</span>') + '</div></div>';
+      mine.forEach(function (a) {
+        html += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><b style="font-size:13.5px">' + esc(a.label) + '</b><span class="mono dim" style="font-size:12px">' + esc(a.token_hint || '') + '</span>' + (a.user_id ? '<span class="dim" style="font-size:12px">user ' + esc(a.user_id) + '</span>' : '') + '<span class="grow"></span>' + btnHtml('Disconnect', 'sm', 'data-social-disconnect="' + esc(str(a.id)) + '"', 'x') + '</div>';
+      });
+      if (pf.configured && !mine.length) html += '<p class="form-note" style="margin-top:10px">Connected by environment token.</p>';
+      html += '<div class="provider-field" style="margin-top:12px"><label for="soc-label-' + sp[0] + '">Label <span class="hint">optional, to tell accounts apart</span></label><input class="input" id="soc-label-' + sp[0] + '" placeholder="e.g. Main account"></div>';
+      html += '<div class="provider-field"><label for="soc-token-' + sp[0] + '">' + esc(sp[2]) + '</label><div class="provider-key-row"><input class="input" id="soc-token-' + sp[0] + '" type="password" autocomplete="off" placeholder="paste token">' +
+        (sp[0] === 'instagram' ? '<input class="input" id="soc-user-instagram" placeholder="IG user id" aria-label="Instagram user id" style="max-width:180px">' : '') +
+        btnHtml('Connect', 'primary', 'data-social-connect="' + sp[0] + '"', 'plus') + '</div></div>';
+      html += '</section>';
+    });
 
     // ---- model assignments ----
     var anyKey = (st.providers || []).some(function (pv) { return pv.configured; });
@@ -4570,7 +4702,7 @@
   async function go(view) {
     closePopover();
     if (!view) view = 'home';
-    if (STUDIO_LABELS[view] === undefined && !['home', 'generations', 'assets', 'elements', 'favorites', 'projects', 'project', 'cast', 'providers'].includes(view)) view = 'home';
+    if (STUDIO_LABELS[view] === undefined && !['home', 'generations', 'assets', 'elements', 'favorites', 'posts', 'projects', 'project', 'cast', 'providers'].includes(view)) view = 'home';
     state.view = view;
     state.genOffset = 0;
     renderSidebar(); renderTopbar();
@@ -4588,6 +4720,7 @@
       else if (view === 'projects') { state.projectsLoaded = false; await renderProjects(); }
       else if (view === 'cast') { await renderCast(); }
       else if (view === 'spend' || view === 'pricing') { await go('providers'); return; }
+      else if (view === 'posts') { await renderPosts(); }
       else if (view === 'providers') { if (!state.models.loaded && !state.models.loading) loadModels().catch(function () {}); try { await loadLedger(); } catch (e) {} await renderProviders(); }
       else if (STUDIO_LABELS[view]) { if (view === 'soul-id') state.personasLoaded = true; if (['ugc-reel', 'marketing', 'ads-studio', 'faceless'].indexOf(view) >= 0) state.personasLoaded = false; await renderStudio(view); }
     syncViewTitle();
@@ -4649,6 +4782,42 @@
     var mediaUse = t.closest('[data-media-use]'); if (mediaUse) { var aid = mediaUse.getAttribute('data-media-use'); var target = mediaUse.getAttribute('data-media-target'); var a = (state.assets || []).filter(function (x) { return str(x.id) === aid; })[0]; if (a) { setMediaField(target, mediaUrl(a.path), 'From Generations'); closeTopModal(); } return; }
     var attachRm = t.closest('[data-attach-remove]'); if (attachRm) { state.gen.attachments.splice(parseInt(attachRm.getAttribute('data-attach-remove'), 10), 1); renderComposerDynamic(); return; }
     var hookSave = t.closest('[data-hook-save]'); if (hookSave) { saveHookFormat(hookSave); return; }
+    var socConn = t.closest('[data-social-connect]');
+    if (socConn) {
+      var pf = socConn.getAttribute('data-social-connect');
+      var tokEl = $('#soc-token-' + pf);
+      var token = tokEl ? tokEl.value.trim() : '';
+      if (!token) { toast('err', 'Token required', 'Paste the access token first.'); if (tokEl) tokEl.focus(); return; }
+      var cargs = { platform: pf, label: val('soc-label-' + pf) || null, access_token: token };
+      if (pf === 'instagram') cargs.user_id = val('soc-user-instagram') || null;
+      setBusy(socConn, true, 'Connecting…');
+      invoke('social.connect', cargs).then(function (r) { return handleInvokeResult(r, { capability: 'social.connect', args: cargs, successTitle: 'Account connected' }); }).then(function (res) {
+        setBusy(socConn, false, 'Connect');
+        if (res && res.outcome) renderProviders();
+        else if (res && res.error) toast('err', 'Could not connect', res.error);
+      }).catch(function (e) { setBusy(socConn, false, 'Connect'); toast('err', 'Could not connect', e.message || String(e)); });
+      return;
+    }
+    var socDisc = t.closest('[data-social-disconnect]');
+    if (socDisc) {
+      var dargs = { account_id: socDisc.getAttribute('data-social-disconnect') };
+      setBusy(socDisc, true, 'Disconnecting…');
+      invoke('social.disconnect', dargs, { key: newIdemKey() }).then(function (r) { return handleInvokeResult(r, { capability: 'social.disconnect', args: dargs, successTitle: 'Account disconnected' }); }).then(function (res) {
+        setBusy(socDisc, false, 'Disconnect');
+        if (res && res.outcome) renderProviders();
+        else if (res && res.error) toast('err', 'Could not disconnect', res.error);
+      }).catch(function (e) { setBusy(socDisc, false, 'Disconnect'); toast('err', 'Could not disconnect', e.message || String(e)); });
+      return;
+    }
+    var postCancel = t.closest('[data-post-cancel]');
+    if (postCancel) {
+      var xargs = { id: postCancel.getAttribute('data-post-cancel') };
+      invoke('social.cancel_schedule', xargs).then(function (r) { return handleInvokeResult(r, { capability: 'social.cancel_schedule', args: xargs, successTitle: 'Post cancelled' }); }).then(function (res) {
+        if (res && res.outcome) renderPosts();
+        else if (res && res.error) toast('err', 'Could not cancel', res.error);
+      }).catch(function (e) { toast('err', 'Could not cancel', e.message || String(e)); });
+      return;
+    }
     var provSave = t.closest('[data-prov-save]'); if (provSave) { saveProviderRole(provSave.getAttribute('data-prov-save'), provSave); return; }
     var provKey = t.closest('[data-prov-key]'); if (provKey) { saveProviderKey(provKey.getAttribute('data-prov-key'), false, provKey); return; }
     var provKeyClear = t.closest('[data-prov-key-clear]'); if (provKeyClear) { saveProviderKey(provKeyClear.getAttribute('data-prov-key-clear'), true, provKeyClear); return; }

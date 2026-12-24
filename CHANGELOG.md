@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.1.2] - 2026-12-24
+
+The last mile: connected accounts, posting, scheduling, and a content manager — Post Bridge-style
+distribution built into troupe, on top of the creation studio.
+
+### Added
+
+- **Connected social accounts.** Connect TikTok, YouTube, and Instagram in Providers (paste a
+  token once; stored in an owner-only `social.env` in your troupe folder, only ever shown
+  masked). Multiple accounts per platform, each labelled; environment tokens still work.
+- **Publish dialog.** From any reel or asset: pick accounts, set visibility per post (public
+  by default — no more hardcoded private/self-only), edit the caption, post now or schedule.
+  One approval covers the batch. `studio.publish` gains the same visibility choice.
+- **Scheduling.** `social.post` with `schedule_at` queues posts; the server tick publishes
+  them when due (30s cadence, same loop as automations). Cancel from the Posts view.
+- **Posts content manager.** Sidebar + phone More entry: Upcoming (with Cancel), Published
+  (with post links), and Failed (with the reason), all backed by a `scheduled_posts` table.
+- **Post tracking.** TikTok posts check creator-info for allowed privacy levels and poll
+  publish status for the public post URL; YouTube returns its watch URL; every attempt is
+  recorded as a publication asset with visibility and account.
+- **Share** in the asset view: OS share sheet with the file attached where supported,
+  caption copied as fallback (token-bearing media URLs are never shared).
+
+### Fixed
+
+- Approved retries of idempotency-key capabilities (studio.reel, studio.publish, social.post)
+  failed after approval because the replay dropped the key. Approvals now store the key
+  (schema v5 migration) and replay with it; a regression test covers the flow.
+- Windows checkout was blocked by committed test artifacts under a `C:/` path; removed and
+  gitignored. macOS build used a non-existent modifier flag; fixed to `SUPER`.
+
 ## [0.1.1] - 2026-12-24
 
 The guide, rebuilt: a proper documentation reader and a rewritten, task-oriented guide.

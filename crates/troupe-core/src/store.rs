@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::error::Result;
 
-pub const SCHEMA_VERSION: i64 = 4;
+pub const SCHEMA_VERSION: i64 = 5;
 
 pub struct Store {
     conn: Mutex<Connection>,
@@ -82,6 +82,7 @@ pub struct ApprovalRow {
     pub created_at: String,
     pub decided_at: Option<String>,
     pub result: Option<Value>,
+    pub idempotency_key: Option<String>,
 }
 
 impl Store {
@@ -177,7 +178,8 @@ impl Store {
                 state TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 decided_at TEXT,
-                result TEXT
+                result TEXT,
+                idempotency_key TEXT
             );
 
             CREATE TABLE IF NOT EXISTS personas (
@@ -329,8 +331,40 @@ impl Store {
                 updated_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS ix_automations_next ON automations(enabled, next_run_at);
+            CREATE TABLE IF NOT EXISTS scheduled_posts (
+                id TEXT PRIMARY KEY,
+                platform TEXT NOT NULL,
+                account_id TEXT,
+                account_label TEXT,
+                file TEXT NOT NULL,
+                caption TEXT NOT NULL DEFAULT '',
+                visibility TEXT NOT NULL DEFAULT 'public',
+                publish_at TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'scheduled',
+                post_id TEXT,
+                post_url TEXT,
+                error TEXT,
+                run_id TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_scheduled_posts_due ON scheduled_posts(status, publish_at);
             "#,
         )?;
+        // Approvals gained an idempotency_key column after 0.1.0; add it to
+        // databases created before, so queued approvals keep their retry key.
+        {
+            let mut stmt = conn.prepare("PRAGMA table_info(approvals)")?;
+            let cols = stmt.query_map([], |r| r.get::<_, String>(1))?;
+            let mut has = false;
+            for c in cols {
+                if c? == "idempotency_key" { has = true; break; }
+            }
+            drop(stmt);
+            if !has {
+                conn.execute("ALTER TABLE approvals ADD COLUMN idempotency_key TEXT", [])?;
+            }
+        }
         conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(())
     }
@@ -703,6 +737,107 @@ impl Store {
         Ok(out)
     }
 
+    // ---- scheduled posts ---------------------------------------------------
+
+    const SCHEDULED_POST_COLS: &'static str = "id, platform, account_id, account_label, file, caption, visibility, publish_at, status, post_id, post_url, error, run_id, created_at, updated_at";
+
+    fn scheduled_post_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
+        Ok(serde_json::json!({
+            "id": r.get::<_, String>(0)?,
+            "platform": r.get::<_, String>(1)?,
+            "account_id": r.get::<_, Option<String>>(2)?,
+            "account_label": r.get::<_, Option<String>>(3)?,
+            "file": r.get::<_, String>(4)?,
+            "caption": r.get::<_, String>(5)?,
+            "visibility": r.get::<_, String>(6)?,
+            "publish_at": r.get::<_, String>(7)?,
+            "status": r.get::<_, String>(8)?,
+            "post_id": r.get::<_, Option<String>>(9)?,
+            "post_url": r.get::<_, Option<String>>(10)?,
+            "error": r.get::<_, Option<String>>(11)?,
+            "run_id": r.get::<_, Option<String>>(12)?,
+            "created_at": r.get::<_, String>(13)?,
+            "updated_at": r.get::<_, String>(14)?,
+        }))
+    }
+
+    pub fn upsert_scheduled_post(&self, a: &Value) -> Result<()> {
+        let now = now();
+        let id = a.get("id").and_then(Value::as_str).unwrap_or("");
+        if id.is_empty() {
+            return Err(crate::TroupeError::invalid("scheduled post needs an id"));
+        }
+        let conn = self.conn.lock().expect("store lock");
+        conn.execute(
+            "INSERT INTO scheduled_posts (id, platform, account_id, account_label, file, caption, visibility, publish_at, status, post_id, post_url, error, run_id, created_at, updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)
+             ON CONFLICT(id) DO UPDATE SET
+               platform = excluded.platform, account_id = excluded.account_id, account_label = excluded.account_label,
+               file = excluded.file, caption = excluded.caption, visibility = excluded.visibility,
+               publish_at = excluded.publish_at, status = excluded.status, post_id = excluded.post_id,
+               post_url = excluded.post_url, error = excluded.error, run_id = excluded.run_id,
+               updated_at = excluded.updated_at",
+            params![
+                id,
+                a.get("platform").and_then(Value::as_str).unwrap_or(""),
+                a.get("account_id").and_then(Value::as_str),
+                a.get("account_label").and_then(Value::as_str),
+                a.get("file").and_then(Value::as_str).unwrap_or(""),
+                a.get("caption").and_then(Value::as_str).unwrap_or(""),
+                a.get("visibility").and_then(Value::as_str).unwrap_or("public"),
+                a.get("publish_at").and_then(Value::as_str).unwrap_or(""),
+                a.get("status").and_then(Value::as_str).unwrap_or("scheduled"),
+                a.get("post_id").and_then(Value::as_str),
+                a.get("post_url").and_then(Value::as_str),
+                a.get("error").and_then(Value::as_str),
+                a.get("run_id").and_then(Value::as_str),
+                a.get("created_at").and_then(Value::as_str).unwrap_or(&now),
+                now,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_scheduled_post(&self, id: &str) -> Result<Option<Value>> {
+        let conn = self.conn.lock().expect("store lock");
+        let row = conn
+            .query_row(&format!("SELECT {} FROM scheduled_posts WHERE id = ?1", Self::SCHEDULED_POST_COLS), [id], Self::scheduled_post_from_row)
+            .optional()?;
+        Ok(row)
+    }
+
+    pub fn list_scheduled_posts(&self, limit: usize) -> Result<Vec<Value>> {
+        let conn = self.conn.lock().expect("store lock");
+        let mut stmt = conn.prepare(&format!("SELECT {} FROM scheduled_posts ORDER BY publish_at DESC LIMIT ?1", Self::SCHEDULED_POST_COLS))?;
+        let rows = stmt.query_map([limit as i64], Self::scheduled_post_from_row)?;
+        let mut out = Vec::new();
+        for r in rows {
+            out.push(r?);
+        }
+        Ok(out)
+    }
+
+    /// Scheduled posts whose time has come, oldest first (RFC 3339 UTC).
+    pub fn due_scheduled_posts(&self, now_utc: &str) -> Result<Vec<Value>> {
+        let conn = self.conn.lock().expect("store lock");
+        let mut stmt = conn.prepare(&format!("SELECT {} FROM scheduled_posts WHERE status = 'scheduled' AND publish_at <= ?1 ORDER BY publish_at", Self::SCHEDULED_POST_COLS))?;
+        let rows = stmt.query_map([now_utc], Self::scheduled_post_from_row)?;
+        let mut out = Vec::new();
+        for r in rows {
+            out.push(r?);
+        }
+        Ok(out)
+    }
+
+    pub fn set_scheduled_post_status(&self, id: &str, status: &str, post_id: Option<&str>, post_url: Option<&str>, error: Option<&str>) -> Result<bool> {
+        let conn = self.conn.lock().expect("store lock");
+        let n = conn.execute(
+            "UPDATE scheduled_posts SET status = ?2, post_id = COALESCE(?3, post_id), post_url = COALESCE(?4, post_url), error = ?5, updated_at = ?6 WHERE id = ?1",
+            params![id, status, post_id, post_url, error, now()],
+        )?;
+        Ok(n == 1)
+    }
+
     pub fn delete_automation(&self, id: &str) -> Result<bool> {
         let conn = self.conn.lock().expect("store lock");
         Ok(conn.execute("DELETE FROM automations WHERE id = ?1", [id])? == 1)
@@ -811,8 +946,8 @@ impl Store {
     pub fn insert_approval(&self, a: &ApprovalRow) -> Result<()> {
         let conn = self.conn.lock().expect("store lock");
         conn.execute(
-            "INSERT INTO approvals (token, capability, args, actor, surface, plan, state, created_at)
-             VALUES (?1,?2,?3,?4,?5,?6,'pending',?7)",
+            "INSERT INTO approvals (token, capability, args, actor, surface, plan, state, created_at, idempotency_key)
+             VALUES (?1,?2,?3,?4,?5,?6,'pending',?7,?8)",
             params![
                 a.token,
                 a.capability,
@@ -820,7 +955,8 @@ impl Store {
                 a.actor,
                 a.surface,
                 a.plan.to_string(),
-                a.created_at
+                a.created_at,
+                a.idempotency_key,
             ],
         )?;
         Ok(())
@@ -830,7 +966,7 @@ impl Store {
         let conn = self.conn.lock().expect("store lock");
         let row = conn
             .query_row(
-                "SELECT token, capability, args, actor, surface, plan, state, created_at, decided_at, result
+                "SELECT token, capability, args, actor, surface, plan, state, created_at, decided_at, result, idempotency_key
                  FROM approvals WHERE token = ?1",
                 [token],
                 |r| {
@@ -845,6 +981,7 @@ impl Store {
                         created_at: r.get(7)?,
                         decided_at: r.get(8)?,
                         result: r.get::<_, Option<String>>(9)?.and_then(|s| serde_json::from_str(&s).ok()),
+                        idempotency_key: r.get(10)?,
                     })
                 },
             )
@@ -897,7 +1034,7 @@ impl Store {
         // One SQL statement and one closure type, with the state as an optional
         // bound parameter, so `query_map` is monomorphized once.
         let mut stmt = conn.prepare(
-            "SELECT token, capability, args, actor, surface, plan, state, created_at, decided_at, result
+            "SELECT token, capability, args, actor, surface, plan, state, created_at, decided_at, result, idempotency_key
              FROM approvals
              WHERE (?1 IS NULL OR state = ?1)
              ORDER BY created_at DESC",
@@ -914,6 +1051,7 @@ impl Store {
                 created_at: row.get(7)?,
                 decided_at: row.get(8)?,
                 result: row.get::<_, Option<String>>(9)?.and_then(|s| serde_json::from_str(&s).ok()),
+                idempotency_key: row.get(10)?,
             })
         })?;
         let mut out = Vec::new();
@@ -1534,6 +1672,7 @@ mod tests {
             created_at: now(),
             decided_at: None,
             result: None,
+            idempotency_key: None,
         };
         store.insert_approval(&a).unwrap();
         assert!(store.decide_approval("tok", "granted", None).unwrap());

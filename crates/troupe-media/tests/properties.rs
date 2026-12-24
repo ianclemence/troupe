@@ -64,7 +64,7 @@ fn prop_agent_cannot_approve_any_gated_capability() {
                 state: "pending".into(),
                 created_at: troupe_core::now(),
                 decided_at: None,
-                result: None,
+                result: None, idempotency_key: None,
             })
             .unwrap();
         checked += 1;

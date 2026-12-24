@@ -176,7 +176,7 @@ fn prop_plan_first_replaces_an_unapproved_plan_instead_of_stacking_tokens() {
     assert_eq!(e.code(), "conflict");
     // A pending approval for a different capability or another project is left alone.
     c.store.insert_approval(&troupe_core::ApprovalRow {
-        token: "apr_other".into(), capability: "studio.publish".into(), args: json!({"project": pid}), actor: "human:cli".into(), surface: "cli".into(), plan: json!({}), state: "pending".into(), created_at: troupe_core::now(), decided_at: None, result: None,
+        token: "apr_other".into(), capability: "studio.publish".into(), args: json!({"project": pid}), actor: "human:cli".into(), surface: "cli".into(), plan: json!({}), state: "pending".into(), created_at: troupe_core::now(), decided_at: None, result: None, idempotency_key: None,
     }).unwrap();
     let third = run_now();
     assert_eq!(third["superseded_approvals"], 1);

@@ -61,6 +61,8 @@ pub struct PublishArgs {
     pub ai_disclosed: Option<bool>,
     /// The external account/handle being posted to.
     pub account: Option<String>,
+    /// Visibility: `public` (default), `friends`/`private` (TikTok), `private`/`unlisted` (YouTube).
+    pub visibility: Option<String>,
 }
 
 pub fn register(registry: &mut Registry) -> Result<()> {
@@ -395,7 +397,8 @@ fn apply_publish(ctx: &Ctx, a: &PublishArgs) -> Result<Outcome> {
         )));
     };
 
-    let result = crate::social::post(ctx, &platform, &file, &caption)?;
+    let visibility = crate::social::normalize_visibility(&platform, a.visibility.as_deref().unwrap_or("public"))?;
+    let result = crate::social::post(ctx, &platform, &file, &caption, a.account.as_deref(), &visibility)?;
     let state = if result.posted { "published" } else { "ready_for_review" };
     ctx.store.set_run_state(&a.run, state)?;
     let _ = ctx.store.insert_asset(&json!({
@@ -408,6 +411,7 @@ fn apply_publish(ctx: &Ctx, a: &PublishArgs) -> Result<Outcome> {
             "account": a.account,
             "caption": caption,
             "ai_disclosed": a.ai_disclosed.unwrap_or(true),
+            "visibility": visibility,
             "posted": result.posted,
             "post_id": result.post_id,
             "post_url": result.post_url,

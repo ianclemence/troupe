@@ -328,6 +328,7 @@ impl Registry {
             created_at: now(),
             decided_at: None,
             result: None,
+            idempotency_key: req.idempotency_key.clone(),
         };
         ctx.store.insert_approval(&row)?;
         Ok(token)
@@ -369,7 +370,7 @@ impl Registry {
             approval_granted: false,
             http: ctx.http.clone(),
         };
-        let req = InvokeRequest { id: cap.id.clone(), args: row.args.clone(), dry_run: false, run_id: ctx.run_id.clone(), idempotency_key: None };
+        let req = InvokeRequest { id: cap.id.clone(), args: row.args.clone(), dry_run: false, run_id: ctx.run_id.clone(), idempotency_key: row.idempotency_key.clone() };
         match self.dispatch(&human_ctx, &req, Approval::Granted) {
             Ok(result) => {
                 let _ = ctx.store.set_approval_result(token, &json!({"outcome": result.outcome}));
@@ -413,7 +414,7 @@ impl Registry {
             approval_granted: false,
             http: ctx.http.clone(),
         };
-        let req = InvokeRequest { id: cap.id.clone(), args: row.args.clone(), dry_run: false, run_id: ctx.run_id.clone(), idempotency_key: None };
+        let req = InvokeRequest { id: cap.id.clone(), args: row.args.clone(), dry_run: false, run_id: ctx.run_id.clone(), idempotency_key: row.idempotency_key.clone() };
         let _ = self.dispatch(&human_ctx, &req, Approval::Denied);
         Ok(())
     }
@@ -837,6 +838,42 @@ mod tests {
         reg.dispatch(&c, &req, Approval::NotRequired).unwrap();
         reg.dispatch(&c, &req, Approval::NotRequired).unwrap();
         assert_eq!(store.list_runs(10).unwrap().len(), 1, "a retry with the same key must not run twice");
+    }
+    #[test]
+    fn an_approved_replay_carries_the_original_idempotency_key() {
+        // Regression: approve() rebuilt the request with no key, so a gated
+        // capability that requires a key failed AFTER approval. The queued
+        // approval now stores the key and the replay carries it.
+        let mut reg = Registry::new();
+        reg.define::<Echo>("demo.gated_spendy", "Gated spendy")
+            .group("demo")
+            .tier(Tier::Remote)
+            .effect(Effect::Remote)
+            .agent_safe()
+            .idempotent()
+            .requires_idempotency_key()
+            .handlers(|_, _| Ok(Plan::new("runs").requires_approval()), |ctx, a| {
+                let n = ctx.store.list_runs(100).unwrap().len();
+                ctx.store.create_run(&format!("run_{n}"), &a.text, "demo").unwrap();
+                Ok(Outcome::ok("ran"))
+            })
+            .unwrap();
+        let store = Arc::new(Store::open_in_memory().unwrap());
+        let c = Ctx::new(store.clone(), Arc::new(Paths::rooted("C:/tmp/troupe-test")), Arc::new(Settings::default()), Actor::human(Surface::Cli), Surface::Cli);
+        let req = InvokeRequest::new("demo.gated_spendy").args(json!({"text": "x"})).idempotency_key("approve-1");
+        let err = reg.dispatch(&c, &req, Approval::NotRequired).unwrap_err();
+        let token = match &err {
+            TroupeError::ApprovalRequired { token, .. } => token.clone().expect("approval token"),
+            other => panic!("expected approval_required, got {other}"),
+        };
+        // Approving executes exactly once (and does not trip the key requirement).
+        reg.approve(&c, &token).unwrap();
+        assert_eq!(store.list_runs(10).unwrap().len(), 1);
+        // A client retry with the same key replays instead of running again.
+        // (Granted, because the approval gate intentionally sits before the
+        // idempotency lookup: an agent must never replay a human's call.)
+        reg.dispatch(&c, &req, Approval::Granted).unwrap();
+        assert_eq!(store.list_runs(10).unwrap().len(), 1, "retry after approval must replay, not re-run");
     }
 
     #[test]

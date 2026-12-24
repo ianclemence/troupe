@@ -877,15 +877,18 @@ pub async fn serve(state: Arc<AppState>, port: u16) -> Result<(SocketAddr, tokio
     // against AppState's port) accepts the real Host header. Without this,
     // port 0 (desktop app, `troupe web --port 0`) 403s every request.
     state.port.store(bound.port(), std::sync::atomic::Ordering::SeqCst);
-    // Automations tick on this process's clock, once every 30 seconds, through
-    // the registry (`automation.tick`), so the web app, the desktop window and
-    // the MCP server all share the same automation engine.
+    // Automations and scheduled posts tick on this process's clock, once every
+    // 30 seconds, through the registry (`automation.tick`, `social.tick`), so
+    // the web app, the desktop window and the MCP server share both engines.
     {
         let tick_state = state.clone();
         std::thread::spawn(move || loop {
             std::thread::sleep(std::time::Duration::from_secs(30));
             if tick_state.registry.get("automation.tick").is_some() {
                 let _ = read_via(&tick_state.ctx, &tick_state.registry, "automation.tick", json!({}));
+            }
+            if tick_state.registry.get("social.tick").is_some() {
+                let _ = read_via(&tick_state.ctx, &tick_state.registry, "social.tick", json!({}));
             }
         });
     }
