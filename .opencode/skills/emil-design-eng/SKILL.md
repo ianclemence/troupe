@@ -3,6 +3,13 @@ name: emil-design-eng
 description: Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions vs keyframes, clip-path techniques, drag details) and no narrower skill fits.
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Press feedback: `transform: scale(0.97)` on `:active`, 100-160ms, `--ease-out`.
+- Popovers scale from the trigger, never from center and never from `scale(0)`. `openActionMenu` in `index.html` is the reference implementation: 180ms, origin at trigger, arrow-key navigation, focus returns to the trigger on Escape.
+- Toasts and menus use transitions, not keyframes, so rapid retriggers retarget smoothly.
+- One primary action per card or modal. Secondary actions live in one overflow menu.
+
 # Design Engineering
 
 ## Initial Response

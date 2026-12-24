@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#070b14">
+<meta name="theme-color" content="#0a0a0c">
 <title>troupe guide</title>
 <style>
   *, *::before, *::after { -webkit-tap-highlight-color: transparent; }
@@ -37,9 +37,6 @@
   .toc nav a { display:block; padding:5px 10px; margin:0 -10px; border-radius:8px; color:#b9b9c2; text-decoration:none; font-size:13.5px; line-height:1.45; transition:background .15s var(--ease-out), color .15s var(--ease-out); }
   .toc nav a:hover { color:var(--fg); background:rgba(255,255,255,.05); }
   .toc nav a.on { color:var(--fg); background:rgba(255,255,255,.08); font-weight:600; }
-  .toc .pages { margin-top:30px; padding-top:20px; border-top:1px solid var(--line); }
-  .toc .pages a { color:var(--dim); }
-  .toc .pages a.current { color:var(--fg); font-weight:600; }
   .toc .back { display:inline-flex; align-items:center; gap:6px; margin-top:28px; font-size:13px; color:var(--dim); text-decoration:none; }
   .toc .back:hover { color:var(--fg); }
 
@@ -54,11 +51,11 @@
   .doc > h1 .anchor { display: none; }
   .doc h2 .anchor, .doc h3 .anchor, .doc h4 .anchor { opacity:0; margin-left:8px; color:var(--dim); text-decoration:none; font-weight:400; transition:opacity .15s var(--ease-out); }
   .doc h2:hover .anchor, .doc h3:hover .anchor, .doc h4:hover .anchor { opacity:1; }
-  .doc p { color:#c3cbde; margin:0 0 16px; overflow-wrap:anywhere; }
+  .doc p { color:#d4d4d8; margin:0 0 16px; overflow-wrap:anywhere; }
   .doc p strong, .doc li strong { color:var(--fg); font-weight:650; }
   .doc a { color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(255,255,255,.35); transition:border-color .15s var(--ease-out), color .15s var(--ease-out); }
   .doc a:hover { color:#fff; border-bottom-color:rgba(255,255,255,.8); }
-  .doc ul, .doc ol { margin:0 0 18px; padding-left:26px; color:#c3cbde; }
+  .doc ul, .doc ol { margin:0 0 18px; padding-left:26px; color:#d4d4d8; }
   .doc li { margin:5px 0; overflow-wrap:anywhere; }
   .doc li > ul, .doc li > ol { margin:6px 0 4px; }
   .doc li::marker { color:var(--dim); }
@@ -67,7 +64,7 @@
   .doc .task-box { flex:none; width:15px; height:15px; border:1.5px solid var(--line-strong); border-radius:4px; transform:translateY(2px); display:inline-grid; place-items:center; color:#fff; }
   .doc .task-box.done { background:var(--accent-solid); border-color:var(--accent-solid); }
   .doc hr { border:0; border-top:1px solid var(--line); margin:36px 0; }
-  .doc code { font-family:var(--mono); font-size:.84em; background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:1px 6px; color:#dbe7ff; overflow-wrap:anywhere; word-break:break-word; }
+  .doc code { font-family:var(--mono); font-size:.84em; background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:1px 6px; color:#e4e4e7; overflow-wrap:anywhere; word-break:break-word; }
   .doc pre code, .doc .codeblock code { white-space:pre; }
 
   .codeblock { margin:0 0 20px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--bg-deep); min-width:0; }
@@ -77,20 +74,20 @@
   .codeblock .copy-btn:hover { background:rgba(255,255,255,.12); color:var(--fg); }
   .codeblock .copy-btn:active { transform:scale(.96); }
   .codeblock pre { margin:0; padding:16px 18px; overflow-x:auto; max-width:100%; }
-  .codeblock pre code { border:0; background:none; padding:0; font-size:13px; line-height:1.65; color:#d7e3f8; }
+  .codeblock pre code { border:0; background:none; padding:0; font-size:13px; line-height:1.65; color:#e4e4e7; }
 
   .table-wrap { overflow-x:auto; margin:0 0 22px; border:1px solid var(--line); border-radius:12px; min-width:0; max-width:100%; }
   .doc table { border-collapse:collapse; width:100%; font-size:14px; line-height:1.55; }
-  .doc th, .doc td { padding:10px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); color:#c3cbde; }
+  .doc th, .doc td { padding:10px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); color:#d4d4d8; }
   .doc th { background:var(--surface-2); color:var(--fg); font-weight:650; font-size:12.5px; letter-spacing:.02em; white-space:nowrap; }
   .doc tbody tr:last-child td { border-bottom:0; }
   .doc td strong { color:var(--fg); }
 
-  .callout { display:flex; gap:11px; margin:20px 0; padding:14px 16px; border-radius:12px; border:1px solid var(--line); background:var(--surface-2); font-size:14.5px; line-height:1.65; color:#c3cbde; }
+  .callout { display:flex; gap:11px; margin:20px 0; padding:14px 16px; border-radius:12px; border:1px solid var(--line); background:var(--surface-2); font-size:14.5px; line-height:1.65; color:#d4d4d8; }
   .callout svg { flex:none; margin-top:2px; }
   .callout p { margin:0; color:inherit; }
   .callout .callout-title { display:block; font-weight:650; color:var(--fg); margin-bottom:2px; }
-  .callout.note { border-color:rgba(125,180,255,.35); background:rgba(31,111,235,.08); } .callout.note svg { color:var(--accent); }
+  .callout.note { border-color:rgba(125,180,255,.35); background:rgba(255,255,255,.05); } .callout.note svg { color:var(--accent); }
   .callout.tip { border-color:rgba(46,189,133,.35); background:rgba(46,189,133,.07); } .callout.tip svg { color:var(--green); }
   .callout.warning { border-color:rgba(240,180,41,.4); background:rgba(240,180,41,.07); } .callout.warning svg { color:var(--amber); }
 
@@ -98,12 +95,6 @@
   .doc figure img { max-width:100%; border-radius:12px; border:1px solid var(--line); display:block; }
   .doc figcaption { margin-top:8px; font-size:13px; color:var(--dim); text-align:center; }
 
-  .toc-mobile { display:none; margin-bottom:26px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
-  .toc-mobile summary { cursor:pointer; padding:13px 16px; font-weight:600; font-size:14px; list-style:none; display:flex; justify-content:space-between; align-items:center; }
-  .toc-mobile summary::-webkit-details-marker { display:none; }
-  .toc-mobile nav { padding:4px 10px 12px; max-height:50vh; overflow-y:auto; }
-  .toc-mobile nav a { display:block; padding:7px 8px; color:var(--muted); text-decoration:none; font-size:14px; border-radius:8px; }
-  .toc-mobile nav a:hover { background:rgba(255,255,255,.05); color:var(--fg); }
 
   .foot { margin-top:64px; padding-top:22px; border-top:1px solid var(--line); font-size:13px; color:var(--dim); display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
   .foot a { color:var(--dim); } .foot a:hover { color:var(--fg); }
@@ -114,8 +105,6 @@
   }
   @media (max-width: 1024px) {
     .shell { grid-template-columns:minmax(0,1fr); }
-    aside.toc { display:none; }
-    .toc-mobile { display:block; }
     main { padding:34px 22px 100px; }
   }
   @media (max-width: 640px) {
@@ -125,11 +114,11 @@
     .doc h2 { font-size:21px; margin-top:44px; }
   }
   @media (pointer: coarse) {
-    .toc nav a, .toc-mobile nav a { min-height:44px; display:flex; align-items:center; }
+    .toc nav a { min-height:44px; display:flex; align-items:center; }
     .codeblock .copy-btn { min-height:36px; }
   }
   @media print {
-    aside.toc, .toc-mobile, #progress, .foot { display:none; }
+    aside.toc, #progress, .foot { display:none; }
     body { background:#fff; color:#111; }
     .shell { display:block; } main { padding:0; } .doc p, .doc li { color:#222; }
   }
@@ -139,8 +128,6 @@
   .docs-top .brand { display:inline-flex; align-items:center; gap:9px; height:56px; line-height:1; font-weight:700; font-size:16px; letter-spacing:-.02em; color:var(--fg); text-decoration:none; }
   .docs-top .brand svg { display:block; flex:none; }
   .docs-top .brand svg { color:var(--fg); flex:none; }
-  .docs-top .docs-crumb { color:var(--dim); font-size:13.5px; border-left:1px solid var(--line); padding-left:14px; }
-  .docs-top .version-pill { font-size:12px; font-weight:600; color:var(--muted); background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:3px 10px; }
   .docs-top .grow-spacer { flex:1; }
   .docs-top .top-link { color:var(--muted); text-decoration:none; font-size:13.5px; font-weight:500; padding:7px 10px; border-radius:8px; }
   .docs-top .top-link:hover { color:var(--fg); background:rgba(255,255,255,.06); }
@@ -163,29 +150,58 @@
     .shell { grid-template-columns:248px minmax(0,1fr); }
     .rail { display:none; }
   }
+
+  /* Final layout pass: logo centring, Laravel-style mobile drawer, single-column phones */
+  .docs-top .brand { margin:0; height:auto; }
+  .docs-top .menu-btn { display:none; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--fg); cursor:pointer; flex:none; }
+  .docs-top .menu-btn:hover { background:rgba(255,255,255,.1); }
+  .drawer-head, .drawer-toc { display:none; }
+  #docs-backdrop { position:fixed; inset:0; z-index:55; background:rgba(3,3,5,.62); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  #docs-backdrop[hidden] { display:none; }
+  @media (max-width: 1024px) {
+    .shell { grid-template-columns:minmax(0,1fr); max-width:860px; }
+    aside.toc { display:block; position:fixed; top:0; left:0; z-index:60; width:min(300px, 86vw); height:100dvh; background:var(--bg-deep); border-right:1px solid var(--line-strong); transform:translateX(-103%); transition:transform .28s var(--ease-out); box-shadow:24px 0 60px rgba(0,0,0,.5); padding:20px 20px 32px; }
+    aside.toc.open { transform:none; }
+    .drawer-head { display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:15px; margin-bottom:18px; }
+    .drawer-close { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--fg); cursor:pointer; }
+    .drawer-toc { display:block; margin-bottom:22px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+    .drawer-toc nav a { display:block; padding:7px 10px; margin:0 -10px; border-radius:8px; color:#b9b9c2; text-decoration:none; font-size:13.5px; line-height:1.45; }
+    .drawer-toc nav a:hover { background:rgba(255,255,255,.06); color:var(--fg); }
+    .drawer-toc nav a.on { color:var(--fg); font-weight:600; }
+    .docs-top .menu-btn { display:inline-flex; }
+    main { padding:34px 22px 110px; }
+    .doc { max-width:100%; }
+  }
+  @media (max-width: 640px) {
+    .docs-top { padding:0 14px; gap:10px; }
+    .docs-top .top-link { display:none; }
+    .docs-top .top-link[href="/"] { display:inline-flex; align-items:center; height:36px; padding:0 13px; border-radius:999px; border:1px solid var(--line-strong); background:rgba(255,255,255,.06); color:var(--fg); font-weight:600; }
+    main { padding:28px 18px 100px; }
+    .mermaid { overflow-x:auto; }
+    .mermaid svg { min-width:600px; }
+    .chart { overflow-x:auto; }
+    .chart svg { min-width:480px; }
+  }
 </style>
 </head>
 <body>
 <div id="progress" aria-hidden="true"></div>
 <header class="docs-top">
   <a class="brand" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>troupe</a>
-  <span class="docs-crumb">Docs</span>
-  <span class="version-pill" id="doc-version">Guide</span>
   <span class="grow-spacer"></span>
   <a class="top-link" href="/guide/reference">Reference</a>
   <a class="top-link" href="/">Open troupe</a>
+  <button type="button" class="menu-btn" id="docs-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="docs-sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
 </header>
 <div class="shell">
-  <aside class="toc">
+  <aside class="toc" id="docs-sidebar">
+    <div class="drawer-head"><span>Docs</span><button type="button" class="drawer-close" id="docs-close" aria-label="Close navigation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="drawer-toc"><h4>On this page</h4><nav id="toc-nav-drawer" aria-label="Table of contents"></nav></div>
     <nav id="pages-nav" aria-label="Documentation"></nav>
     <a class="back" href="/">&larr; Back to troupe</a>
   </aside>
+  <div id="docs-backdrop" hidden></div>
   <main>
-    <details class="toc-mobile" id="toc-mobile">
-      <summary><span>On this page</span><span aria-hidden="true">&#9662;</span></summary>
-      <nav id="toc-nav-mobile" aria-label="Table of contents"></nav>
-      <nav id="pages-nav-mobile" class="m-pages" aria-label="All guide pages"></nav>
-    </details>
     <article class="doc" id="doc"></article>
     <div class="foot"><span>troupe docs</span><span><a href="/guide">Guide</a> &middot; <a href="/guide/reference">Reference</a> &middot; <a href="/">Open troupe</a></span></div>
   </main>
@@ -378,25 +394,38 @@
   }
   document.getElementById('doc').innerHTML = out.join('');
 
-  // TOC (sidebar + mobile details)
+  // TOC: sidebar, drawer, and right rail
   var tocHtml = toc.map(function (t) { return '<a href="#' + t.id + '" data-toc="' + t.id + '">' + esc(t.text) + '</a>'; }).join('');
   var tn = document.getElementById('toc-nav'); if (tn) tn.innerHTML = tocHtml;
-  var tm2 = document.getElementById('toc-nav-mobile'); if (tm2) tm2.innerHTML = tocHtml;
+  var tm2 = document.getElementById('toc-nav-drawer'); if (tm2) tm2.innerHTML = tocHtml;
   var pagesHtml = DOC_GROUPS.map(function (g) {
     return '<h4>' + esc(g[0]) + '</h4>' + g[1].map(function (d) { return '<a href="' + (d[0] === 'guide' ? '/guide' : '/guide/' + d[0]) + '"' + (d[0] === here ? ' class="current"' : '') + '>' + d[1] + '</a>'; }).join('');
   }).join('');
   var pn = document.getElementById('pages-nav');
   if (pn) pn.innerHTML = pagesHtml;
-  var pm = document.getElementById('pages-nav-mobile');
-  if (pm) pm.innerHTML = pagesHtml;
-  var vp = document.getElementById('doc-version');
-  if (vp) { var cur = DOCS.filter(function (d) { return d[0] === here; })[0]; vp.textContent = cur ? cur[1] : 'Guide'; }
+  // Mobile drawer (Laravel-style slide-over navigation)
+  var menuBtn = document.getElementById('docs-menu');
+  var sidebarEl = document.getElementById('docs-sidebar');
+  var backdropEl = document.getElementById('docs-backdrop');
+  function setDrawer(open) {
+    if (!sidebarEl) return;
+    sidebarEl.classList.toggle('open', open);
+    if (backdropEl) backdropEl.hidden = !open;
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+  }
+  if (menuBtn) menuBtn.addEventListener('click', function () { setDrawer(!sidebarEl.classList.contains('open')); });
+  var closeBtn = document.getElementById('docs-close');
+  if (closeBtn) closeBtn.addEventListener('click', function () { setDrawer(false); });
+  if (backdropEl) backdropEl.addEventListener('click', function () { setDrawer(false); });
+  if (sidebarEl) sidebarEl.addEventListener('click', function (e) { if (e.target.closest('a')) setDrawer(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setDrawer(false); });
   if (hasMermaid) {
     var sc = document.createElement('script');
     sc.src = '/guide-assets/mermaid.min.js';
     sc.onload = function () {
       try {
-        mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict', themeVariables: { background: '#121214', primaryColor: '#17171c', primaryBorderColor: 'rgba(255,255,255,.25)', primaryTextColor: '#f5f5f4', lineColor: 'rgba(255,255,255,.5)', textColor: '#e4e4e7', fontFamily: 'Inter, system-ui, sans-serif' } });
+        mermaid.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'strict', themeVariables: { background: 'transparent', primaryColor: '#17171c', primaryBorderColor: 'rgba(255,255,255,.28)', primaryTextColor: '#f5f5f4', secondaryColor: '#1d1d23', secondaryBorderColor: 'rgba(255,255,255,.22)', secondaryTextColor: '#e4e4e7', tertiaryColor: '#131316', tertiaryBorderColor: 'rgba(255,255,255,.16)', tertiaryTextColor: '#d4d4d8', lineColor: 'rgba(255,255,255,.55)', textColor: '#e4e4e7', mainBkg: '#17171c', nodeBorder: 'rgba(255,255,255,.28)', clusterBkg: 'rgba(255,255,255,.03)', clusterBorder: 'rgba(255,255,255,.18)', edgeLabelBackground: '#1a1a1f', fontFamily: 'Inter, system-ui, sans-serif', fontSize: '14px' } });
         mermaid.run({ querySelector: '.mermaid' });
       } catch (e) {}
     };
@@ -433,9 +462,6 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
     else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (err) {} ta.remove(); done(); }
   });
-  // Close mobile TOC after choosing a section
-  var det = document.getElementById('toc-mobile');
-  if (det) det.addEventListener('click', function (e) { if (e.target.closest('a')) det.open = false; });
 })();
 </script>
 </body>

@@ -2,8 +2,7 @@
 //!
 //! A persona owns an identity (reference images), a voice (model + voice id),
 //! a brand kit (palette, type, tone) and free-form meta. Identity references
-//! are what make the same face come back in every new image and video, the way
-//! Higgsfield's Soul ID does; a persona is the troupe equivalent.
+//! are what make the same face come back in every new image and video.
 
 use serde::Deserialize;
 use serde_json::{json, Value};

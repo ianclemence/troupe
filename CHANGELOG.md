@@ -1,5 +1,52 @@
 # Changelog
 
+## [0.1.6] - 2026-12-24
+
+Cards, menus, and the mobile guide, a craft pass modelled on shadcn/ui and the Laravel docs.
+
+### Added
+
+- **Dropdown actions everywhere (shadcn-style).** Media cards, the asset viewer,
+  character cards, the project header, and reel results now show one primary action
+  plus a single "•••" overflow menu (Favorite, Publish, Share, Download, Copy prompt,
+  Open, Delete…) instead of a pile of buttons. Menus open from their trigger
+  (180ms ease-out), close on outside click / Esc / scroll, support arrow-key
+  navigation with focus return to the trigger, and check-mark the Favorites toggle.
+- **Mobile guide drawer.** On phones and tablets the docs navigation becomes a
+  Laravel-style slide-over: hamburger in the header, "On this page" first, then the
+  grouped docs tree; backdrop, Esc, and link tap all dismiss it. Diagrams scroll
+  horizontally instead of shrinking. Verified at 320 / 390 / 600 / 820 / 1024 /
+  1280 / 1440px with zero horizontal overflow.
+
+### Changed
+
+- **Media cards are clean on every screen.** Generations cards (Home and
+  Generations) show no filename, prompt, or metadata by default on touch devices.
+  The details reveal on hover or keyboard focus only, exactly like desktop. Hover
+  effects are gated to devices that can actually hover, so nothing sticks after a tap.
+- **One primary action, everywhere.** The same overflow pattern now covers the
+  character modal (Cast plus Edit/Delete in the menu), ad-variant results, automation
+  rows, provider cards (Create a key stays visible, the rest move to the menu), reel
+  results, and Assets cards. Icon-only targets meet the 44px coarse-pointer minimum.
+- **Guide header and diagrams.** The page title next to the docs logo is gone. Mermaid
+  diagrams render in a neutral zinc theme with Inter labels on every page that uses
+  them, and scroll sideways on phones instead of shrinking.
+- **No blue, anywhere.** A sweep removed the last navy and blue remnants: top bar,
+  tasks pill, tab bar, select chevron, guide theme color and callouts, and the desktop
+  app icon (now a zinc square with a grey disc). Dead CSS and JS from earlier layout
+  passes were deleted in the same sweep.
+- **Plain copy sweep.** All docs, README, changelog, and app strings now follow one
+  writing standard: short everyday words, active voice, no em dashes, no filler.
+  Built-in skills and samples are documented as troupe's own.
+- **Skills, localized.** Project skills in `.opencode/skills/` now start with troupe
+  rules that map each skill to this codebase (zinc tokens, `openActionMenu`, the
+  two web files, screenshot verification). `AGENTS.md` records the process: pstack
+  model roles, the five design skills, and the hard rules above.
+- **Guide logo centred.** The docs header logo sat 13.5px high (a leftover sidebar
+  margin on the header brand); it is now vertically centred in the header at every
+  size. Sidebar group labels ("Getting started", "Publishing"…) are small dim
+  uppercase headings, visually distinct from the brighter links beneath them.
+
 ## [0.1.5] - 2026-12-24
 
 Guide and studio polish round, from screenshot review.
@@ -8,7 +55,7 @@ Guide and studio polish round, from screenshot review.
 
 - **Laravel-style documentation layout.** Three columns: grouped docs tree on the left,
   content centre, sticky "On this page" rail on the right; slim docs header with version
-  pill; mobile contents menu. Flat `.md` files per page, served at `/guide/<name>` —
+  pill; mobile contents menu. Flat `.md` files per page, served at `/guide/<name>`,
   the same convention as the Laravel docs source.
 - **Mermaid and charts in docs.** Fenced `mermaid` blocks render as themed diagrams
   (self-hosted, loaded only on pages that use them), and fenced `chart` JSON blocks render
@@ -71,12 +118,12 @@ More of the last mile: a fourth platform, retrying failed posts, and view/like c
 
 ### Fixed
 
-- Existing databases now migrate to schema v6 (stats columns) — the v5 bump ensures the
+- Existing databases now migrate to schema v6 (stats columns), the v5 bump ensures the
   migration actually runs on 0.1.x databases instead of being skipped by the version gate.
 
 ## [0.1.2] - 2026-12-24
 
-The last mile: connected accounts, posting, scheduling, and a content manager — Post Bridge-style
+The last mile: connected accounts, posting, scheduling, and a content manager. Post Bridge-style
 distribution built into troupe, on top of the creation studio.
 
 ### Added
@@ -85,7 +132,7 @@ distribution built into troupe, on top of the creation studio.
   token once; stored in an owner-only `social.env` in your troupe folder, only ever shown
   masked). Multiple accounts per platform, each labelled; environment tokens still work.
 - **Publish dialog.** From any reel or asset: pick accounts, set visibility per post (public
-  by default — no more hardcoded private/self-only), edit the caption, post now or schedule.
+  by default, no more hardcoded private/self-only), edit the caption, post now or schedule.
   One approval covers the batch. `studio.publish` gains the same visibility choice.
 - **Scheduling.** `social.post` with `schedule_at` queues posts; the server tick publishes
   them when due (30s cadence, same loop as automations). Cancel from the Posts view.
@@ -114,9 +161,9 @@ The guide, rebuilt: a proper documentation reader and a rewritten, task-oriented
 - **Documentation reader.** Every doc page now renders with a sticky table of contents with
   scroll-spy, reading-progress bar, heading anchors, rich markdown (bold/italic/code, nested
   and checklist lists, tables, callouts for notes/tips/warnings, fenced code blocks with
-  language labels and copy buttons, images), and a mobile contents menu — in the app's own
+  language labels and copy buttons, images), and a mobile contents menu, in the app's own
   dark visual system.
-- **Rewritten guide.** Reorganized around the work in order — start, connect a provider,
+- **Rewritten guide.** Reorganized around the work in order, start, connect a provider,
   models and the spend cap, first generation, assets, characters, reels (including
   shot-splitting and honest publishing defaults), edit tools, scripted clips and QA
   re-renders, hooks, microdramas, automation (go-mode budget and daily ceiling, superseded
@@ -166,7 +213,7 @@ registry.
   first beats and observed reach benchmarks (`hooks.formats`, `hooks.fill`, `troupe formats`),
   and `studio.hooks`, which produces one full reel per hook and ranks the variants.
 - **Creative tools.** `image.edit`, `image.remove_bg`, `image.upscale`, `image.angles`,
-  `image.face_swap`, `image.effects`, `video.effects` and `audio.generate` — OpenRouter calls
+  `image.face_swap`, `image.effects`, `video.effects` and `audio.generate`. OpenRouter calls
   with the source image as an input reference, honestly documented as prompts rather than
   dedicated models.
 - **Projects, series and microdramas.** `project.create` / `get` / `list` / `update` /
@@ -183,13 +230,13 @@ registry.
   a shell.
 - **Human publishing.** `studio.publish` (`troupe publish --run <run>`) posts a rendered reel
   to TikTok, YouTube Shorts or Instagram Reels when the platform credentials are in the
-  environment — and records honestly when a platform is not configured. `social.status` says
+  environment, and records honestly when a platform is not configured. `social.status` says
   which are configured. AI-generated content must be disclosed (`ai_disclosed`, default true).
 - **Skills.** `skills.list`, `skills.get` and `skills.search`, with twelve built-in `SKILL.md`
   skills compiled into the binary and user skills under `TROUPE_HOME/skills/<name>/SKILL.md`.
 - **A built-in browser agent.** Nineteen `browser.*` capabilities over the `agent-browser` CLI
   and a private Chrome: open, navigate, back, forward, reload, snapshot, click, type, key,
-  scroll, hover, screenshot, text, console, status, close, evaluate, viewport and tabs — with
+  scroll, hover, screenshot, text, console, status, close, evaluate, viewport and tabs, with
   re-snapshot discipline and untrusted-page rules.
 - **MCP both ways.** `troupe mcp` serves the registry with five discovery tools that never
   grow (`troupe_groups`, `troupe_capabilities`, `troupe_describe`, `troupe_invoke`,
@@ -215,9 +262,9 @@ registry.
 - A persona or character pack is reference images and prompt blocks, not a trained identity.
 - `output_dir` and `use_ffmpeg` in `settings.toml` are not yet read (media always goes to
   `TROUPE_HOME/outputs`; rendering always uses ffmpeg when called).
-- The built-in skills are text; no Higgsfield account or server is contacted.
+- The built-in skills are plain text. No external account or server is contacted.
 
 ### Upgrading
 
-None — this is the first release. `state.db` is created or migrated to schema version 3 when
+None, this is the first release. `state.db` is created or migrated to schema version 3 when
 it is opened.

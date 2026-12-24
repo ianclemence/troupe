@@ -4,6 +4,11 @@ description: Pick the library for a frontend task from a curated list — primit
 disable-model-invocation: true
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Troupe has no component library and adds none. The app is one HTML file plus a docs page, styled with shared CSS tokens.
+- Copy behavior from shadcn/Radix patterns (dropdown composition, focus rules, ARIA), then implement in vanilla CSS and JS. A library dependency for one component is the wrong trade.
+
 # Picking The Right Library
 
 ## Initial Response

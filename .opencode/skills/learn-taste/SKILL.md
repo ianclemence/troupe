@@ -4,6 +4,11 @@ description: Turn a session's design corrections into rules, with their why, in 
 disable-model-invocation: true
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Study the peer, then close it. Reference patterns: shadcn dropdown menu behavior and the Laravel docs layout. Extract exact values (durations, spacing, states), then rebuild in troupe tokens.
+- Credit nothing in UI copy. The result must read as troupe-native.
+
 # Learning Taste
 
 Every correction a user makes is taste the agent didn't have. If it isn't written down, the next session makes the same mistake and the user corrects it again. This skill finds those corrections, turns each one into a rule with its reason, and writes it where the next agent will read it.

@@ -2,7 +2,7 @@
 
 Troupe creates the work; this page is how it leaves the building. Connect
 TikTok, YouTube, Instagram, or Bluesky once, then publish or schedule any
-reel or asset from the Publish dialog — no env vars, no restart, no
+reel or asset from the Publish dialog, no env vars, no restart, no
 re-uploading by hand.
 
 ## Connect an account
@@ -14,8 +14,8 @@ shown masked (`tok_fak…7890`). What each platform needs:
 
 | Platform | Credential to paste | Also needed |
 | --- | --- | --- |
-| TikTok | Content Posting API access token | Nothing — file upload works locally |
-| YouTube | Data API v3 access token | Nothing — resumable file upload |
+| TikTok | Content Posting API access token | Nothing, file upload works locally |
+| YouTube | Data API v3 access token | Nothing, resumable file upload |
 | Instagram | Graph API access token | IG user id, and the video at a public `https://` URL (see below) |
 | Bluesky | App password (bsky.app → Settings → Privacy and Security → App Passwords) | Your handle, e.g. `you.bsky.social` |
 
@@ -34,11 +34,11 @@ removes the stored token immediately.
 From any reel or asset, press **Publish**. One dialog covers every account
 you tick, under a single approval:
 
-1. **Caption** — prefilled from the reel/asset. Posted as-is; the
+1. **Caption**, prefilled from the reel/asset. Posted as-is; the
    `#ai-generated` label is already in the caption when disclosure is on
    (platforms receive no separate disclosure flag).
-2. **Accounts** — tick any combination, including several on one platform.
-3. **Visibility** — public by default. TikTok also offers friends/private
+2. **Accounts**, tick any combination, including several on one platform.
+3. **Visibility**, public by default. TikTok also offers friends/private
    (checked against what your account may use); YouTube offers
    private/unlisted.
 4. **Post now**, or tick **Schedule for later** and pick a time.
@@ -52,14 +52,14 @@ Add images in the Publish dialog (“Add images”) to post a carousel instead
 of a single video:
 
 - **Instagram**: child containers + carousel container (needs a public
-  `https://` URL per image — see below).
+  `https://` URL per image, see below).
 - **Bluesky**: multi-image embed, up to 4 images.
 - **TikTok / YouTube**: carousels aren’t supported; troupe says so and
   posts nothing rather than half a carousel.
 
 ### The Instagram public-URL requirement
 
-Meta’s Graph API fetches your video from a public URL — it cannot reach a
+Meta’s Graph API fetches your video from a public URL, it cannot reach a
 file on your laptop. Three ways to satisfy it:
 
 - Pass the file as an `https://` URL directly (`social.post` `files[]`), or
@@ -68,18 +68,18 @@ file on your laptop. Three ways to satisfy it:
   troupe server (plus `SOCIAL_PUBLIC_BASE_TOKEN` if your media route needs
   its token) and troupe builds the URL from the file path under `outputs/`.
 
-TikTok and YouTube need none of this — troupe uploads the file directly.
+TikTok and YouTube need none of this, troupe uploads the file directly.
 
 ## Posts: manage what went out
 
 **Posts** is the content manager: everything you publish or schedule from
 troupe, in three sections.
 
-- **Upcoming** — scheduled posts with their time, account, and visibility.
+- **Upcoming**, scheduled posts with their time, account, and visibility.
   Cancel any of them before they go.
-- **Published** — what actually posted, with the live post link where the
+- **Published**, what actually posted, with the live post link where the
   platform returned one, plus view/like counts once refreshed.
-- **Failed** — the reason, and a **Retry** button that re-runs the post
+- **Failed**, the reason, and a **Retry** button that re-runs the post
   under a fresh approval.
 
 Press **Refresh stats** to pull current counts: YouTube views/likes,
@@ -97,9 +97,9 @@ queues the whole batch; manage or cancel items afterwards in Posts.
 ## Agents and the API
 
 Everything on this page is also a capability an agent can discover and
-call — `social.accounts`, `social.connect` (human-only), `social.post`
+call, `social.accounts`, `social.connect` (human-only), `social.post`
 (schedule or publish now), `social.scheduled`, `social.cancel_schedule`,
-`social.retry_post`, `social.stats`, `social.tick` — over the HTTP API, the
+`social.retry_post`, `social.stats`, `social.tick`, over the HTTP API, the
 CLI (`troupe call social.post …`), or MCP (`troupe_invoke`). Posting and
 scheduling are approval-gated and require an idempotency key, so an agent
 can prepare and queue work but a person approves every post, and a retried
@@ -111,7 +111,7 @@ request can never double-post.
 *Connected* and the account row appears beneath it. If you set the token as
 an environment variable instead, restart troupe after changing it.
 
-**Instagram says it needs a public URL.** That’s the requirement above —
+**Instagram says it needs a public URL.** That’s the requirement above,
 host the file or front troupe with a public base URL. TikTok and YouTube
 don’t have this limitation.
 

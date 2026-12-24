@@ -3,6 +3,12 @@ name: animation-performance
 description: Keep web animations inside the frame budget — animate composite-only properties, keep motion off the main thread when the page is busy, and find the cause when an animation drops frames. Use when an animation is janky, choppy, stutters, or drops frames; when choosing which property to animate; when deciding between CSS and JS animation on performance grounds; or when reaching for `will-change` or GPU layers. For choosing easing, duration, or whether to animate at all use animate; for reviewing motion as a whole use review-animations.
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Animate `transform` and `opacity` only. The gallery hover (`gen-thumb` scale) and overlay reveal are the reference patterns.
+- The app is one HTML file with inline CSS. A layout-triggering animation there costs more than in a component app. Measure with the phone over LAN before adding motion.
+- `will-change` is not used in troupe. Reach for it only with a measured frame-drop problem.
+
 # Animation Performance
 
 ## Initial Response

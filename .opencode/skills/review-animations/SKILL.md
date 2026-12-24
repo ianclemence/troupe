@@ -4,6 +4,11 @@ description: Reviews animation and motion code against a high craft bar derived 
 disable-model-invocation: true
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Output one table: Before, After, Why. Judge against troupe tokens (`--ease-out`, 180ms menus) and the hard rules in `AGENTS.md`.
+- Flag `transition: all`, `scale(0)` entries, center-origin popovers, ungated hover motion, and missing reduced-motion handling on sight.
+
 # Reviewing Animations
 
 ## Initial Response

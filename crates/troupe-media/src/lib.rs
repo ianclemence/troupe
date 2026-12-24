@@ -1,6 +1,6 @@
 //! troupe-media: generation and creative capabilities over OpenRouter.
 //!
-//! Text, images, asynchronous video, speech and the Higgsfield-style creative
+//! Text, images, asynchronous video, speech and the creative
 //! tools (edit, remove background, upscale, angles, face swap, effects, audio)
 //! are capabilities in the shared registry, so permissions, approvals, the
 //! budget and the audit trail apply to them exactly as they do to everything

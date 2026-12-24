@@ -3,6 +3,11 @@ name: animation-vocabulary
 description: Reverse-lookup glossary that turns a vague description of a web animation or motion effect into its exact term ("the bouncy thing when a popover opens" → Pop in; "the iOS rubber-band scroll" → Rubber-banding). Use when the user asks "what's it called when…", or describes a motion effect without knowing its name and wants the right word to prompt an AI or designer with. For naming an effect, not designing or building one.
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- When the user describes a feel ("the bouncy thing when a popover opens"), name the effect, then build it with troupe tokens: 180ms `--ease-out`, scale from 0.95, origin at the trigger.
+- Troupe reference effects: popover pop, sheet slide-up, drawer slide-over, card overlay fade. Name new ones the same plain way.
+
 # Animation Vocabulary
 
 ## Initial Response

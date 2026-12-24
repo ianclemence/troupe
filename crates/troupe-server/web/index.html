@@ -13,11 +13,11 @@
   html { -webkit-tap-highlight-color: transparent; }
   @font-face { font-family:'Inter Variable'; src:url('/fonts/InterVariable.woff2') format('woff2'); font-weight:100 900; font-style:normal; font-display:swap; }
   /* =====================================================================
-     troupe — shared tokens with devd: navy surfaces, one blue accent, status colours
+     troupe shared tokens: zinc surfaces, white primary action, status colours
      Single self-contained document. No external fonts, scripts or styles.
      ===================================================================== */
   :root {
-    /* Same token system as devd: deep navy surfaces, one blue accent, status colours. */
+    /* Same token system as devd: zinc surfaces, white accent, status colours. */
     --bg: #0a0a0c;
     --bg-deep: #08080a;
     --surface: #121214;
@@ -28,11 +28,9 @@
     --border-strong: rgba(255,255,255,.15);
     --fg: #f5f5f4;
     --muted: #a8a8b3;
-    --dim: #7b879f;
     --accent: #e4e4e7;
     --accent-hover: #d4d4d8;
     --accent-soft: rgba(255, 255, 255, 0.14);
-    --accent-ring: rgba(76, 155, 255, 0.45);
     --accent-text: #e4e4e7;
     --primary: #e4e4e7;
     --primary-hover: #d4d4d8;
@@ -46,8 +44,6 @@
     --violet: #a371f7;
     --radius: 8px;
     --radius-lg: 12px;
-    --shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(120, 140, 200, 0.06);
-    --focus: 0 0 0 3px rgba(76, 155, 255, 0.28);
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     --font:"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -210,7 +206,7 @@
     background: radial-gradient(1100px 520px at 50% -120px, rgba(255, 255, 255, .10), transparent 62%), var(--bg); }
   .topbar {
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none;
-    height: 52px; padding: 0 24px; border-bottom: 1px solid var(--border); background: rgba(10, 15, 26, .74);
+    height: 52px; padding: 0 24px; border-bottom: 1px solid var(--border); background: rgba(10, 10, 12, .74);
     backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); position: sticky; top: 0; z-index: 20;
   }
   .topbar h1 { font-size: 13px; font-weight: 600; margin: 0; color: var(--fg); letter-spacing: -0.01em; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
@@ -236,7 +232,6 @@
     box-shadow: 0 24px 60px -28px rgba(0, 0, 0, .75);
     transition: border-color .15s var(--ease-out), box-shadow .2s var(--ease-out);
   }
-  .composer:focus-within { border-color: rgba(76, 155, 255, .55); box-shadow: 0 0 0 4px rgba(76, 155, 255, .14), 0 24px 60px -28px rgba(0, 0, 0, .75); }
   .mode-tabs { display: flex; flex-direction: row; gap: 4px; padding: 4px; margin: 12px 12px 0; background: var(--bg-deep); border: 1px solid var(--border); border-radius: 999px; flex: none; }
   .mode-tab {
     display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -342,19 +337,17 @@
   .tab-pill.on .n { color: var(--accent); }
   .search { position: relative; flex: 0 1 260px; min-width: 180px; }
   .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--dim); }
-  .input, .textarea, .select { border-radius: 10px;
+  .input, .textarea, .select {
     width: 100%; background: var(--bg-deep); border: 1px solid var(--border-strong); border-radius: 6px; color: var(--fg);
     padding: 0 12px; height: 36px; font-size: 13px; outline: none; transition: border-color .12s, box-shadow .12s;
   }
   .textarea { padding: 9px 12px; height: auto; }
-  .input::placeholder, .textarea::placeholder { color: var(--dim); }
   .input:focus, .textarea:focus, .select:focus { border-color: var(--accent); box-shadow: var(--focus); }
-  .input:hover, .textarea:hover, .select:hover { border-color: #3f3f46; }
   .search .input { padding-left: 32px; height: 36px; }
   .input::placeholder, .textarea::placeholder { color: var(--dim); }
   .input:hover, .textarea:hover, .select:hover { border-color: var(--border-strong); }
   .textarea { resize: vertical; min-height: 84px; line-height: 1.5; }
-  .select { appearance: none; -webkit-appearance: none; padding: 0 30px 0 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237b879f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+  .select { appearance: none; -webkit-appearance: none; padding: 0 30px 0 12px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
   .select option { background: var(--surface-2); color: var(--fg); }
 
   .card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -655,7 +648,7 @@
   .auto-form .field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
   /* ---------- tasks (background work, visible on every screen) ---------- */
-  .tasks { position: fixed; right: 20px; bottom: 16px; z-index: 210; display: flex; align-items: center; gap: 8px; max-width: min(560px, calc(100vw - 40px)); padding: 5px 6px 5px 10px; border-radius: 999px; background: rgba(13, 20, 36, .78); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); border: 1px solid var(--border-strong); box-shadow: var(--shadow); font-size: 12.5px; }
+  .tasks { position: fixed; right: 20px; bottom: 16px; z-index: 210; display: flex; align-items: center; gap: 8px; max-width: min(560px, calc(100vw - 40px)); padding: 5px 6px 5px 10px; border-radius: 999px; background: rgba(12, 12, 14, .78); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); border: 1px solid var(--border-strong); box-shadow: var(--shadow); font-size: 12.5px; }
   .tasks.empty { display: none; }
   .tasks-count { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font-weight: 500; padding-right: 4px; white-space: nowrap; }
   .tasks-count.warn { color: var(--muted); }
@@ -796,7 +789,7 @@
     .shell { grid-template-columns: minmax(0, 1fr); }
     .sidebar { display: none; }
     .main { height: 100vh; height: 100dvh; }
-    .topbar { padding: 0 14px; height: 50px; padding-top: env(safe-area-inset-top, 0px); height: calc(50px + env(safe-area-inset-top, 0px)); background: rgba(10, 15, 26, .9); }
+    .topbar { padding: 0 14px; height: 50px; padding-top: env(safe-area-inset-top, 0px); height: calc(50px + env(safe-area-inset-top, 0px)); background: rgba(10, 10, 12, .9); }
     .topbar h1 { font-size: 13px; }
     .topbar .btn { height: 38px; min-width: 38px; padding: 0 10px; }
     .topbar .btn.icon { width: 38px; }
@@ -807,7 +800,7 @@
     .ws { padding: 22px 16px 40px; }
     .ws-title { font-size: 22px; }
     .ws-actions .btn { height: 42px; flex: 1 1 auto; }
-    .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 140; background: rgba(10, 15, 26, .92); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
+    .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 140; background: rgba(10, 10, 12, .92); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
     .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border: 0; background: transparent; color: var(--dim); font-size: 10.5px; font-weight: 500; border-radius: 10px; }
     .tabbar button.active { color: var(--accent-text); }
     .tabbar button:active { background: var(--surface-3); }
@@ -854,13 +847,11 @@
     .ws-actions .btn { height: 38px; width: auto; flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 12px; gap: 4px; }
     .ws-actions .btn .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .composer { gap: 0; }
-    .mode-tabs { padding: 4px; margin: 10px 10px 0; }
     .mode-tab { height: 36px; }
     .composer-body { padding: 4px 10px 10px; gap: 6px; }
     .composer-options { height: 36px; }
     .prompt { min-height: 72px; padding: 10px 2px; }
     .composer-hint { font-size: 11px; gap: 6px; min-height: 16px; padding: 0 2px; }
-    .controls { gap: 4px; }
     .controls .ctl.square { width: 40px; }
     .composer .btn-generate { order: 1; margin-top: 2px; height: 46px; }
     .composer #controls .ctl:not(.btn-generate) { order: 2; }
@@ -949,9 +940,8 @@
     .ws-actions .btn.icon-only-xs { flex: 0 0 auto; padding: 0 12px; }
   }
 
-  /* generation cards — quiet gallery */
+  /* generation cards, quiet gallery */
   .gen-card { border-radius: 16px; border: 1px solid rgba(255, 255, 255, .09); background: var(--surface-2); transition: transform .18s var(--ease-out), border-color .18s var(--ease-out); }
-  .gen-thumb::after { background: linear-gradient(180deg, transparent 62%, rgba(0, 0, 0, .28)); }
   .gen-thumb img, .gen-thumb video { transition: transform .35s var(--ease-out); }
   .gen-thumb.kind-video, .gen-thumb.kind-render, .gen-thumb.kind-audio { aspect-ratio: 16 / 9; }
   .kind-pill { background: rgba(8, 10, 16, .55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, .16); color: #fff; border-radius: 999px; padding: 4px 9px; font-size: 10px; letter-spacing: .08em; }
@@ -974,7 +964,7 @@
     .gen-card:hover .gen-fav, .gen-fav:focus-visible { opacity: 1; }
   }
 
-  /* generations gallery — the work is the card; text lives on the image */
+  /* generations gallery, the work is the card; text lives on the image */
   #gen-grid { gap: 12px; }
   .gen-thumb::after { background: none; }
   .gen-overlay { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 24px 12px 10px; background: linear-gradient(180deg, transparent 30%, rgba(4, 6, 10, .78) 92%); color: #fff; pointer-events: none; }
@@ -985,8 +975,6 @@
   .asset-thumb img, .asset-thumb video { transition: transform .35s var(--ease-out); }
   .tab-pill { border-radius: 999px; }
   @media (hover: hover) and (pointer: fine) {
-    .gen-overlay { opacity: 0; transform: translateY(5px); transition: opacity .18s var(--ease-out), transform .18s var(--ease-out); }
-    .gen-card:hover .gen-overlay, .gen-card:focus-within .gen-overlay { opacity: 1; transform: none; }
     .asset-card:hover .asset-thumb img, .asset-card:hover .asset-thumb video { transform: scale(1.04); }
   }
   @media (max-width: 720px) {
@@ -1016,7 +1004,7 @@
   #approval-plan-host .pill { border: 0; }
 
   /* ===== Venice pass: neutral zinc surfaces, white primary actions, monochrome glass.
-     Blue survives only in the logo gradient and functional status colours. ===== */
+     No blue anywhere. Zinc surfaces, white actions, status colours only. ===== */
   :root {
     --bg:#0a0a0c; --bg-deep:#08080a; --surface:#121214; --surface-2:#17171c; --surface-3:#1f1f24; --hover:#26262c;
     --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.15);
@@ -1096,6 +1084,38 @@
   .gen-card.sel .gen-check { background:#fff; border-color:#fff; }
   #gen-bulkbar { position:fixed; left:50%; transform:translateX(-50%); bottom:84px; z-index:215; display:flex; gap:10px; align-items:center; background:rgba(23,23,28,.92); backdrop-filter:blur(18px) saturate(180%); -webkit-backdrop-filter:blur(18px) saturate(180%); border:1px solid rgba(255,255,255,.14); border-radius:999px; padding:7px 8px 7px 16px; box-shadow:0 18px 44px -16px rgba(0,0,0,.8); max-width:calc(100vw - 24px); }
   @media (min-width: 981px) { #gen-bulkbar { bottom:24px; } }
+
+  /* Cards are clean everywhere: details appear on hover/focus only, on touch the tap opens the asset view. */
+  /* shadcn-style dropdown menu */
+  .action-menu { min-width:208px; padding:5px; }
+  .menu-item { display:flex; align-items:center; gap:9px; width:100%; padding:8px 10px; border-radius:8px; background:transparent; border:0; color:var(--fg); font-size:13px; text-align:left; cursor:pointer; font-family:inherit; }
+  .menu-item:hover { background:rgba(255,255,255,.08); }
+  .menu-item:active { transform:scale(.98); }
+  .menu-item svg:first-child { color:var(--muted); flex:none; }
+  .menu-item.danger { color:var(--red); }
+  .menu-item.danger svg:first-child { color:var(--red); }
+  .menu-item .mi-check { margin-left:auto; color:var(--fg); display:inline-flex; }
+  .menu-sep { height:1px; background:rgba(255,255,255,.09); margin:5px 8px; }
+
+  /* Dropdown polish (shadcn/Radix pattern): 180ms ease-out from the trigger, hover only where hover exists. */
+  .action-menu { animation-duration: .18s; }
+  .menu-item { transition: background .12s var(--ease-out), transform .1s var(--ease-out); }
+  .menu-item.hl, .menu-item:focus-visible { background: rgba(255,255,255,.08); outline: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .gen-card:hover .gen-overlay { opacity: 1; transform: none; }
+    .menu-item:hover { background: rgba(255,255,255,.08); }
+  }
+  @media (hover: none) {
+    .gen-card:hover .gen-overlay { opacity: 0; transform: translateY(5px); }
+    .gen-fav:hover { background: rgba(8, 10, 16, .45); }
+    .menu-item:hover { background: transparent; }
+  }
+
+  @media (pointer: coarse) {
+    .ref-x, .attach-x { width: 44px; height: 44px; }
+    [data-pub-remove] { width: 44px !important; height: 44px !important; min-width: 44px !important; }
+  }
+  .gen-card:focus-within .gen-overlay { opacity: 1; transform: none; }
 </style>
 </head>
 <body>
@@ -1249,6 +1269,7 @@
     wand: '<path d="m21.6 3.4-1-1a1 1 0 0 0-1.4 0L2.4 19.2a1 1 0 0 0 0 1.4l1 1a1 1 0 0 0 1.4 0L21.6 4.8a1 1 0 0 0 0-1.4z"/><path d="m14 6 4 4"/>',
     arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
     dots: '<circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>',
+    moreH: '<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
     sign: '<path d="M4 4h16v12H4z"/><path d="M8 20h8"/><path d="M12 16v4"/>',
     book: '<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7"/>',
     paperclip: '<path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
@@ -1273,7 +1294,7 @@
     ['ugc-reel', 'UGC Reel', 'film', 'Write the script, generate the visual and voiceover, then render and publish.'],
     ['marketing', 'Marketing', 'megaphone', 'Turn a product into a platform-ready UGC ad using a proven hook.'],
     ['ads-studio', 'Ad variants', 'target', 'Produce several complete ad variants that only differ in the opening hook.'],
-    ['faceless', 'Faceless', 'ghost', 'An on-screen narrator explains a topic — you supply the voice.'],
+    ['faceless', 'Faceless', 'ghost', 'An on-screen narrator explains a topic, you supply the voice.'],
     ['hook-formats', 'Hook formats', 'zap', 'Ten fill-in hook templates, ranked by the reach they tend to earn.'],
     ['ai-influencer', 'Character sheet', 'user', 'Generate a character sheet and save it as a reusable element.'],
     ['soul-id', 'Identity refs', 'id', 'Attach 5–20 reference photos so the same face keeps coming back.'],
@@ -1342,7 +1363,7 @@
     if (opts.signal) init.signal = opts.signal;
     var res;
     try { res = await fetch(path, init); }
-    catch (e) { if (e && e.name === 'AbortError') throw e; throw new Error('troupe server is not reachable — is it still running?'); }
+    catch (e) { if (e && e.name === 'AbortError') throw e; throw new Error('troupe server is not reachable, is it still running?'); }
     var text = '';
     try { text = await res.text(); } catch (e) { text = ''; }
     var json = null;
@@ -1430,7 +1451,7 @@
       } catch (e) { ok = false; }
     }
     if (ok) toast('ok', 'Copied', what ? what + ' copied to the clipboard.' : 'Copied to the clipboard.', 2200);
-    else toast('err', 'Copy failed', 'Your browser blocked clipboard access — select the text and copy it manually.');
+    else toast('err', 'Copy failed', 'Your browser blocked clipboard access, select the text and copy it manually.');
     return ok;
   }
 
@@ -1692,8 +1713,8 @@
     summaryText = summaryText.replace(/apr_[0-9a-f]{8,}/g, '').trim();
     html += '<div class="sum">' + esc(summaryText) + '</div>';
     if (steps.length) html += '<ol class="steps">' + steps.map(function (s, i) { return '<li><span class="n">' + (i + 1) + '</span><span>' + esc(s) + '</span></li>'; }).join('') + '</ol>';
-    html += '<div class="cost-row"><span class="muted">' + (hasEst ? 'Estimated cost' : 'Estimated cost') + '</span><b>' + (hasEst ? esc(usd(est)) : '—') + '</b></div>';
-    if (!hasEst) html += '<div class="form-note">No price estimate was provided — the spend ledger shows the actual charge.</div>';
+    html += '<div class="cost-row"><span class="muted">' + (hasEst ? 'Estimated cost' : 'Estimated cost') + '</span><b>' + (hasEst ? esc(usd(est)) : 'None') + '</b></div>';
+    if (!hasEst) html += '<div class="form-note">No price estimate was provided, the spend ledger shows the actual charge.</div>';
     html += '</div>';
     return html;
   }
@@ -1777,7 +1798,7 @@
             }
             try {
               var res = await post('/api/approve', { token: token });
-              entry.onClose = null; // already decided — closing must not resolve the approval as cancelled
+              entry.onClose = null; // already decided, closing must not resolve the approval as cancelled
               entry.closing = true; entry.close();
               var outcome = res && res.outcome ? res.outcome : null;
               if (outcome) toast('ok', 'Done', str(outcome.summary) || 'The action finished.');
@@ -2110,7 +2131,7 @@
     return map[v] || 'Home';
   }
   function syncViewTitle() {
-    // The topbar title is chrome (a small breadcrumb: troupe / <section>), so it
+    // The topbar title is chrome (the current section name), so it
     // stays visible even when the page heading says the same word in large type.
     var el = $('#view-title'); if (el) el.style.display = '';
   }
@@ -2131,7 +2152,7 @@
   }
 
   /* =====================================================================
-     13. HOME — composer
+     13. HOME, composer
      ===================================================================== */
   var CAMERA_OPTS = ['Auto', 'Slow push-in', 'Orbit', 'Handheld', 'Crane up', 'Dolly out', 'Static shot', 'Drone flyover'];
   var LIGHT_OPTS = ['Auto', 'Golden hour', 'Soft window light', 'Neon', 'Studio', 'Overcast', 'Candlelight'];
@@ -2198,9 +2219,9 @@
     html += '<button type="button" class="ctl square" data-action="mention" title="Add a character (@)" aria-label="Add a character">' + icon('at', 15) + '</button>';
     html += '<button type="button" class="ctl square dashed" data-action="idea" title="Shuffle a prompt idea" aria-label="Shuffle a prompt idea">' + icon('sparkles', 15) + '</button>';
     html += '<button type="button" class="ctl model" data-pop="model" aria-haspopup="menu" aria-expanded="false" title="Model: ' + esc(mid || 'default') + '"><span class="k">Model</span><span class="val">' + esc(mid ? shortModel(mid) : 'Default') + '</span><span class="chev">' + icon('chevDown', 12) + '</span></button>';
-    html += '<button type="button" class="ctl" data-action="cycle-res" title="Resolution — click to cycle"><span class="k">' + (isImage ? 'Size' : 'Res') + '</span>' + esc(g.resolution) + '</button>';
-    html += '<button type="button" class="ctl" data-action="cycle-aspect" title="Aspect ratio — click to cycle"><span class="k">Ratio</span>' + esc(g.aspect) + '</button>';
-    if (!isImage) html += '<button type="button" class="ctl" data-action="cycle-duration" title="Duration — click to cycle"><span class="k">Length</span>' + esc(g.duration + 's') + '</button>';
+    html += '<button type="button" class="ctl" data-action="cycle-res" title="Resolution, click to cycle"><span class="k">' + (isImage ? 'Size' : 'Res') + '</span>' + esc(g.resolution) + '</button>';
+    html += '<button type="button" class="ctl" data-action="cycle-aspect" title="Aspect ratio, click to cycle"><span class="k">Ratio</span>' + esc(g.aspect) + '</button>';
+    if (!isImage) html += '<button type="button" class="ctl" data-action="cycle-duration" title="Duration, click to cycle"><span class="k">Length</span>' + esc(g.duration + 's') + '</button>';
     if (!isImage) {
       var audioSupported = !m || m.generate_audio !== false;
       html += '<button type="button" class="ctl' + (g.audio ? ' on' : '') + '" data-action="toggle-audio" title="' + (audioSupported ? 'Generate audio with the video' : (m && m.id ? shortModel(m.id) + ' does not support audio' : 'Audio toggle')) + '"' + (!audioSupported ? ' disabled style="opacity:.45;cursor:not-allowed"' : '') + '>' + icon('music', 14) + '<span class="k" style="color:inherit">Audio</span>' + (g.audio ? 'On' : 'Off') + '</button>';
@@ -2222,7 +2243,7 @@
     if ((state.gen.attachments || []).length + files.length > 6) { toast('err', 'Too many attachments', 'Up to six references per generation.'); return; }
     for (var i = 0; i < files.length; i++) {
       var f = files[i];
-      if (!/^(image\/(png|jpeg|webp|gif)|video\/(mp4|quicktime))$/.test(f.type)) { toast('err', 'Unsupported file', (f.name || 'file') + ' — attach an image (png, jpg, webp, gif) or an mp4/mov clip.'); continue; }
+      if (!/^(image\/(png|jpeg|webp|gif)|video\/(mp4|quicktime))$/.test(f.type)) { toast('err', 'Unsupported file', (f.name || 'file') + ', attach an image (png, jpg, webp, gif) or an mp4/mov clip.'); continue; }
       if (f.size > 24 * 1024 * 1024) { toast('err', 'File too large', (f.name || 'file') + ' is over 24 MB.'); continue; }
       try {
         var data = await readFileAsDataUrl(f);
@@ -2330,7 +2351,7 @@
       var m = modelInfo(id);
       var allowed = modelAllows(mode, m);
       var sub = extra || (m ? arr(m.resolutions).join(' · ') + (arr(m.durations).length ? ' · ' + arr(m.durations)[0] + '–' + arr(m.durations)[arr(m.durations).length - 1] + 's' : '') : '');
-      return '<button type="button" class="pop-item' + (id === cur ? ' sel' : '') + '" role="menuitemradio" aria-checked="' + (id === cur) + '" data-model="' + esc(id) + '"' + (!allowed ? ' disabled style="opacity:.4;cursor:not-allowed"' : '') + '><span class="grow"><span style="display:block;font-weight:550">' + esc(shortModel(id)) + '</span>' + (sub ? '<span class="sub">' + esc(sub) + (allowed ? '' : ' · needs an input image — not usable here') + '</span>' : '') + '</span><span class="tick">' + icon('check', 14) + '</span></button>';
+      return '<button type="button" class="pop-item' + (id === cur ? ' sel' : '') + '" role="menuitemradio" aria-checked="' + (id === cur) + '" data-model="' + esc(id) + '"' + (!allowed ? ' disabled style="opacity:.4;cursor:not-allowed"' : '') + '><span class="grow"><span style="display:block;font-weight:550">' + esc(shortModel(id)) + '</span>' + (sub ? '<span class="sub">' + esc(sub) + (allowed ? '' : ' · needs an input image, not usable here') + '</span>' : '') + '</span><span class="tick">' + icon('check', 14) + '</span></button>';
     }
     var html = '<div class="pop-title">' + (mode === 'video' ? 'Video model' : 'Image model') + '</div>';
     if (mode === 'video') {
@@ -2368,7 +2389,7 @@
   }
   function openMentionPopover(owner) {
     var notes = [];
-    if (!state.personas.length) notes.push('No characters yet — add one in Characters to reference at @name.');
+    if (!state.personas.length) notes.push('No characters yet, add one in Characters to reference at @name.');
     var html = '<div class="pop-title">Characters &amp; elements</div><div class="pop-scroll">';
     state.personas.forEach(function (p) { var im = firstRef(p); html += '<button type="button" class="pop-item" data-mention="' + esc(str(p.id) || str(p.name)) + '">' + (im ? '<img src="' + esc(mediaUrl(im)) + '" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover;border:1px solid var(--border)" onerror="this.style.display=\'none\'"/>' : '<span class="avatar" style="width:24px;height:24px">' + esc((str(p.name) || '?').slice(0, 1).toUpperCase()) + '</span>') + '<span class="grow"><span style="display:block">' + esc(str(p.name) || str(p.id)) + '</span><span class="sub">' + esc(str(p.handle) || 'persona') + '</span></span></button>'; });
     html += '</div><div class="pop-foot">' + esc(notes.length ? notes.join(' ') : 'Mentioning an element binds its identity references to this generation.') + '</div>';
@@ -2378,9 +2399,9 @@
     var s = state.session || {};
     var html = '<div class="pop-title">Workspace</div><div style="padding:4px 10px 10px;font-size:12.5px;color:var(--muted);line-height:1.7">' +
       '<div><span class="dim">Actor</span><br><span class="mono" style="color:var(--fg)">' + esc(str(s.actor) || 'human:web') + '</span></div>' +
-      '<div style="margin-top:6px"><span class="dim">Version</span> <span class="mono">' + esc(str(s.version) || '—') + '</span></div>' +
-      '<div><span class="dim">Port</span> <span class="mono">' + esc(s.port === undefined ? '—' : s.port) + '</span></div>' +
-      '<div style="word-break:break-word"><span class="dim">Home</span><br><span class="mono" style="color:var(--fg)">' + esc(str(s.home) || '—') + '</span></div>' +
+      '<div style="margin-top:6px"><span class="dim">Version</span> <span class="mono">' + esc(str(s.version) || 'None') + '</span></div>' +
+      '<div><span class="dim">Port</span> <span class="mono">' + esc(s.port === undefined ? 'None' : s.port) + '</span></div>' +
+      '<div style="word-break:break-word"><span class="dim">Home</span><br><span class="mono" style="color:var(--fg)">' + esc(str(s.home) || 'None') + '</span></div>' +
       '</div><div class="pop-foot">Signed in through the local bearer token embedded in this page.</div>';
     var acc = $('.account');
     if (acc) togglePopover(acc, { html: html });
@@ -2458,7 +2479,7 @@
     var g = state.gen; var promptText = g.prompt.trim();
     var userText = promptText;
     if (/^@/.test(userText)) { var m0 = userText.match(/^@(\S+)\s*/); if (m0 && promptText.length > m0[0].length) userText = promptText.slice(m0[0].length); }
-    if (!userText) { toast('err', 'Describe your scene first', 'Type what you want to see — a mood, a character, a moment.'); var p = $('#prompt'); if (p) p.focus(); return; }
+    if (!userText) { toast('err', 'Describe your scene first', 'Type what you want to see, a mood, a character, a moment.'); var p = $('#prompt'); if (p) p.focus(); return; }
     var req = buildGeneratePayload();
     var key = 'gen';
     if (state.loaders[key]) return;
@@ -2591,7 +2612,7 @@
         '<div class="gen-thumb" style="width:74px;height:74px;aspect-ratio:auto;flex:none;border-radius:9px;overflow:hidden">' + kindVisual(a) + '</div>' +
         '<div class="grow"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="kind-pill static ' + esc(str(a.kind).toLowerCase()) + '">' + esc(str(a.kind) || 'asset') + '</span><span class="mono dim trunc">' + esc(model || 'troupe') + '</span></div><div class="clamp2" style="margin-top:4px;font-size:13px;color:#e4e4e7">' + esc(prompt || 'No prompt recorded') + '</div></div>' +
         '<div class="dim" style="font-size:12px;flex:none">' + esc(dateStr(a.created_at)) + '</div>' +
-        '<button type="button" class="gen-fav list' + (fav ? ' fav' : '') + '" data-fav="' + esc(a.id) + '" title="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '" aria-label="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '">' + icon('star', 15) + '</button></div>';
+        '<button type="button" class="gen-fav list' + (fav ? ' fav' : '') + '" data-card-menu="' + esc(a.id) + '" title="More actions" aria-label="More actions for this generation">' + icon('moreH', 16) + '</button></div>';
     }
     var durVal = (function () { var m = assetMeta(a); return m.duration || m.seconds || ''; })();
     var durText = durVal ? ((+durVal >= 60) ? (Math.floor(durVal / 60) + ':' + String(Math.round(durVal % 60)).padStart(2, '0')) : (Math.round(+durVal) + 's')) : '';
@@ -2600,7 +2621,7 @@
       '<div class="gen-thumb kind-' + esc(k.toLowerCase()) + '"><span class="gen-check">' + icon('check', 14) + '</span>' + kindVisual(a) +
         '<div class="gen-overlay"><div class="prompt-line clamp2">' + esc(prompt || 'No prompt recorded') + '</div><div class="gen-sub">' + subParts.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' +
         (durText && (k === 'video' || k === 'render') ? '<span class="dur-chip">' + icon('play', 10) + esc(durText) + '</span>' : '') +
-        '<button type="button" class="gen-fav' + (fav ? ' fav' : '') + '" data-fav="' + esc(a.id) + '" title="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '" aria-label="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '">' + icon('star', 15) + '</button>' +
+        '<button type="button" class="gen-fav' + (fav ? ' fav' : '') + '" data-card-menu="' + esc(a.id) + '" title="More actions" aria-label="More actions for this generation">' + icon('moreH', 16) + '</button>' +
       '</div></div>';
   }
   /* =====================================================================
@@ -2646,7 +2667,7 @@
         var thumb = kind === 'video' ? '<video src="' + esc(url) + '" muted playsinline preload="metadata"></video>' : kind === 'audio' ? '<span class="asset-audio-ic">' + icon('music', 22) + '</span>' : '<img src="' + esc(url) + '" alt="" loading="lazy" />';
         return '<div class="card asset-card" data-asset-card="' + esc(str(a.id)) + '">' +
           '<div class="asset-thumb" data-open-asset="' + esc(str(a.id)) + '">' + thumb + '<span class="kind-pill ' + esc(kind) + '">' + esc(kind) + '</span></div>' +
-          '<div class="asset-body"><div class="asset-title-row"><input class="asset-title" data-asset-title="' + esc(str(a.id)) + '" value="' + esc(assetTitle(a)) + '" aria-label="Asset name" /><button type="button" class="btn sm ghost icon" data-asset-del="' + esc(str(a.id)) + '" title="Remove from Assets" aria-label="Remove from Assets">' + icon('trash', 13) + '</button></div>' +
+          '<div class="asset-body"><div class="asset-title-row"><input class="asset-title" data-asset-title="' + esc(str(a.id)) + '" value="' + esc(assetTitle(a)) + '" aria-label="Asset name" /><button type="button" class="btn sm ghost icon" data-asset-card-menu="' + esc(str(a.id)) + '" title="More actions" aria-label="More actions for this asset">' + icon('moreH', 15) + '</button></div>' +
           '<div class="asset-tags">' + (tags.length ? tags.map(function (t) { return '<button type="button" class="chip asset-tag" data-asset-untag="' + esc(str(a.id)) + '" data-tag="' + esc(t) + '" title="Remove tag">' + esc(t) + ' ×</button>'; }).join('') : '') + '<input class="asset-tag-input" id="tag-' + esc(str(a.id)) + '" placeholder="+ tag" aria-label="Add a tag" data-asset-addtag="' + esc(str(a.id)) + '" /></div></div>' +
           '</div>';
       }).join('') + '</div>';
@@ -2707,7 +2728,7 @@
     });
     var pills = [['all', 'All'], ['images', 'Images'], ['videos', 'Videos'], ['audio', 'Audio'], ['renders', 'Renders']];
     var html = '<div class="view-inner">';
-    html += '<div class="page-head compact-head"><div><h2>' + (favOnly ? 'Favorites' : 'Generations') + '</h2><p>' + (favOnly ? 'The generations you starred — images, videos, audio and renders.' : 'Every image, video, audio clip and render created by your troupe.') + '</p></div>' + (favOnly ? btnHtml('Select', 'icon-only-xs', 'data-action="toggle-gen-select" aria-label="Select generations"', 'check') : btnHtml('Select', 'icon-only-xs', 'data-action="toggle-gen-select" aria-label="Select generations"', 'check') + btnHtml('New generation', 'primary', 'data-action="go-home"', 'sparkles')) + '</div>';
+    html += '<div class="page-head compact-head"><div><h2>' + (favOnly ? 'Favorites' : 'Generations') + '</h2><p>' + (favOnly ? 'The generations you starred, images, videos, audio and renders.' : 'Every image, video, audio clip and render created by your troupe.') + '</p></div>' + (favOnly ? btnHtml('Select', 'icon-only-xs', 'data-action="toggle-gen-select" aria-label="Select generations"', 'check') : btnHtml('Select', 'icon-only-xs', 'data-action="toggle-gen-select" aria-label="Select generations"', 'check') + btnHtml('New generation', 'primary', 'data-action="go-home"', 'sparkles')) + '</div>';
     html += '<div class="toolbar"><div class="pills" role="tablist" aria-label="Filter by kind">' + pills.map(function (p) { return '<button type="button" role="tab" aria-selected="' + (f === p[0]) + '" class="tab-pill' + (f === p[0] ? ' on' : '') + '" data-genfilter="' + p[0] + '">' + p[1] + ' <span class="n">' + (counts[p[0]] || 0) + '</span></button>'; }).join('') + '</div><div class="search">' + icon('filter', 14) + '<input class="input" id="gen-query" placeholder="Search prompts or models" value="' + esc(state.genQuery) + '" aria-label="Search generations" /></div><span class="grow"></span><span class="dim" style="font-size:12px">' + list.length + ' item' + (list.length === 1 ? '' : 's') + '</span></div>';
     if (!list.length) {
       if (favOnly && !favs.length) html += '<div class="empty"><div class="glyph">' + icon('star', 22) + '</div><h3>No favorites yet</h3><p>Star a generation in Generations and it will show up here for quick access.</p><div class="actions">' + btnHtml('Browse generations', 'primary', 'data-goto="generations"', 'images') + '</div></div>';
@@ -2754,7 +2775,7 @@
     platforms.forEach(function (pf) { if (pf.configured && !accounts.some(function (a) { return a.platform === pf.platform; })) options.push({ id: null, platform: pf.platform, label: pf.platform + ' (environment token)' }); });
     var body = '';
     if (!options.length) {
-      body = '<p class="muted">No social account is connected yet. Connect TikTok, YouTube or Instagram in Providers — paste a token once and posting works from here.</p>';
+      body = '<p class="muted">No social account is connected yet. Connect TikTok, YouTube or Instagram in Providers, paste a token once and posting works from here.</p>';
     } else {
       body += '<div class="field"><label>Images <span class="hint">add more for a carousel (Instagram & Bluesky)</span></label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span id="pub-thumbs" style="display:flex;gap:8px;flex-wrap:wrap"></span><button type="button" class="btn sm" id="pub-add-files">' + icon('plus', 13) + '<span class="lbl">Add images</span></button><input type="file" id="pub-file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></div></div>';
       body += '<div class="field"><label for="pub-caption">Caption</label><textarea class="textarea" id="pub-caption" rows="3">' + esc(opts.caption || '') + '</textarea><p class="form-note">Posted as-is; the AI label is already in the caption when disclosure is on.</p></div>';
@@ -2763,7 +2784,7 @@
       }).join('') + '</div></div>';
       body += '<div class="field-row"><div class="field"><label for="pub-vis">Visibility</label><select class="select" id="pub-vis"><option value="public">Public</option><option value="private">Private</option><option value="friends">Friends (TikTok)</option><option value="unlisted">Unlisted (YouTube)</option></select></div>' +
         '<div class="field"><label><input type="checkbox" id="pub-sched"> Schedule for later</label><input class="input" id="pub-when" type="datetime-local" disabled></div></div>';
-      body += '<p class="form-note">' + icon('lock', 12) + ' Approving runs exactly these posts. Instagram also needs its video at a public link — troupe will tell you if that is missing.</p>';
+      body += '<p class="form-note">' + icon('lock', 12) + ' Approving runs exactly these posts. Instagram also needs its video at a public link, troupe will tell you if that is missing.</p>';
     }
     var entry = openModal({
       title: 'Publish', subtitle: opts.file ? 'One approval covers every account you tick.' : '', size: 'lg', html: body,
@@ -2783,7 +2804,7 @@
           var files = Array.prototype.slice.call(fileInput.files || []);
           for (var fi = 0; fi < files.length; fi++) {
             var f = files[fi];
-            if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) { toast('err', 'Unsupported image', f.name + ' — use png, jpg, webp or gif.'); continue; }
+            if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) { toast('err', 'Unsupported image', f.name + ', use png, jpg, webp or gif.'); continue; }
             if (pickedFiles.length >= 10) { toast('err', 'Too many images', 'A carousel holds at most 10 here.'); break; }
             try {
               var data = await readFileAsDataUrl(f);
@@ -2858,7 +2879,7 @@
       html += failed.map(function (x) { return row(x, btnHtml('Retry', 'sm primary', 'data-post-retry="' + esc(str(x.id)) + '"', 'refresh')); }).join('');
     }
     var cancelled = posts.filter(function (x) { return x.status === 'cancelled'; }).length;
-    if (cancelled) html += '<p class="form-note" style="margin-top:14px">' + cancelled + ' cancelled post(s) kept for the record.</p>';
+    if (cancelled) html += '<p class="form-note" style="margin-top:14px">' + cancelled + ' cancelled posts kept for the record.</p>';
     html += '</div>';
     view.innerHTML = html;
   }
@@ -2880,7 +2901,7 @@
     var options = [];
     accounts.forEach(function (a) { options.push({ id: a.id, platform: a.platform, label: a.label }); });
     platforms.forEach(function (pf) { if (pf.configured && !accounts.some(function (a) { return a.platform === pf.platform; })) options.push({ id: null, platform: pf.platform, label: pf.platform + ' (environment token)' }); });
-    var body = '<p class="muted">' + chosen.length + ' post(s) will be queued — each item posts to the accounts you tick, in order.</p>';
+    var body = '<p class="muted">' + chosen.length + ' posts will be queued, each item posts to the accounts you tick, in order.</p>';
     if (!options.length) {
       body += '<p class="muted">No social account is connected yet. Connect one in Providers first.</p>';
     } else {
@@ -2892,7 +2913,7 @@
       body += '<p class="form-note">' + icon('lock', 12) + ' One approval queues the whole batch. Cancel or retry any item later in Posts.</p>';
     }
     var entry = openModal({
-      title: 'Schedule ' + chosen.length + ' post(s)', size: 'lg', html: body,
+      title: 'Schedule ' + chosen.length + ' posts', size: 'lg', html: body,
       footer: '<span class="left"></span>' + btnHtml('Cancel', 'ghost', 'data-close') + (options.length ? btnHtml('Schedule batch', 'primary', 'data-bulk-confirm="1"', 'send') : btnHtml('Connect accounts', 'primary', 'data-pub-providers="1"', 'plus')),
       onMount: function (el, entry2) {
         var pv = el.querySelector('[data-pub-providers]');
@@ -2924,6 +2945,84 @@
     return entry;
   }
 
+  /* shadcn-style dropdown menu: one trigger, grouped actions, closes on outside click/Esc. */
+  function openActionMenu(anchor, items) {
+    closePopover();
+    var root = $('#pop-root'); if (!root || !anchor) return;
+    if (popCtx && popCtx.owner === anchor) { closePopover(); return; }
+    var pop = document.createElement('div'); pop.className = 'popover action-menu'; pop.setAttribute('role', 'menu');
+    pop.innerHTML = items.map(function (it, i) {
+      return it === '-' ? '<div class="menu-sep"></div>' : '<button type="button" tabindex="-1" class="menu-item' + (it.danger ? ' danger' : '') + '" data-mi="' + i + '" role="menuitem"' + (it.checked ? ' aria-checked="true"' : '') + '>' + icon(it.icon || 'chevronRight', 15) + '<span>' + esc(it.label) + '</span>' + (it.checked ? '<span class="mi-check">' + icon('check', 14) + '</span>' : '') + '</button>';
+    }).join('');
+    root.appendChild(pop);
+    anchor.setAttribute('aria-expanded', 'true');
+    anchor.setAttribute('aria-haspopup', 'menu');
+    var rect = anchor.getBoundingClientRect();
+    var pr = pop.getBoundingClientRect();
+    var below = window.innerHeight - rect.bottom > pr.height + 14;
+    var top = below ? rect.bottom + 6 : Math.max(8, rect.top - pr.height - 6);
+    var left = Math.min(window.innerWidth - pr.width - 8, Math.max(8, rect.right - pr.width));
+    pop.style.top = Math.round(top) + 'px'; pop.style.left = Math.round(left) + 'px';
+    pop.style.transformOrigin = Math.round(pr.width - 18) + 'px ' + (below ? '0px' : Math.round(pr.height) + 'px');
+    var c = { owner: anchor, root: pop, cleanups: [] };
+    popCtx = c;
+    var onDown = function (e) { if (!pop.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) closePopover(); };
+    var menuItems = function () { return Array.prototype.slice.call(pop.querySelectorAll('.menu-item')); };
+    var focusItem = function (el) { if (!el) return; menuItems().forEach(function (x) { x.classList.remove('hl'); }); el.classList.add('hl'); el.focus({ preventScroll: true }); };
+    var onKey = function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closePopover(); anchor.focus({ preventScroll: true }); return; }
+      var list = menuItems(); if (!list.length) return;
+      var idx = list.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); focusItem(list[(idx + 1) % list.length]); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); focusItem(list[(idx - 1 + list.length) % list.length]); }
+      else if (e.key === 'Home') { e.preventDefault(); focusItem(list[0]); }
+      else if (e.key === 'End') { e.preventDefault(); focusItem(list[list.length - 1]); }
+      else if (e.key === 'Tab') { closePopover(); }
+    };
+    var onScroll = function (e) { if (!pop.contains(e.target)) closePopover(); };
+    setTimeout(function () {
+      document.addEventListener('mousedown', onDown, true);
+      window.addEventListener('keydown', onKey, true);
+      var v = $('#view'); if (v) v.addEventListener('scroll', onScroll, true);
+      window.addEventListener('resize', closePopover);
+    }, 0);
+    c.cleanups.push(function () {
+      document.removeEventListener('mousedown', onDown, true);
+      window.removeEventListener('keydown', onKey, true);
+      var v = $('#view'); if (v) v.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', closePopover);
+    });
+    pop.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mi]'); if (!b) return;
+      var it = items[+b.getAttribute('data-mi')];
+      closePopover();
+      if (anchor.isConnected) anchor.focus({ preventScroll: true });
+      if (it && it.onClick) it.onClick();
+    });
+    pop.addEventListener('mousemove', function (e) { var b = e.target.closest('.menu-item'); if (b) focusItem(b); });
+    // Desktop keyboard users land on the first item (Radix menu behaviour); touch is left alone.
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) setTimeout(function () { var f = pop.querySelector('.menu-item'); if (f) focusItem(f); }, 0);
+  }
+
+  function syntheticClickNear(anchorEl, attrs) {
+    var b = document.createElement('button'); b.type = 'button';
+    Object.keys(attrs).forEach(function (k) { b.setAttribute(k, attrs[k]); });
+    b.style.display = 'none';
+    anchorEl.parentNode.insertBefore(b, anchorEl.nextSibling);
+    b.click(); b.remove();
+  }
+
+  function cardMenuItems(a) {
+    var k = assetKind(a); var url = mediaUrl(a.path); var nowFav = isFav(a.id);
+    var items = [{ label: nowFav ? 'Remove from Favorites' : 'Add to Favorites', icon: 'star', checked: nowFav, onClick: function () { var on = toggleFav(a.id); toast('ok', on ? 'Added to favorites' : 'Removed from favorites', '', 1600); renderGenerations(state.view === 'favorites'); } }];
+    if (k === 'video' || k === 'render' || k === 'image') items.push({ label: 'Publish…', icon: 'send', onClick: function () { openPublishDialog({ file: a.path, run: a.run_id || null, caption: str(a.prompt || '') }); } });
+    items.push({ label: 'Share…', icon: 'share2', onClick: function () { shareAsset(a, url); } });
+    items.push({ label: 'Download', icon: 'download', onClick: function () { var l = document.createElement('a'); l.href = url; l.download = (str(a.path) || 'file').split(/[\\/]/).pop(); document.body.appendChild(l); l.click(); l.remove(); } });
+    if (a.prompt) items.push({ label: 'Copy prompt', icon: 'copy', onClick: function () { copyText(str(a.prompt), 'Prompt'); } });
+    if (a.run_id) items.push({ label: 'Open in UGC Reel', icon: 'film', onClick: function () { showReel(a.run_id); } });
+    return items;
+  }
+
   function openAssetModal(id) {
     var a = state.assets.filter(function (x) { return str(x.id) === id; })[0]; if (!a) return;
     var k = assetKind(a); var url = mediaUrl(a.path);
@@ -2946,13 +3045,24 @@
     var fav = isFav(a.id);
     openModal({
       title: str(a.kind) ? (str(a.kind).charAt(0).toUpperCase() + str(a.kind).slice(1)) : 'Generation', size: 'lg', html: body,
-      footer: '<span class="left">' + esc(dateStr(a.created_at)) + '</span>' + (url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + icon('eye', 15) + '<span class="lbl">Open file</span></a>' : '') + ((k === 'video' || k === 'render' || k === 'image') ? btnHtml('Publish', 'primary', 'data-publish-asset="1"', 'send') + btnHtml('Share', '', 'data-share-asset="1"', 'share2') : '') + (a.prompt ? btnHtml('Copy prompt', 'outline', 'data-copyprompt="1"', 'copy') : '') + (a.run_id ? btnHtml('Open in UGC Reel', 'outline', 'data-open-reel="' + esc(str(a.run_id)) + '"', 'film') : '') + btnHtml(fav ? 'Unfavorite' : 'Favorite', '', 'data-favmodal="' + esc(a.id) + '"', 'star') + btnHtml('Close', 'primary', 'data-close'),
+      footer: '<span class="left">' + esc(dateStr(a.created_at)) + '</span>' + ((k === 'video' || k === 'render' || k === 'image') ? btnHtml('Publish', 'primary', 'data-publish-asset="1"', 'send') : (url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + icon('eye', 15) + '<span class="lbl">Open file</span></a>' : '')) + btnHtml('', 'icon', 'data-asset-menu="1" aria-label="More actions"', 'moreH'),
       onMount: function (el, entry) {
         var cp = el.querySelector('[data-copyprompt]'); if (cp) cp.addEventListener('click', function () { copyText(str(a.prompt), 'Prompt'); });
         var fm = el.querySelector('[data-favmodal]'); if (fm) fm.addEventListener('click', function () { var on = toggleFav(a.id); fm.querySelector('.lbl').textContent = on ? 'Unfavorite' : 'Favorite'; toast('ok', on ? 'Added to favorites' : 'Removed from favorites', '', 1800); if (state.view === 'generations' || state.view === 'favorites') renderGenerations(state.view === 'favorites'); });
         var orl = el.querySelector('[data-open-reel]'); if (orl) orl.addEventListener('click', function () { entry.close(); var rid = orl.getAttribute('data-open-reel'); showReel(rid); });
         var pub = el.querySelector('[data-publish-asset]'); if (pub) pub.addEventListener('click', function () { entry.close(); openPublishDialog({ file: a.path, run: a.run_id || null, caption: (meta && isObj(meta) && meta.caption) || a.prompt || '' }); });
-        var shr = el.querySelector('[data-share-asset]'); if (shr) shr.addEventListener('click', function () { shareAsset(a, url); });
+        var amb = el.querySelector('[data-asset-menu]');
+        if (amb) amb.addEventListener('click', function () {
+          var items = [];
+          if (url) items.push({ label: 'Open file', icon: 'eye', onClick: function () { window.open(url, '_blank'); } });
+          if (k === 'video' || k === 'render' || k === 'image') items.push({ label: 'Share…', icon: 'share2', onClick: function () { shareAsset(a, url); } });
+          if (url) items.push({ label: 'Download', icon: 'download', onClick: function () { var l = document.createElement('a'); l.href = url; l.download = (str(a.path) || 'file').split(/[\/]/).pop(); document.body.appendChild(l); l.click(); l.remove(); } });
+          if (a.prompt) items.push({ label: 'Copy prompt', icon: 'copy', onClick: function () { copyText(str(a.prompt), 'Prompt'); } });
+          if (a.run_id) items.push({ label: 'Open in UGC Reel', icon: 'film', onClick: function () { entry.close(); showReel(a.run_id); } });
+          items.push('-');
+          items.push({ label: fav ? 'Remove from Favorites' : 'Add to Favorites', icon: 'star', checked: !!fav, onClick: function () { var on = toggleFav(a.id); toast('ok', on ? 'Added to favorites' : 'Removed from favorites', '', 1600); entry.close(); if (state.view === 'generations' || state.view === 'favorites') renderGenerations(state.view === 'favorites'); } });
+          openActionMenu(amb, items);
+        });
       }
     });
   }
@@ -2974,7 +3084,7 @@
         if (st === 'completed') {
           toast('ok', 'Video downloaded', str(res.outcome.summary) || 'The clip is in Generations.');
           var files = collectFiles(d);
-          if (host) { host.innerHTML = (files.length ? filesHtml(files) : '') + '<div class="form-note" style="margin-top:6px">' + icon('info', 12) + ' Saved to Generations — open it there to copy the prompt or publish it.</div>'; }
+          if (host) { host.innerHTML = (files.length ? filesHtml(files) : '') + '<div class="form-note" style="margin-top:6px">' + icon('info', 12) + ' Saved to Generations, open it there to copy the prompt or publish it.</div>'; }
         } else if (['failed', 'cancelled', 'expired'].indexOf(st) >= 0) {
           toast('err', 'The video job ' + st, str(d.error) || str(res.outcome.summary) || 'The provider did not produce a clip.');
         } else {
@@ -3110,7 +3220,7 @@
           '<div class="elem-body"><div><h4>' + esc(str(p.name) || pid) + (isPack ? ' <span class="badge">pack</span>' : '') + '</h4><div class="handle">' + esc(str(p.handle) || '@' + slugify(str(p.name) || pid)) + '</div></div>' +
           '<div class="meta-row">' + icon('images', 13) + '<span>' + refs.length + ' reference' + (refs.length === 1 ? '' : 's') + '</span>' + (voice ? '<span class="dim">·</span>' + icon('music', 13) + '<span class="trunc" style="max-width:130px;display:inline-block;vertical-align:bottom">' + esc(String(voice).split('/').pop()) + '</span>' : '') + (palette.length ? '<span class="dim">·</span><span class="swatches">' + palette.slice(0, 6).map(function (c) { return '<i class="swatch" style="background:' + esc(/^[#a-zA-Z0-9(),.%\s-]+$/.test(c) ? c : '#27272a') + '" title="' + esc(c) + '"></i>'; }).join('') + '</span>' : '') + '</div>' +
           (tone ? '<div class="dim clamp2" style="font-size:12px">' + esc(tone) + '</div>' : '') +
-          '<div class="elem-actions">' + btnHtml('Open', 'sm', 'data-open-persona="' + esc(pid) + '"', 'eye') + btnHtml('Cast in a reel', 'sm primary', 'data-cast="' + esc(pid) + '"', 'film') + '<span class="grow"></span>' + (isPack ? '' : btnHtml('', 'sm ghost icon danger', 'data-del-persona="' + esc(pid) + '" title="Delete character"', 'trash').replace('class="btn sm ghost icon danger"', 'class="btn sm ghost icon danger" aria-label="Delete character" ')) + '</div>' +
+          '<div class="elem-actions">' + btnHtml('Cast in a reel', 'sm primary', 'data-cast="' + esc(pid) + '"', 'film') + '<span class="grow"></span>' + btnHtml('', 'sm ghost icon', 'data-persona-menu="' + esc(pid) + '"' + (isPack ? ' data-persona-pack="1"' : '') + ' aria-label="More actions for this character" title="More actions"', 'moreH') + '</div>' +
           '</div></div>';
       }).join('') + '</div>';
     }
@@ -3187,7 +3297,7 @@
     var bad = refs.filter(function (u) { return !/^https?:\/\//i.test(u); });
     if (bad.length) { toast('err', 'Reference URLs look invalid', 'Each reference image must be a full http(s) URL. Got: ' + bad[0]); return null; }
     var badc = palette.filter(function (c) { return !/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(c); });
-    if (badc.length) { toast('err', 'Palette values must be hex colours', 'e.g. #e4e4e7, #0a0a0c — got: ' + badc[0]); return null; }
+    if (badc.length) { toast('err', 'Palette values must be hex colours', 'e.g. #e4e4e7, #0a0a0c, got: ' + badc[0]); return null; }
     return data;
   }
   function personaArgs(id, d, keepId) {
@@ -3204,7 +3314,7 @@
         var nameEl = $('#ef-name'), slugEl = $('#ef-slug');
         var args0 = personaArgs(id, d);
         var r0 = await invoke('persona.set', args0);
-        if (approvalTokenOf(r0)) { toast('info', 'Existing element', 'An element named "' + id + '" already exists — save will update it.', 2500); }
+        if (approvalTokenOf(r0)) { toast('info', 'Existing element', 'An element named "' + id + '" already exists, save will update it.', 2500); }
         else { toast('info', 'Saving…', 'An element with id "' + id + '" already exists; it will be updated.', 2000); }
       }
     }
@@ -3234,11 +3344,11 @@
     var used = state.assets.filter(function (a) { return str(a.persona_id) === pid; }).slice(0, 6);
     var palette = arr(p.brand_kit && p.brand_kit.palette);
     var body = '';
-    if (refs.length) body += '<div class="media-row">' + refs.map(function (u, i) { return '<div class="media-tile"><img loading="lazy" src="' + esc(refSrc(u)) + '" alt="Reference ' + (i + 1) + '" onerror="this.style.display=\'none\';this.parentNode.insertAdjacentHTML(\'beforeend\',\'<span style=&quot;font-size:11px;color:#a1a1aa;padding:8px;text-align:center&quot;>Image unavailable</span>\')"/>' + (/(^https?:)/i.test(u) ? '<button type="button" class="icon-btn" data-copylink="' + esc(u) + '" title="Copy URL" style="position:absolute;right:6px;top:6px;background:rgba(9,9,11,.7)">' + icon('copy', 13) + '</button>' : '') + '</div>'; }).join('') + '</div>';
+    if (refs.length) body += '<div class="media-row">' + refs.map(function (u, i) { return '<div class="media-tile"><img loading="lazy" src="' + esc(refSrc(u)) + '" alt="Reference ' + (i + 1) + '" onerror="this.style.display=\'none\';this.parentNode.insertAdjacentHTML(\'beforeend\',\'<span style=&quot;font-size:11px;color:#a1a1aa;padding:8px;text-align:center&quot;>Image unavailable</span>\')"/>' + (/(^https?:)/i.test(u) ? '<button type="button" class="icon-btn" data-copylink="' + esc(u) + '" title="Copy URL" aria-label="Copy reference URL" style="position:absolute;right:6px;top:6px;background:rgba(9,9,11,.7)">' + icon('copy', 13) + '</button>' : '') + '</div>'; }).join('') + '</div>';
     body += '<dl class="kv"><dt>ID</dt><dd class="mono">' + esc(pid) + '</dd>' + (p.handle ? '<dt>Handle</dt><dd>' + esc(p.handle) + '</dd>' : '') + '<dt>Status</dt><dd>' + esc(str(p.status) || 'draft') + '</dd><dt>Voice</dt><dd>' + esc(str(p.voice && p.voice.voice) || 'default') + (p.voice && p.voice.model ? ' <span class="dim">· ' + esc(str(p.voice.model)) + '</span>' : '') + '</dd>' + (p.brand_kit && p.brand_kit.tone ? '<dt>Tone</dt><dd>' + esc(str(p.brand_kit.tone)) + '</dd>' : '') + (palette.length ? '<dt>Palette</dt><dd><span class="swatches">' + palette.map(function (c) { return '<i class="swatch" style="background:' + esc(c) + '"></i>'; }).join('') + '</span> <span class="mono dim">' + esc(palette.join(', ')) + '</span></dd>' : '') + '<dt>References</dt><dd>' + refs.length + '</dd></dl>';
     if (used.length) body += '<div><div class="section-title">Recent generations</div><div class="media-row">' + used.map(function (a) { return mediaTile({ path: a.path, kind: assetKind(a), caption: dateStr(a.created_at) }); }).join('') + '</div></div>';
     openModal({ title: str(p.name) || pid, subtitle: str(p.handle) || '', size: 'lg', html: body,
-      footer: btnHtml('Delete', 'danger', 'data-del-persona-modal="' + esc(pid) + '"', 'trash') + '<span class="grow"></span>' + btnHtml('Edit', 'outline', 'data-edit-persona="' + esc(pid) + '"', 'edit') + btnHtml('Cast in a reel', 'primary', 'data-cast="' + esc(pid) + '"', 'film') });
+      footer: '<span class="grow"></span>' + btnHtml('Cast in a reel', 'primary', 'data-cast="' + esc(pid) + '"', 'film') + btnHtml('', 'icon', 'data-persona-modal-menu="' + esc(pid) + '" aria-label="More actions for this character" title="More actions"', 'moreH') });
   }
   async function deletePersona(pid) {
     var p = personaById(pid);
@@ -3343,7 +3453,7 @@
         '<div class="hook-reco-row"><input class="input" id="hook-about" placeholder="e.g. hair oil UGC for dry frizzy hair, or a booktok review of a mystery novel" value="' + esc(state.hookAbout || '') + '" aria-label="What are you working on" />' + btnHtml('Recommend', '', 'data-action="hook-recommend"', 'sparkles') + '</div>' +
         '<div id="hook-reco-out"></div></section>' +
       '<div class="toolbar"><div class="search">' + icon('filter', 14) + '<input class="input" id="hooks-query" placeholder="Search formats" value="' + esc(state.hooksQuery) + '" aria-label="Search hook formats" /></div><span class="grow"></span><span class="dim" style="font-size:12px">' + list.length + ' of ' + (state.hooks || []).length + ' formats</span></div>';
-    if (!list.length) html += '<div class="empty"><div class="glyph">' + icon('zap', 22) + '</div><h3>' + (q ? 'No formats match that search' : 'No hook formats available') + '</h3><p>' + (q ? 'Try a different word — for example “POV”, “ranking” or “day”.' : 'The server did not return any built-in hook formats.') + '</p></div>';
+    if (!list.length) html += '<div class="empty"><div class="glyph">' + icon('zap', 22) + '</div><h3>' + (q ? 'No formats match that search' : 'No hook formats available') + '</h3><p>' + (q ? 'Try a different word, for example “POV”, “ranking” or “day”.' : 'The server did not return any built-in hook formats.') + '</p></div>';
     else html += '<div class="hook-grid">' + list.map(hookCardHtml).join('') + '</div>';
     html += '</div>';
     view.innerHTML = html;
@@ -3399,7 +3509,7 @@
     state.personas.forEach(function (p) { opts.push([str(p.id), personLabel(p)]); }); return opts;
   }
   function noPersonaNote() {
-    return '<div class="notice gray">' + icon('info', 15) + '<div>No characters yet. ' + '<button type="button" class="accent" style="background:none;border:0;padding:0;text-decoration:underline" data-goto="elements">Create one in Characters</button> — or let the studio create a default narrator for you.</div></div>';
+    return '<div class="notice gray">' + icon('info', 15) + '<div>No characters yet. ' + '<button type="button" class="accent" style="background:none;border:0;padding:0;text-decoration:underline" data-goto="elements">Create one in Characters</button>, or let the studio create a default narrator for you.</div></div>';
   }
   async function ensureNarrator() {
     var narr = personaById('narrator');
@@ -3487,14 +3597,14 @@
     var needs = [];
     if (['ugc-reel', 'marketing', 'ads-studio', 'faceless'].indexOf(key) >= 0 && !state.personas.length) { needs.push('No characters yet. Fill in the brief and press the button; troupe adds a default narrator for you.'); }
     if (['face-swap', 'upscale', 'edit-image', 'angles', 'effects', 'remove-bg', 'mixed-media'].indexOf(key) >= 0) { needs.push('Choose an image from Generations, upload one from this device, or paste a link.'); }
-    if (key === 'upscale') { needs.push('For Up to 4K, the model is asked for a 4K output — results depend on the model.'); }
+    if (key === 'upscale') { needs.push('For Up to 4K, the model is asked for a 4K output, results depend on the model.'); }
     if (key === 'angles') { needs.push('Angles come back separately in the result and in Generations.'); }
     return '<div class="studio-head"><h2><span class="sicon">' + icon(st[2], 16) + '</span>' + esc(st[1]) + '</h2><p>' + esc(desc || st[3]) + '</p>' + (needs.length ? '<div class="notice" style="margin-top:10px;max-width:720px">' + icon('info', 15) + '<div>' + needs.join(' ') + '</div></div>' : '') + '</div>';
   }
   function studioLayout(key, def) {
     return '<div class="studio">' +
       '<div class="card studio-form" id="studio-form-' + key + '">' + def.form + '</div>' +
-      '<div class="studio-result" id="studio-result-' + key + '">' + (sGet('out_' + key) ? sGet('out_' + key) : resultEmptyHtml(def.emptyIcon || 'sparkles', def.emptyTitle || 'Your result appears here', def.emptyText || 'Fill in the form and run — you will review a plan before anything spends.')) + '</div>' +
+      '<div class="studio-result" id="studio-result-' + key + '">' + (sGet('out_' + key) ? sGet('out_' + key) : resultEmptyHtml(def.emptyIcon || 'sparkles', def.emptyTitle || 'Your result appears here', def.emptyText || 'Fill in the form and run, you will review a plan before anything spends.')) + '</div>' +
       '</div>';
   }
   function resultEmptyHtml(ic, title, text) { return '<div class="result-empty"><div class="glyph">' + icon(ic, 20) + '</div><h4>' + esc(title) + '</h4><p>' + esc(text) + '</p></div>'; }
@@ -3513,7 +3623,7 @@
       field('Brief', textareaEl('reel-brief', 'rows="3" placeholder="The angle, audience and the one thing to get across…"')) +
       '<div class="field-row">' + field('Platform', selectEl('reel-platform', [['tiktok', 'TikTok'], ['reels', 'Instagram Reels'], ['shorts', 'YouTube Shorts']])) + field('Seconds', selectEl('reel-seconds', [[15, '15 seconds'], [20, '20 seconds'], [30, '30 seconds'], [45, '45 seconds'], [60, '60 seconds']])) + '</div>' +
       modelField('reel-model', 'video', v.reel_model) +
-      '<div class="field"><span class="label">Mode</span><div class="seg-group" role="radiogroup" aria-label="Mode"><button type="button" class="seg on" data-reel-mode="video">Video</button><button type="button" class="seg" data-reel-mode="image">Image stills</button><input type="hidden" id="reel-mode" value="video"/></div><div class="form-note">Video mode makes one clip per shot, up to 15 seconds each — a longer reel is several shots. Image mode creates stills and a slideshow-style reel.</div></div>' +
+      '<div class="field"><span class="label">Mode</span><div class="seg-group" role="radiogroup" aria-label="Mode"><button type="button" class="seg on" data-reel-mode="video">Video</button><button type="button" class="seg" data-reel-mode="image">Image stills</button><input type="hidden" id="reel-mode" value="video"/></div><div class="form-note">Video mode makes one clip per shot, up to 15 seconds each, a longer reel is several shots. Image mode creates stills and a slideshow-style reel.</div></div>' +
       '<div class="form-actions">' + btnHtml('Produce reel', 'primary', 'data-reel-go="1"', 'film') + '<span class="form-note">Writes script, visual, voiceover and caption. Spending needs your approval.</span></div>' +
       '</form>';
     return {
@@ -3530,7 +3640,7 @@
   }
   async function runReel(btn) {
     var persona = val('reel-persona');
-    if (!persona) { toast('err', 'Pick a character', 'Choose who stars in the reel — or create a new character in Characters.'); if (state.personas.length === 0) ensureNarrator().then(function (n) { if (n) { loadPersonas().then(function () { var el = $('#reel-persona'); if (el) el.value = n.id; toast('info', 'Narrator ready', 'A default narrator element was created — press Produce reel again.'); }); } }).catch(function (e) { toast('err', 'Could not create narrator', e.message); }); if (!state.personas.length) return; }
+    if (!persona) { toast('err', 'Pick a character', 'Choose who stars in the reel, or create a new character in Characters.'); if (state.personas.length === 0) ensureNarrator().then(function (n) { if (n) { loadPersonas().then(function () { var el = $('#reel-persona'); if (el) el.value = n.id; toast('info', 'Narrator ready', 'A default narrator element was created, press Produce reel again.'); }); } }).catch(function (e) { toast('err', 'Could not create narrator', e.message); }); if (!state.personas.length) return; }
     var product = val('reel-product').trim(), brief = val('reel-brief').trim();
     if (!product) { toast('err', 'Product or topic required', 'What is the reel about?'); var pe = $('#reel-product'); if (pe) pe.focus(); return; }
     if (!brief) { toast('err', 'Brief required', 'Describe the angle or job of the reel.'); var be = $('#reel-brief'); if (be) be.focus(); return; }
@@ -3559,7 +3669,7 @@
     if (approvalTokenOf(r) || (r && r.plan && r.plan.requires_approval && !r.outcome)) {
       toast('info', 'Approval required', 'Review the plan to start production.', 2600);
       var dec = await showApproval(r, { title: 'Approval required', afterNote: key === 'ugc-reel' || key === 'marketing' ? 'After approval the reel is produced and its result appears on the right.' : 'After approval the reel is produced and its result appears on the right.' });
-      if (!dec || !dec.approved) { if (key) { var prev = sGet('out_' + key); if (!prev || prev.indexOf('Producing your') >= 0) setStudioResult(key, resultEmptyHtml('film', 'Reel', 'Nothing was produced — the plan was cancelled.')); } refreshDataSilently(); return; }
+      if (!dec || !dec.approved) { if (key) { var prev = sGet('out_' + key); if (!prev || prev.indexOf('Producing your') >= 0) setStudioResult(key, resultEmptyHtml('film', 'Reel', 'Nothing was produced, the plan was cancelled.')); } refreshDataSilently(); return; }
       var out = dec.outcome;
       if (!out) {
         // The server may return the outcome as {summary, data} or under a slightly different key after approval; be liberal.
@@ -3568,13 +3678,13 @@
       if (out) { finishReelTask(taskId, out); showStudioReelOutcome(key, out); }
       else if (dec.result && dec.result.ok === false && dec.result.error) { var m = str(dec.result.error.message) || 'The reel could not be produced.'; if (key) setStudioResult(key, resultEmptyHtml('warn', 'The reel could not be produced', m)); }
       else if (key) {
-        // The server may omit the outcome on approve; the run was still created — recover it from the runs list.
+        // The server may omit the outcome on approve; the run was still created, recover it from the runs list.
         var mine = args && args.persona && args.product ? 'UGC reel for ' + args.product + ':' : '';
         var runs = await loadRunsCache();
         var hit = mine ? runs.filter(function (x) { return str(x.goal).indexOf(mine) === 0; })[0] : null;
         if (hit && key === studioCtx.pendingReelKey) {
           finishReelTask(taskId, { data: { run_id: hit.id } });
-          showStudioReelOutcome(key, { summary: 'reel ' + hit.id + ' ready for review', data: { run_id: hit.id, status: hit.state, platform: args.platform || 'tiktok', note: 'Recovered from the runs list — the server did not return the full outcome to this page.' } });
+          showStudioReelOutcome(key, { summary: 'reel ' + hit.id + ' ready for review', data: { run_id: hit.id, status: hit.state, platform: args.platform || 'tiktok', note: 'Recovered from the runs list, the server did not return the full outcome to this page.' } });
         }
         else if (key) setStudioResult(key, resultEmptyHtml('film', 'Reel approved', 'The server accepted the approval but returned no outcome to this page. Check Generations for new assets.'));
       }
@@ -3586,7 +3696,7 @@
       var got = await handleInvokeResult(r, { successTitle: 'Reel ready for review' });
       if (got.error) { studioFail(key, new Error(got.error)); toast('err', 'Reel production failed', got.error); return; }
       if (got.outcome) { finishReelTask(taskId, got.outcome); showStudioReelOutcome(key, got.outcome); refreshDataSilently(); return; }
-      if (got.cancelled) { if (key) setStudioResult(key, resultEmptyHtml('film', 'Reel', 'Nothing was produced — the plan was cancelled.')); refreshDataSilently(); return; }
+      if (got.cancelled) { if (key) setStudioResult(key, resultEmptyHtml('film', 'Reel', 'Nothing was produced, the plan was cancelled.')); refreshDataSilently(); return; }
     }
     if (r.ok === false && r.error) { studioFail(key, new Error(str(r.error.message))); toast('err', 'Reel production failed', str(r.error.message)); }
   }
@@ -3618,14 +3728,10 @@
     var actions = '';
     if (data.run_id && !str(data.run_role)) {
       actions += btnHtml('Render reel', 'primary', 'data-render-reel="' + esc(str(data.run_id)) + '"', 'clapper');
-      if (files.some(function (x) { return x.kind === 'video'; })) {
-        var dlFile = files.filter(function (x) { return x.kind === 'video'; })[0];
-        actions += '<a class="btn" href="' + esc(mediaUrl(dlFile.path)) + '" download="' + esc(baseName(str(dlFile.path)) || (str(data.run_id) + '.mp4')) + '" title="Download the rendered clip to share it yourself">' + icon('download', 14) + '<span class="lbl">Download</span></a>';
-      }
-      actions += btnHtml('Publish', '', 'data-publish-reel="' + esc(str(data.run_id)) + '" data-platform="' + esc(str(data.platform) || 'tiktok') + '"', 'send');
-      actions += btnHtml('Open generation', '', 'data-open-reel="' + esc(str(data.run_id)) + '"', 'eye');
+      var dlPath = files.some(function (x) { return x.kind === 'video'; }) ? str(files.filter(function (x) { return x.kind === 'video'; })[0].path) : '';
+      actions += btnHtml('', 'icon', 'data-reel-menu="' + esc(str(data.run_id)) + '" data-platform="' + esc(str(data.platform) || 'tiktok') + '" data-dl="' + esc(dlPath) + '" aria-label="More actions for this reel" title="More actions"', 'moreH');
     } else if (data.run_id) {
-      actions += btnHtml('Render reel', '', 'data-render-reel="' + esc(str(data.run_id)) + '"', 'clapper');
+      actions += btnHtml('Render reel', 'primary', 'data-render-reel="' + esc(str(data.run_id)) + '"', 'clapper') + btnHtml('', 'icon', 'data-reel-menu="' + esc(str(data.run_id)) + '" data-platform="' + esc(str(data.platform) || 'tiktok') + '" aria-label="More actions for this reel" title="More actions"', 'moreH');
     }
     if (actions) html += '<div class="action-row">' + actions + '</div>';
     if (data.next_step) html += '<div class="form-note">' + icon('info', 12) + ' ' + esc(str(data.next_step)) + '</div>';
@@ -3637,7 +3743,7 @@
     var el = $('#mkt-last'); var runs = arr(studioCtx.marketingRuns);
     if (!el) return;
     if (!runs.length) { el.innerHTML = ''; return; }
-    el.innerHTML = '<div class="card pad"><div class="section-title">' + icon('megaphone', 15) + 'Recent reels</div>' + runs.map(function (rid) { return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border);flex-wrap:wrap"><span class="run-id">' + esc(rid) + '</span><span class="grow"></span>' + btnHtml('Render', 'sm', 'data-render-reel="' + esc(rid) + '"', 'clapper') + btnHtml('Publish', 'sm', 'data-publish-reel="' + esc(rid) + '" data-platform="tiktok"', 'send') + '</div>'; }).join('') + '</div>';
+    el.innerHTML = '<div class="card pad"><div class="section-title">' + icon('megaphone', 15) + 'Recent reels</div>' + runs.map(function (rid) { return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border);flex-wrap:wrap"><span class="run-id">' + esc(rid) + '</span><span class="grow"></span>' + btnHtml('Render', 'sm', 'data-render-reel="' + esc(rid) + '"', 'clapper') + btnHtml('', 'sm ghost icon', 'data-reel-menu="' + esc(rid) + '" data-platform="tiktok" aria-label="More actions for this reel" title="More actions"', 'moreH') + '</div>'; }).join('') + '</div>';
   }
   async function doRenderReel(runId, btn) {
     if (!runId) return;
@@ -3652,8 +3758,8 @@
         if (!files.length && isObj(res.outcome.data)) files = collectFiles({ file: str(res.outcome.data.path) || str(res.outcome.data.file) });
         if (studioCtx.lastReel && str(studioCtx.lastReel.run_id) === runId) {
           var key = state.view;
-          if ($('#studio-result-' + key)) setStudioResult(key, '<div class="card result-box"><div class="summary"><span class="ok">' + icon('check', 15) + '</span><div class="grow"><h4>' + esc(str(res.outcome.summary) || 'Rendered') + '</h4><p>Your reel is now one vertical .mp4 — ready to review and publish.</p></div></div>' + filesHtml(files.filter(function (f) { return f.kind === 'video' || f.kind === 'render' || /\.mp4$/i.test(f.path); }).concat(files.filter(function (f) { return !(f.kind === 'video' || f.kind === 'render' || /\.mp4$/i.test(f.path)); }))) + '<div class="action-row">' + btnHtml('Publish', 'primary', 'data-publish-reel="' + esc(runId) + '" data-platform="' + esc(str((studioCtx.lastReel && studioCtx.lastReel.platform) || 'tiktok')) + '"', 'send') + btnHtml('Open generation', '', 'data-open-reel="' + esc(runId) + '"', 'eye') + '</div></div>');
-          if (false) setStudioResult(key, '<div class="card result-box"><div class="summary"><span class="ok">' + icon('check', 15) + '</span><div class="grow"><h4>' + esc(str(res.outcome.summary) || 'Rendered') + '</h4><p>Your reel is now one vertical .mp4 — ready to review and publish.</p></div></div>' + filesHtml(files.filter(function (f) { return f.kind === 'video' || f.kind === 'render' || /\.mp4$/i.test(f.path); }).concat(files.filter(function (f) { return !(f.kind === 'video' || f.kind === 'render' || /\.mp4$/i.test(f.path)); }))) + '<div class="action-row">' + btnHtml('Publish', 'primary', 'data-publish-reel="' + esc(runId) + '" data-platform="' + esc(str((studioCtx.lastReel && studioCtx.lastReel.platform) || 'tiktok')) + '"', 'send') + btnHtml('Open generation', '', 'data-open-reel="' + esc(runId) + '"', 'eye') + '</div></div>');
+          if ($('#studio-result-' + key)) setStudioResult(key, '<div class="card result-box"><div class="summary"><span class="ok">' + icon('check', 15) + '</span><div class="grow"><h4>' + esc(str(res.outcome.summary) || 'Rendered') + '</h4><p>Your reel is now one vertical .mp4, ready to review and publish.</p></div></div>' + filesHtml(files.filter(function (f) { return f.kind === 'video' || f.kind === 'render' || /\.mp4$/i.test(f.path); }).concat(files.filter(function (f) { return !(f.kind === 'video' || f.kind === 'render' || /\.mp4$/i.test(f.path)); }))) + '<div class="action-row">' + btnHtml('Publish', 'primary', 'data-publish-reel="' + esc(runId) + '" data-platform="' + esc(str((studioCtx.lastReel && studioCtx.lastReel.platform) || 'tiktok')) + '"', 'send') + btnHtml('Open generation', '', 'data-open-reel="' + esc(runId) + '"', 'eye') + '</div></div>');
+          if (false) setStudioResult(key, '<div class="card result-box"><div class="summary"><span class="ok">' + icon('check', 15) + '</span><div class="grow"><h4>' + esc(str(res.outcome.summary) || 'Rendered') + '</h4><p>Your reel is now one vertical .mp4, ready to review and publish.</p></div></div>' + filesHtml(files.filter(function (f) { return f.kind === 'video' || f.kind === 'render' || /\.mp4$/i.test(f.path); }).concat(files.filter(function (f) { return !(f.kind === 'video' || f.kind === 'render' || /\.mp4$/i.test(f.path)); }))) + '<div class="action-row">' + btnHtml('Publish', 'primary', 'data-publish-reel="' + esc(runId) + '" data-platform="' + esc(str((studioCtx.lastReel && studioCtx.lastReel.platform) || 'tiktok')) + '"', 'send') + btnHtml('Open generation', '', 'data-open-reel="' + esc(runId) + '"', 'eye') + '</div></div>');
         }
       }
       refreshDataSilently();
@@ -3670,7 +3776,7 @@
       if (res.error) { toast('err', 'Publishing failed', res.error); return; }
       if (res.outcome) {
         var d = obj(res.outcome.data);
-        toast(d.posted ? 'ok' : 'info', d.posted ? 'Published to ' + (d.platform || platform) : 'Recorded — not posted', str(res.outcome.summary) || (d.detail ? str(d.detail) : ''), 5000);
+        toast(d.posted ? 'ok' : 'info', d.posted ? 'Published to ' + (d.platform || platform) : 'Recorded, not posted', str(res.outcome.summary) || (d.detail ? str(d.detail) : ''), 5000);
       }
       refreshDataSilently();
       if (state.view === 'providers') renderProviders();
@@ -3681,7 +3787,7 @@
   /* ---------- 18.2 AI Influencer ---------- */
   function studioInfluencer() {
     var form = '<form id="influencer-form" autocomplete="off">' +
-      field('Brief', textareaEl('inf-brief', 'rows="3" placeholder="Maya, 27, skincare creator — warm, sun-freckled, curly auburn hair, minimalist style"'), 'who is this character?') +
+      field('Brief', textareaEl('inf-brief', 'rows="3" placeholder="Maya, 27, skincare creator, warm, sun-freckled, curly auburn hair, minimalist style"'), 'who is this character?') +
       '<div class="field-row">' + field('Tier', selectEl('inf-tier', [['normal', 'Normal'], ['bold', 'Bold']]), 'sheet mood') + field('Aspect ratio', selectEl('inf-aspect', [['16:9', '16:9 (sheet)'], ['1:1', '1:1'], ['9:16', '9:16'], ['4:5', '4:5']])) + '</div>' +
       '<div class="field-row">' + field('Resolution', selectEl('inf-res', [['2K', '2K'], ['1K', '1K'], ['4K', '4K']])) + modelField('inf-model', 'image', '') + '</div>' +
       mediaField('inf-ref', 'Reference image', 'optional, for identity', '') +
@@ -3713,7 +3819,7 @@
     try {
       var r = await invoke('media.image', args);
       var resu = await handleInvokeResult(r, { successTitle: 'Character sheet ready', errorTitle: 'Generation failed' });
-      if (resu.cancelled) { setStudioResult(key, resultEmptyHtml('user', 'Character sheet', 'Nothing was generated — the plan was cancelled.')); return; }
+      if (resu.cancelled) { setStudioResult(key, resultEmptyHtml('user', 'Character sheet', 'Nothing was generated, the plan was cancelled.')); return; }
       if (resu.error) { studioFail(key, new Error(resu.error)); return; }
       if (resu.outcome) { showInfluencerOutcome(resu.outcome, brief); refreshDataSilently(); }
     } catch (e) { studioFail(key, e); toast('err', 'Generation failed', e.message || String(e)); }
@@ -3725,7 +3831,7 @@
     var html = '<div class="result-box" style="padding:0"><div class="summary"><span class="ok">' + icon('check', 15) + '</span><div class="grow"><h4>' + esc(str(outcome.summary) || 'Character sheet ready') + '</h4><p>' + esc(brief) + '</p></div></div>' + filesHtml(files) +
       '<div class="plan" style="background:var(--surface-2)"><div class="kicker">Save as a reusable element</div>' +
       '<div class="field-row">' + field('Name', inputEl('inf-save-name', 'placeholder="e.g. Maya" value="' + esc((String(brief).split(/[,—–-]/)[0] || 'Character').trim().slice(0, 40)) + '"')) + field('Handle', inputEl('inf-save-handle', 'placeholder="@maya.makes"')) + '</div>' +
-      '<div class="form-note">' + icon('info', 12) + ' The generated image is stored locally as <span class="mono">' + esc(first || '(no file)') + '</span>. Saving stores that local path as the identity reference (note: the media provider cannot fetch a local path — add a public image URL in Elements before relying on it for consistent faces).</div>' +
+      '<div class="form-note">' + icon('info', 12) + ' The generated image is stored locally as <span class="mono">' + esc(first || '(no file)') + '</span>. Saving stores that local path as the identity reference (note: the media provider cannot fetch a local path, add a public image URL in Elements before relying on it for consistent faces).</div>' +
       '<div class="action-row">' + btnHtml('Save as persona', 'primary', 'data-save-influencer="' + esc(JSON.stringify({ brief: brief, file: first, media: mediaUrl(first) })) + '"', 'check') + '</div></div></div>';
     setStudioResult('ai-influencer', html);
   }
@@ -3831,7 +3937,7 @@
       var r = await invoke(opts.cap, opts.args);
       if (isApprovalRequired(r) || (r && r.plan && r.plan.requires_approval && !r.outcome)) taskUpdate(taskId, { state: 'needs_you', detail: 'approval required' });
       var res = await handleInvokeResult(r, { successTitle: 'Done', errorTitle: 'That did not work' });
-      if (res.cancelled) { taskFinish(taskId, 'failed', 'cancelled'); setStudioResult(key, resultEmptyHtml('sparkles', 'Cancelled', 'The plan was cancelled — nothing was run or spent.')); return; }
+      if (res.cancelled) { taskFinish(taskId, 'failed', 'cancelled'); setStudioResult(key, resultEmptyHtml('sparkles', 'Cancelled', 'The plan was cancelled, nothing was run or spent.')); return; }
       if (res.error) { taskFinish(taskId, 'failed', res.error); studioFail(key, new Error(res.error)); return; }
       if (res.outcome) {
         var d = obj(res.outcome.data);
@@ -3891,7 +3997,7 @@
   function studioEdit() {
     var v = studioCtx.values || {};
     var form = '<form autocomplete="off">' + mediaField('ed-image', 'Image', 'the photo to edit', v.ed_image) + modelField('ed-model', 'image', v.ed_model) + field('Instruction', textareaEl('ed-inst', 'rows="4" placeholder="e.g. Replace the background with a sunlit kitchen, keep the subject and lighting" ') + esc(v.ed_inst || '') + '</textarea>') + '<div class="form-actions">' + btnHtml('Edit image', 'primary', 'data-ed-go="1"', 'edit') + '<span class="form-note">Inpaint, add or remove objects, change the background, relight or restyle.</span></div></form>';
-    return { head: studioHead('edit-image'), html: studioLayout('edit-image', { form: form, emptyIcon: 'edit', emptyTitle: 'Edit with an instruction', emptyText: 'Describe the change in plain language — “make it sunset”, “remove the bin”, “add a red hat”.' }), mount: function () {} };
+    return { head: studioHead('edit-image'), html: studioLayout('edit-image', { form: form, emptyIcon: 'edit', emptyTitle: 'Edit with an instruction', emptyText: 'Describe the change in plain language: “make it sunset”, “remove the bin”, “add a red hat”.' }), mount: function () {} };
   }
   function runEdit(btn) {
     var image = val('ed-image').trim(), instruction = val('ed-inst').trim();
@@ -3907,7 +4013,7 @@
   /* ---------- 18.6 Soul ID ---------- */
   function studioSoul() {
     var v = studioCtx.values || {};
-    var form = '<form autocomplete="off"><div class="notice gray">' + icon('id', 15) + '<div><b>Reference-based identity.</b> On troupe a Soul ID is a persona: 5–20 reference photos are attached whenever that identity is used in an image, video or reel. It is not a trained model — the references steer the generator.</div></div>' +
+    var form = '<form autocomplete="off"><div class="notice gray">' + icon('id', 15) + '<div><b>Reference-based identity.</b> On troupe a Soul ID is a persona: 5–20 reference photos are attached whenever that identity is used in an image, video or reel. It is not a trained model, the references steer the generator.</div></div>' +
       '<div class="field-row">' + field('Name', inputEl('soul-name', 'placeholder="e.g. Jordan" value="' + esc(v.soul_name || '') + '"')) + field('Handle', inputEl('soul-handle', 'placeholder="@jordan" value="' + esc(v.soul_handle || '') + '"'), 'optional') + '</div>' +
       REF_FIELD('soul-refs', v.soul_refs || '', '5–20 recommended · upload, pick, or paste links', 'https://…/front.jpg&#10;https://…/left-3q.jpg&#10;https://…/smile.jpg') + '<div class="form-note" id="soul-count"></div>' +
       '<div class="field-row">' + field('Voice id', inputEl('soul-voice', 'placeholder="optional" value="' + esc(v.soul_voice || '') + '"')) + field('Tone', inputEl('soul-tone', 'placeholder="warm, confident" value="' + esc(v.soul_tone || '') + '"')) + '</div>' +
@@ -3915,7 +4021,7 @@
     return { head: studioHead('soul-id'), html: studioLayout('soul-id', { form: form, emptyIcon: 'id', emptyTitle: 'Train your identity', emptyText: 'Add 5–20 clear photos of the same person. Once saved, cast this identity in any studio.' }), mount: function (el) {
       bindRefField('soul-refs');
       var ta = el.querySelector('#soul-refs'), c = el.querySelector('#soul-count');
-      function upd() { var n = ta.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean).length; c.innerHTML = n + ' reference' + (n === 1 ? '' : 's') + ' · ' + (n < 5 ? '<span class="accent">add ' + (5 - n) + ' more for a stronger identity (5–20 recommended)</span>' : n > 20 ? '<span class="accent">more than 20 — the first 20 are suggested</span>' : '<span class="green">good coverage</span>'); }
+      function upd() { var n = ta.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean).length; c.innerHTML = n + ' reference' + (n === 1 ? '' : 's') + ' · ' + (n < 5 ? '<span class="accent">add ' + (5 - n) + ' more for a stronger identity (5–20 recommended)</span>' : n > 20 ? '<span class="accent">more than 20, the first 20 are suggested</span>' : '<span class="green">good coverage</span>'); }
       ta.addEventListener('input', upd); upd();
     } };
   }
@@ -3924,7 +4030,7 @@
     var refs = val('soul-refs').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
     if (!refs.length) { toast('err', 'Reference images required', 'Paste at least one image URL per line (5–20 recommended).'); return; }
     var bad = refs.filter(function (u) { return !/^https?:\/\//i.test(u); }); if (bad.length) { toast('err', 'Reference URLs look invalid', 'Each must be a full http(s) URL. Got: ' + bad[0]); return; }
-    if (refs.length < 5 || refs.length > 20) toast('info', 'Reference count', refs.length < 5 ? 'Fewer than 5 references — identity may drift. 5–20 is recommended.' : 'More than 20 references — consider trimming to 20 for best results.', 3200);
+    if (refs.length < 5 || refs.length > 20) toast('info', 'Reference count', refs.length < 5 ? 'Fewer than 5 references, identity may drift. 5–20 is recommended.' : 'More than 20 references, consider trimming to 20 for best results.', 3200);
     var handle = val('soul-handle').trim(); if (handle && handle.charAt(0) !== '@') handle = '@' + handle;
     var args = { id: slugify(name), name: name, handle: handle || '@' + slugify(name), status: 'active', identity: { reference_images: refs }, voice: { model: 'elevenlabs/eleven-v3', voice: val('soul-voice').trim() }, brand_kit: { tone: val('soul-tone').trim(), palette: [] } };
     studioCtx.values = Object.assign({}, studioCtx.values, { soul_name: name, soul_handle: handle, soul_refs: val('soul-refs'), soul_voice: val('soul-voice').trim(), soul_tone: val('soul-tone').trim() });
@@ -3938,7 +4044,7 @@
       await loadPersonas(); refreshDataSilently();
       var p = personaById(args.id) || args;
       var savedRefs = arr(p.identity && p.identity.reference_images);
-      setStudioResult(key, '<div class="card result-box"><div class="summary"><span class="ok">' + icon('check', 15) + '</span><div class="grow"><h4>' + esc(name) + ' is ready to cast</h4><p>Element <span class="mono">' + esc(args.id) + '</span> — ' + savedRefs.length + ' reference image' + (savedRefs.length === 1 ? '' : 's') + ' on file.</p></div></div>' + (savedRefs.length ? '<div class="media-row">' + savedRefs.slice(0, 6).map(function (u) { return mediaTile({ path: refSrc(u), kind: 'image' }); }).join('') + '</div>' : '') + '<div class="action-row">' + btnHtml('View in Elements', '', 'data-goto="elements"', 'users') + btnHtml('Cast in a reel', 'primary', 'data-cast="' + esc(args.id) + '"', 'film') + '</div><div class="form-note">Reference-based identity: these photos are attached as references to every generation that casts ' + esc(name) + '. It is not a fine-tuned model.</div></div>');
+      setStudioResult(key, '<div class="card result-box"><div class="summary"><span class="ok">' + icon('check', 15) + '</span><div class="grow"><h4>' + esc(name) + ' is ready to cast</h4><p>Element <span class="mono">' + esc(args.id) + '</span>. ' + savedRefs.length + ' reference image' + (savedRefs.length === 1 ? '' : 's') + ' on file.</p></div></div>' + (savedRefs.length ? '<div class="media-row">' + savedRefs.slice(0, 6).map(function (u) { return mediaTile({ path: refSrc(u), kind: 'image' }); }).join('') + '</div>' : '') + '<div class="action-row">' + btnHtml('View in Elements', '', 'data-goto="elements"', 'users') + btnHtml('Cast in a reel', 'primary', 'data-cast="' + esc(args.id) + '"', 'film') + '</div><div class="form-note">Reference-based identity: these photos are attached as references to every generation that casts ' + esc(name) + '. It is not a fine-tuned model.</div></div>');
     } catch (e) { studioFail(key, e); toast('err', 'Could not save identity', e.message || String(e)); }
     finally { studioCtx.pending[key] = false; setBusy(btn, false, 'Train identity'); refreshBadge(); }
   }
@@ -3960,7 +4066,7 @@
     try {
       var r = await invoke('audio.generate', { prompt: prompt, kind: kind });
       var res = await handleInvokeResult(r, { successTitle: 'Audio ready', errorTitle: 'Audio generation failed' });
-      if (res.cancelled) { setStudioResult(key, resultEmptyHtml('music', 'Audio', 'Nothing was generated — the plan was cancelled.')); return; }
+      if (res.cancelled) { setStudioResult(key, resultEmptyHtml('music', 'Audio', 'Nothing was generated, the plan was cancelled.')); return; }
       if (res.error) { studioFail(key, new Error(res.error)); return; }
       if (res.outcome) { renderGenericOutcome(key, 'audio.generate', res.outcome, { cap: 'audio.generate' }); refreshDataSilently(); }
     } catch (e) { studioFail(key, e); toast('err', 'Audio generation failed', e.message || String(e)); }
@@ -3973,7 +4079,7 @@
     var form = '<form autocomplete="off">' + mediaField('ang-image', 'Image', 'the person or product reference', v.ang_image) + modelField('ang-model', 'image', v.ang_model) +
       '<div class="field"><span class="label">Angles<span class="hint">pick one or more</span></span><div class="chips" id="ang-chips">' + ANGLE_OPTS.map(function (a) { return '<button type="button" class="fchip' + (chosen.indexOf(a) >= 0 ? ' on' : '') + '" data-angle="' + esc(a) + '" aria-pressed="' + (chosen.indexOf(a) >= 0) + '"><span class="box">' + icon('check', 10) + '</span>' + esc(a) + '</button>'; }).join('') + '</div><div class="form-note" id="ang-note"></div></div>' +
       '<div class="form-actions">' + btnHtml('Generate angles', 'primary', 'data-ang-go="1"', 'camera') + '<span class="form-note">One image per angle. The same identity, clothing and details are kept.</span></div></form>';
-    return { head: studioHead('angles'), html: studioLayout('angles', { form: form, emptyIcon: 'camera', emptyTitle: 'See every angle', emptyText: 'One reference in, a set of angles out — ideal for character sheets and product turnarounds.' }), mount: function (el) {
+    return { head: studioHead('angles'), html: studioLayout('angles', { form: form, emptyIcon: 'camera', emptyTitle: 'See every angle', emptyText: 'One reference in, a set of angles out, ideal for character sheets and product turnarounds.' }), mount: function (el) {
       var note = el.querySelector('#ang-note'); function upd() { var n = $$('.fchip.on', el).length; note.textContent = n ? n + ' angle' + (n === 1 ? '' : 's') + ' → ' + n + ' image' + (n === 1 ? '' : 's') : 'Select at least one angle.'; } upd();
       el.addEventListener('click', function (e) { var b = e.target.closest('[data-angle]'); if (!b) return; b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); upd(); });
     } };
@@ -3995,9 +4101,9 @@
     var v = studioCtx.values || {}; var cur = v.fx_effect || 'golden hour';
     var form = '<form autocomplete="off">' + mediaField('fx-image', 'Image', 'the photo to restyle', v.fx_image) + modelField('fx-model', 'image', v.fx_model) +
       '<div class="field"><span class="label">Effect<span class="hint">pick one</span></span><div class="chips" id="fx-chips">' + EFFECT_OPTS.map(function (a) { return '<button type="button" class="fchip' + (cur === a ? ' on' : '') + '" data-effect="' + esc(a) + '" aria-pressed="' + (cur === a) + '">' + esc(a) + '</button>'; }).join('') + '</div><input type="hidden" id="fx-effect" value="' + esc(cur) + '"/></div>' +
-      field('Note', inputEl('fx-note', 'placeholder="optional — e.g. keep the face sharp, stronger grain" value="' + esc(v.fx_note || '') + '"'), 'optional') +
+      field('Note', inputEl('fx-note', 'placeholder="optional, e.g. keep the face sharp, stronger grain" value="' + esc(v.fx_note || '') + '"'), 'optional') +
       '<div class="form-actions">' + btnHtml('Apply effect', 'primary', 'data-fx-go="1"', 'layers') + '<span class="form-note">The subject stays recognisable while the look changes.</span></div></form>';
-    return { head: studioHead('effects'), html: studioLayout('effects', { form: form, emptyIcon: 'layers', emptyTitle: 'Restyle an image', emptyText: 'Choose an effect — golden hour, claymation, anime and more — and troupe reimagines the image in that style.' }), mount: function (el) { el.addEventListener('click', function (e) { var b = e.target.closest('[data-effect]'); if (!b) return; $$('[data-effect]', el).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); setVal('fx-effect', b.getAttribute('data-effect')); }); } };
+    return { head: studioHead('effects'), html: studioLayout('effects', { form: form, emptyIcon: 'layers', emptyTitle: 'Restyle an image', emptyText: 'Choose an effect, golden hour, claymation, anime and more, and troupe reimagines the image in that style.' }), mount: function (el) { el.addEventListener('click', function (e) { var b = e.target.closest('[data-effect]'); if (!b) return; $$('[data-effect]', el).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); setVal('fx-effect', b.getAttribute('data-effect')); }); } };
   }
   function runEffects(btn) {
     var image = val('fx-image').trim(); if (!image) { toast('err', 'Choose an image first', 'Pick one from Generations, upload a file, or paste a link.'); return; }
@@ -4023,7 +4129,7 @@
   }
 
   /* ---------- 18.11 Marketing ---------- */
-  var MKT_MODES = [['ugc', 'UGC — authentic creator testimonial'], ['ugc_unboxing', 'UGC unboxing'], ['product_review', 'Product review'], ['tv_spot', 'TV spot'], ['ugc_how_to', 'UGC how-to'], ['product_showcase', 'Product showcase']];
+  var MKT_MODES = [['ugc', 'UGC testimonial'], ['ugc_unboxing', 'UGC unboxing'], ['product_review', 'Product review'], ['tv_spot', 'TV spot'], ['ugc_how_to', 'UGC how-to'], ['product_showcase', 'Product showcase']];
   function studioMarketing() {
     var v = studioCtx.values || {};
     var hooks = arr(state.hooks).map(function (h) { return str(h.name) || str(h.id); });
@@ -4053,11 +4159,11 @@
     var modeLabel = (MKT_MODES.filter(function (m) { return m[0] === mode; })[0] || [mode, mode])[1];
     if (!persona) {
       if (!state.personas.length) {
-        try { var n = await ensureNarrator(); if (n) { persona = str(n.id); await loadPersonas(); var psel = $('#mkt-persona'); if (psel && state.view === 'marketing') { psel.innerHTML = personaOptions(true, 'Choose an element…').map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join(''); psel.value = persona; } toast('info', 'Narrator ready', 'A default narrator element was created — run again to continue.', 2800); } } catch (e) { toast('err', 'Could not create narrator', e.message || String(e)); }
+        try { var n = await ensureNarrator(); if (n) { persona = str(n.id); await loadPersonas(); var psel = $('#mkt-persona'); if (psel && state.view === 'marketing') { psel.innerHTML = personaOptions(true, 'Choose an element…').map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join(''); psel.value = persona; } toast('info', 'Narrator ready', 'A default narrator element was created, run again to continue.', 2800); } } catch (e) { toast('err', 'Could not create narrator', e.message || String(e)); }
         if (!persona) return;
       } else { toast('err', 'Pick an element', 'Choose who presents the ad.'); return; }
     }
-    var brief = 'Marketing ad (' + mode + ' — ' + modeLabel + ') for ' + pn + '. ' + desc + (hook ? '. Opening hook format: "' + hook + '" — open the reel with this format, filled for ' + pn : '.');
+    var brief = 'Marketing ad (' + mode + ', ' + modeLabel + ') for ' + pn + '. ' + desc + (hook ? '. Opening hook format: "' + hook + '", open the reel with this format, filled for ' + pn : '.');
     studioCtx.values = Object.assign({}, studioCtx.values, { mkt_product_name: pn, mkt_desc: desc, mkt_hook: hook, mkt_mode: mode, mkt_seconds: seconds, mkt_platform: platform, mkt_visual: visual, mkt_persona: persona });
     studioCtx.marketingRuns = arr(studioCtx.marketingRuns); 
     var mktModel = pickedModel('mkt-model'); studioCtx.values = Object.assign({}, studioCtx.values, { mkt_model: mktModel || '' });
@@ -4092,18 +4198,18 @@
     if (!brand) { toast('err', 'Brand required', 'Name the brand these ads are for.'); var be = $('#ads-brand'); if (be) be.focus(); return; }
     if (!product) { toast('err', 'Product required', 'What product is being advertised?'); var pe = $('#ads-product'); if (pe) pe.focus(); return; }
     var count = parseInt(val('ads-count'), 10) || 3; var persona = val('ads-persona'); var tone = val('ads-tone').trim(); var palette = val('ads-palette').split(/[,\s]+/).map(function (s) { return s.trim(); }).filter(Boolean);
-    if (!persona) { if (!state.personas.length) { try { var n = await ensureNarrator(); if (n) { persona = str(n.id); await loadPersonas(); var psel = $('#ads-persona'); if (psel && state.view === 'ads-studio') { psel.innerHTML = personaOptions(true, 'Choose an element…').map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join(''); psel.value = persona; } toast('info', 'Narrator ready', 'A default narrator element was created — run again to continue.', 2800); } } catch (e) { toast('err', 'Could not create narrator', e.message || String(e)); } if (!persona) return; } else { toast('err', 'Pick an element', 'Choose who fronts the ads.'); return; } }
-    var briefParts = ['Ad concepts for ' + brand + ' — ' + product + (point ? ': ' + point : '') + '.']; if (tone) briefParts.push('Brand tone: ' + tone + '.'); if (palette.length) briefParts.push('Brand palette: ' + palette.join(', ') + '.');
+    if (!persona) { if (!state.personas.length) { try { var n = await ensureNarrator(); if (n) { persona = str(n.id); await loadPersonas(); var psel = $('#ads-persona'); if (psel && state.view === 'ads-studio') { psel.innerHTML = personaOptions(true, 'Choose an element…').map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join(''); psel.value = persona; } toast('info', 'Narrator ready', 'A default narrator element was created, run again to continue.', 2800); } } catch (e) { toast('err', 'Could not create narrator', e.message || String(e)); } if (!persona) return; } else { toast('err', 'Pick an element', 'Choose who fronts the ads.'); return; } }
+    var briefParts = ['Ad concepts for ' + brand + ', ' + product + (point ? ': ' + point : '') + '.']; if (tone) briefParts.push('Brand tone: ' + tone + '.'); if (palette.length) briefParts.push('Brand palette: ' + palette.join(', ') + '.');
     var brief = briefParts.join(' ');
     studioCtx.values = Object.assign({}, studioCtx.values, { ads_brand: brand, ads_tone: tone, ads_palette: val('ads-palette'), ads_product: product, ads_point: point, ads_count: count, ads_persona: persona });
     var key = 'ads-studio'; if (studioCtx.pending.ads) return; studioCtx.pending.ads = true;
     var old = btn && btn.querySelector('.lbl') ? btn.querySelector('.lbl').textContent : 'Generate ad variants';
     setBusy(btn, true, 'Writing ' + count + ' variants…'); setStudioResult(key, '<div class="result-empty"><div class="glyph"><span class="spin" style="width:22px;height:22px"></span></div><h4>Producing ' + count + ' ad variants…</h4><p>Each hook becomes a complete reel. This can take a few minutes.</p></div>');
     try {
-      var adsArgs = { persona: persona, product: brand + ' — ' + product, brief: brief, count: count, mode: 'video', platform: 'tiktok' }; var adsModel = pickedModel('ads-model'); if (adsModel) { adsArgs.video_model = adsModel; studioCtx.values = Object.assign({}, studioCtx.values, { ads_model: adsModel }); }
+      var adsArgs = { persona: persona, product: brand + ', ' + product, brief: brief, count: count, mode: 'video', platform: 'tiktok' }; var adsModel = pickedModel('ads-model'); if (adsModel) { adsArgs.video_model = adsModel; studioCtx.values = Object.assign({}, studioCtx.values, { ads_model: adsModel }); }
       var r = await invoke('studio.hooks', adsArgs);
       var res = await handleInvokeResult(r, { successTitle: 'Ad variants ready', errorTitle: 'Ad variants failed' });
-      if (res.cancelled) { setStudioResult(key, resultEmptyHtml('target', 'Ad variants', 'Nothing was produced — the plan was cancelled.')); return; }
+      if (res.cancelled) { setStudioResult(key, resultEmptyHtml('target', 'Ad variants', 'Nothing was produced, the plan was cancelled.')); return; }
       if (res.error) { studioFail(key, new Error(res.error)); return; }
       if (res.outcome) renderAdsOutcome(res.outcome, brand);
     } catch (e) { studioFail(key, e); toast('err', 'Ad variants failed', e.message || String(e)); }
@@ -4111,14 +4217,14 @@
   }
   function renderAdsOutcome(outcome, brand) {
     var data = obj(outcome.data); var variants = arr(data.variants); if (!variants.length && isObj(data.outcome && data.outcome.data)) variants = arr(data.outcome.data.variants);
-    var html = '<div class="result-box" style="padding:0"><div class="summary"><span class="ok">' + icon('check', 15) + '</span><div class="grow"><h4>' + esc(str(outcome.summary) || variants.length + ' hook variant(s)') + '</h4><p>' + esc(brand) + ' — ranked by a simple hook score (questions, numbers, strong openers and brevity score higher). Not a guarantee of performance.</p></div></div>';
+    var html = '<div class="result-box" style="padding:0"><div class="summary"><span class="ok">' + icon('check', 15) + '</span><div class="grow"><h4>' + esc(str(outcome.summary) || variants.length + ' hook variant(s)') + '</h4><p>' + esc(brand) + ', ranked by a simple hook score (questions, numbers, strong openers and brevity score higher). Not a guarantee of performance.</p></div></div>';
     if (!variants.length) html += '<pre class="jsonbox">' + esc(JSON.stringify(data, null, 2)) + '</pre>';
     variants.forEach(function (v, i) {
       v = obj(v); var files = collectFiles(v);
       html += '<div class="card pad" style="background:var(--bg-deep)"><div style="display:flex;align-items:flex-start;gap:10px"><span class="num" style="width:26px;height:26px;border-radius:8px;background:' + (i === 0 ? 'var(--accent);color:#09090b' : 'var(--surface-3);color:var(--fg)') + ';display:grid;place-items:center;font-weight:800;font-size:12px;flex:none">' + (i + 1) + '</span><div class="grow"><div class="kicker">Concept ' + (i + 1) + ' · hook score ' + esc(num(v.score, 0).toFixed ? num(v.score, 0).toFixed(2) : v.score) + '</div><div style="font-size:15.5px;font-weight:750;letter-spacing:-.015em;line-height:1.3;color:var(--accent-text);margin-top:2px">' + esc(str(v.hook) || '(no hook)') + '</div></div>' + (str(v.run_id) && str(data.run_role) ? '<span class="run-id">' + esc(str(v.run_id)) + '</span>' : '') + '</div>';
       if (files.length) html += filesHtml(files);
       html += reelPartsHtml(v, str(data.run_role) ? 'variant' : 'reel');
-      if (str(v.run_id) && str(data.run_role)) html += '<div class="action-row">' + btnHtml('Render reel', 'sm primary', 'data-render-reel="' + esc(str(v.run_id)) + '"', 'clapper') + btnHtml('Publish', 'sm', 'data-publish-reel="' + esc(str(v.run_id)) + '" data-platform="tiktok"', 'send') + btnHtml('Copy hook', 'sm ghost', 'data-copytext="' + esc(str(v.hook)) + '"', 'copy') + '</div>';
+      if (str(v.run_id) && str(data.run_role)) html += '<div class="action-row">' + btnHtml('Render reel', 'sm primary', 'data-render-reel="' + esc(str(v.run_id)) + '"', 'clapper') + btnHtml('', 'sm ghost icon', 'data-ads-menu="' + esc(str(v.run_id)) + '" data-hook="' + esc(str(v.hook)) + '" aria-label="More actions for this variant" title="More actions"', 'moreH') + '</div>';
       html += '</div>';
     });
     if (data.next_step) html += '<div class="form-note">' + icon('info', 12) + ' ' + esc(str(data.next_step)) + '</div>';
@@ -4131,9 +4237,9 @@
     var v = studioCtx.values || {};
     var voiceOpts = [['', 'Default narrator voice'], ['alloy', 'Alloy'], ['ash', 'Ash'], ['coral', 'Coral'], ['echo', 'Echo'], ['fable', 'Fable'], ['nova', 'Nova'], ['onyx', 'Onyx'], ['sage', 'Sage'], ['shimmer', 'Shimmer']];
     var form = '<form autocomplete="off">' +
-      '<div class="notice gray">' + icon('ghost', 15) + '<div>A faceless explainer is generated in <b>image mode</b> — stills that become a narrated reel. A persona is required to carry the voice; if you have no elements yet, a default <b>narrator</b> is created for you.</div></div>' +
-      '<div class="field-row">' + field('Element (narrator)', selectEl('fac-persona', personaOptions(true, 'No elements — create narrator on run'))) + field('Visual mode', selectEl('fac-visual', [['image', 'Image stills (mandatory)']]), 'fixed') + '</div>' +
-      field('Topic', textareaEl('fac-topic', 'rows="3" placeholder="e.g. Why deep-sea creatures glow — a 45-second explainer"') + esc(v.fac_topic || '') + '</textarea>') +
+      '<div class="notice gray">' + icon('ghost', 15) + '<div>A faceless explainer is generated in <b>image mode</b>, stills that become a narrated reel. A persona is required to carry the voice; if you have no elements yet, a default <b>narrator</b> is created for you.</div></div>' +
+      '<div class="field-row">' + field('Element (narrator)', selectEl('fac-persona', personaOptions(true, 'No elements, create narrator on run'))) + field('Visual mode', selectEl('fac-visual', [['image', 'Image stills (mandatory)']]), 'fixed') + '</div>' +
+      field('Topic', textareaEl('fac-topic', 'rows="3" placeholder="e.g. Why deep-sea creatures glow, a 45-second explainer"') + esc(v.fac_topic || '') + '</textarea>') +
       '<div class="field-row">' + field('Style', inputEl('fac-style', 'placeholder="e.g. cinematic documentary, dark navy" value="' + esc(v.fac_style || '') + '"')) + field('Duration (seconds)', selectEl('fac-seconds', [[15, '15s'], [20, '20s'], [30, '30s'], [45, '45s'], [60, '60s']])) + '</div>' +
       '<div class="field-row">' + field('Voice', selectEl('fac-voice', voiceOpts), 'speech voice id') + field('Platform', selectEl('fac-platform', [['shorts', 'YouTube Shorts'], ['tiktok', 'TikTok'], ['reels', 'Reels']])) + '</div>' +
       modelField('fac-model', 'image', (studioCtx.values || {}).fac_model) +
@@ -4147,7 +4253,7 @@
     var topic = val('fac-topic').trim(); if (!topic) { toast('err', 'Topic required', 'What should the explainer be about?'); var te = $('#fac-topic'); if (te) te.focus(); return; }
     var style = val('fac-style').trim(), seconds = parseInt(val('fac-seconds'), 10) || 30, platform = val('fac-platform') || 'shorts', voice = val('fac-voice') || '';
     var persona = val('fac-persona'); if (!persona) {
-      try { var n = await ensureNarrator(); if (n) { persona = str(n.id); await loadPersonas(); toast('info', 'Narrator ready', 'A default narrator element was created.', 2400); var psel = $('#fac-persona'); if (psel) { psel.innerHTML = personaOptions(true, 'No elements — create narrator on run').map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join(''); psel.value = persona; } } } catch (e) { toast('err', 'Could not create narrator', e.message || String(e)); }
+      try { var n = await ensureNarrator(); if (n) { persona = str(n.id); await loadPersonas(); toast('info', 'Narrator ready', 'A default narrator element was created.', 2400); var psel = $('#fac-persona'); if (psel) { psel.innerHTML = personaOptions(true, 'No elements, create narrator on run').map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join(''); psel.value = persona; } } } catch (e) { toast('err', 'Could not create narrator', e.message || String(e)); }
       if (!persona) return;
     }
     var p = personaById(persona);
@@ -4167,9 +4273,9 @@
     var v = studioCtx.values || {}; var cur = v.mix_aesthetic || 'neon';
     var form = '<form autocomplete="off">' + mediaField('mix-image', 'Image', 'the photo to remix', v.mix_image) + modelField('mix-model', 'image', v.mix_model) +
       '<div class="field"><span class="label">Aesthetic<span class="hint">pick one</span></span><div class="chips" id="mix-chips">' + MIX_OPTS.map(function (a) { return '<button type="button" class="fchip' + (cur === a ? ' on' : '') + '" data-mix="' + esc(a) + '" aria-pressed="' + (cur === a) + '">' + esc(a) + '</button>'; }).join('') + '</div><input type="hidden" id="mix-aesthetic" value="' + esc(cur) + '"/></div>' +
-      field('Note', inputEl('mix-note', 'placeholder="optional — e.g. halftone print texture, brighter highlights" value="' + esc(v.mix_note || '') + '"'), 'optional') +
+      field('Note', inputEl('mix-note', 'placeholder="optional, e.g. halftone print texture, brighter highlights" value="' + esc(v.mix_note || '') + '"'), 'optional') +
       '<div class="form-actions">' + btnHtml('Remix image', 'primary', 'data-mix-go="1"', 'mixed') + '<span class="form-note">A playful restyle that keeps your subject recognisable.</span></div></form>';
-    return { head: studioHead('mixed-media'), html: studioLayout('mixed-media', { form: form, emptyIcon: 'mixed', emptyTitle: 'Mix media, keep the subject', emptyText: 'Choose neon, doodle, collage, comic, risograph or pixel art — troupe remixes your image in that aesthetic.' }), mount: function (el) { el.addEventListener('click', function (e) { var b = e.target.closest('[data-mix]'); if (!b) return; $$('[data-mix]', el).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); setVal('mix-aesthetic', b.getAttribute('data-mix')); }); } };
+    return { head: studioHead('mixed-media'), html: studioLayout('mixed-media', { form: form, emptyIcon: 'mixed', emptyTitle: 'Mix media, keep the subject', emptyText: 'Choose neon, doodle, collage, comic, risograph or pixel art, troupe remixes your image in that aesthetic.' }), mount: function (el) { el.addEventListener('click', function (e) { var b = e.target.closest('[data-mix]'); if (!b) return; $$('[data-mix]', el).forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); setVal('mix-aesthetic', b.getAttribute('data-mix')); }); } };
   }
   function runMixed(btn) {
     var image = val('mix-image').trim(); if (!image) { toast('err', 'Choose an image first', 'Pick one from Generations, upload a file, or paste a link.'); return; }
@@ -4212,7 +4318,7 @@
     if (files.length) html += filesHtml(videos.concat(others));
     else html += '<div class="form-note">No assets are stored for this run yet. Videos show up once they are finished and downloaded, and a reel appears after you render it.</div>';
     if (caption) html += '<div class="script-part"><h5>' + icon('send', 12) + 'Caption</h5><div class="body">' + captionHtml(caption) + '</div></div>';
-    html += '<div class="action-row">' + btnHtml('Render reel', 'primary', 'data-render-reel="' + esc(runId) + '"', 'clapper') + btnHtml('Publish', '', 'data-publish-reel="' + esc(runId) + '" data-platform="' + esc(data.platform) + '"', 'send') + '</div></div>';
+    html += '<div class="action-row">' + btnHtml('Render reel', 'primary', 'data-render-reel="' + esc(runId) + '"', 'clapper') + btnHtml('', 'icon', 'data-reel-menu="' + esc(runId) + '" data-platform="' + esc(data.platform) + '" aria-label="More actions for this reel" title="More actions"', 'moreH') + '</div></div>';
     openModal({ title: 'Reel', subtitle: 'Review the generated assets, then render and publish.', size: 'lg', html: html });
   }
 
@@ -4375,7 +4481,7 @@
       else { nextAction = 'produce'; nextText = '“' + (str(nextEp.title) || 'Episode') + '” is planned. Generate its shots and dialogue voiceover, then render.'; nextBtn = '<button type="button" class="btn primary" data-proj-produce="' + esc(str(nextEp.id)) + '" data-proj="' + esc(pid) + '">' + icon('film', 15) + '<span class="lbl">Produce &amp; render</span></button>'; }
     } else { nextAction = 'next'; nextText = 'Every planned episode is rendered. Continue the story with the next episode.'; nextBtn = '<button type="button" class="btn primary" data-proj-plan="' + esc(pid) + '" data-more="1">' + icon('plus', 15) + '<span class="lbl">Plan next episode</span></button>'; }
     var pct = eps.length ? Math.round((rendered / eps.length) * 100) : 0;
-    var html = '<div class="proj-top"><div class="proj-meta"><span class="pill yellow">' + esc(kl) + '</span><span class="' + projectStateClass(p.state) + '">' + esc(str(p.state) || 'draft') + '</span><span class="dim">Updated ' + esc(dateDateSafe(p.updated_at || p.created_at)) + '</span><span class="grow"></span>' + btnHtml('Rename', 'sm ghost', 'data-proj-rename="' + esc(pid) + '"', 'edit') + btnHtml('Delete', 'sm ghost danger', 'data-proj-delete="' + esc(pid) + '"', 'trash') + '</div>';
+    var html = '<div class="proj-top"><div class="proj-meta"><span class="pill yellow">' + esc(kl) + '</span><span class="' + projectStateClass(p.state) + '">' + esc(str(p.state) || 'draft') + '</span><span class="dim">Updated ' + esc(dateDateSafe(p.updated_at || p.created_at)) + '</span><span class="grow"></span>' + btnHtml('', 'sm ghost icon', 'data-proj-menu="' + esc(pid) + '" aria-label="Project actions" title="More actions"', 'moreH') + '</div>';
     if (p.brief) html += '<p class="proj-brief">' + esc(str(p.brief)) + '</p>';
     html += '<div class="proj-next"><div class="proj-next-body"><span class="kicker">What is next</span><b>' + esc(nextText) + '</b>' + (eps.length ? '<div class="proj-progress"><div class="meter"><i style="width:' + pct + '%"></i></div><span>' + rendered + ' of ' + eps.length + ' episodes rendered' + (produced ? ' · ' + produced + ' produced, waiting to render' : '') + '</span></div>' : '') + '</div><div class="proj-next-act">' + nextBtn + btnHtml('Produce all', '', 'data-proj-produce-all="' + esc(pid) + '"', 'film') + '</div></div></div>';
     if (eps.length) {
@@ -4424,7 +4530,7 @@
         var modeTxt = str(a.mode) === 'go' ? 'Director goes ahead' : 'You approve each plan';
         return '<div class="auto-row"><div class="grow"><div class="auto-title">' + esc(str(a.name)) + ' ' + (on ? '<span class="pill green">on</span>' : '<span class="pill">paused</span>') + (a.last_error ? ' <span class="pill red" title="' + esc(str(a.last_error)) + '">issue</span>' : '') + '</div>' +
           '<div class="auto-meta">' + esc(str(a.spec)) + ' · ' + esc(modeTxt) + ' · max ' + esc(String(a.max_runs_per_day || 3)) + '/day' + (a.budget_usd ? ' · $' + esc(String(a.budget_usd)) + ' budget' : '') + (on && a.next_run_at ? ' · next ' + esc(dateTimeStr(a.next_run_at)) : '') + (a.last_result ? ' · last: ' + esc(str(a.last_result)) : '') + '</div></div>' +
-          '<div class="auto-acts">' + btnHtml('Run now', 'sm', 'data-auto-run="' + esc(str(a.id)) + '" data-auto-project="' + esc(pid) + '"', 'play') + btnHtml(on ? 'Pause' : 'Resume', 'sm', 'data-auto-toggle="' + esc(str(a.id)) + '" data-auto-on="' + (on ? '0' : '1') + '" data-auto-project="' + esc(pid) + '"', on ? 'pauseIcon' : 'play') + btnHtml('', 'sm ghost icon', 'data-auto-remove="' + esc(str(a.id)) + '" data-auto-project="' + esc(pid) + '"', 'trash').replace('class="btn sm ghost icon"', 'class="btn sm ghost icon" aria-label="Remove automation" title="Remove automation"') + '</div></div>';
+          '<div class="auto-acts">' + btnHtml('Run now', 'sm primary', 'data-auto-run="' + esc(str(a.id)) + '" data-auto-project="' + esc(pid) + '"', 'play') + btnHtml('', 'sm ghost icon', 'data-auto-menu="' + esc(str(a.id)) + '" data-auto-on="' + (on ? '1' : '0') + '" data-auto-project="' + esc(pid) + '" aria-label="More actions for this automation" title="More actions"', 'moreH') + '</div></div>';
       }).join('');
     } else {
       html += '<p class="form-note" style="margin:0 0 8px">This project is manual. Turn automation on below.</p>';
@@ -4627,8 +4733,8 @@
       html += '<div class="provider-head"><div class="provider-title"><span class="provider-dot ' + (configured ? 'on' : '') + '"></span><h3>' + esc(info.label) + '</h3>' + (configured ? '<span class="pill green">Connected</span>' : '<span class="pill">Not connected</span>') + '</div></div>';
       html += '<p class="provider-what">' + esc(info.what) + '</p>';
       html += '<p class="provider-meta"><span class="mono">' + esc(info.api) + '</span>' + (configured && pr.key_hint ? '<span>key ' + esc(pr.key_hint) + '</span>' : '') + (pr.key_source === 'environment' ? '<span>from the environment</span>' : '') + '</p>';
-      html += '<div class="provider-field"><label for="prov-key-' + pr.id + '">API key</label><div class="provider-key-row"><input class="input" id="prov-key-' + pr.id + '" type="password" autocomplete="off" placeholder="' + (configured ? 'stored: ' + esc(pr.key_hint || '••••') + ' — paste a new key to replace' : 'paste your ' + esc(info.key_var)) + '" /><button type="button" class="btn sm primary" data-prov-key="' + pr.id + '">Save key</button>' + (configured && pr.key_source === 'settings' ? '<button type="button" class="btn sm ghost" data-prov-key-clear="' + pr.id + '">Remove</button>' : '') + '</div></div>';
-      html += '<div class="provider-links">' + providerLink(info.key_url, 'Create a key', 'key') + providerLink(info.credits_url, pr.id === 'openrouter' ? 'Add credit' : 'Pricing', 'credit') + providerLink(info.usage_url, pr.id === 'openrouter' ? 'Usage' : 'Usage & limits', 'sign') + providerLink(info.docs_url, 'Docs', 'book') + '</div>';
+      html += '<div class="provider-field"><label for="prov-key-' + pr.id + '">API key</label><div class="provider-key-row"><input class="input" id="prov-key-' + pr.id + '" type="password" autocomplete="off" placeholder="' + (configured ? 'stored: ' + esc(pr.key_hint || '••••') + ', paste a new key to replace' : 'paste your ' + esc(info.key_var)) + '" /><button type="button" class="btn sm primary" data-prov-key="' + pr.id + '">Save key</button>' + (configured && pr.key_source === 'settings' ? '<button type="button" class="btn sm ghost" data-prov-key-clear="' + pr.id + '">Remove</button>' : '') + '</div></div>';
+      html += '<div class="provider-links">' + providerLink(info.key_url, 'Create a key', 'key') + btnHtml('', 'sm ghost icon', 'data-provider-menu="1" data-credits="' + esc(info.credits_url) + '" data-credits-label="' + esc(pr.id === 'openrouter' ? 'Add credit' : 'Pricing') + '" data-usage="' + esc(info.usage_url) + '" data-usage-label="' + esc(pr.id === 'openrouter' ? 'Usage' : 'Usage & limits') + '" data-docs="' + esc(info.docs_url) + '" aria-label="More provider links" title="More links"', 'moreH') + '</div>';
       html += '<ol class="provider-steps">' + info.steps.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
       html += '</section>';
     });
@@ -4659,7 +4765,7 @@
     html += '<div class="section-head" style="margin-top:34px"><div><h3>Spend</h3><p>Every paid action shows its estimate before it runs and is recorded here. This is a running tally, not a bill; your provider account has the final numbers.</p></div>' + btnHtml('Refresh', '', 'data-action="refresh-ledger"', 'refresh') + '</div>';
     html += '<div class="card pad"><div class="spend-top"><div><div class="spend-num">' + esc(usd(total)) + (cap > 0 ? '<small> of ' + esc(usd(cap)) + ' cap</small>' : '<small> no cap</small>') + '</div><div class="meter' + (cap > 0 && pct >= 85 ? ' hot' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div></div><div class="spend-links">' + providerLink('https://openrouter.ai/settings/activity', 'OpenRouter usage', 'sign') + providerLink('https://openrouter.ai/settings/credits', 'OpenRouter credits', 'credit') + '</div></div>';
     if (!rows.length) html += '<p class="form-note" style="margin:12px 0 0">Nothing spent yet. Generations, reels and clips will show up here with what they were estimated and charged.</p>';
-    else html += '<div class="table-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>When</th><th>Capability</th><th>Model</th><th>Kind</th><th>Status</th><th class="num">Est.</th><th class="num">Actual</th></tr></thead><tbody>' + rows.slice().reverse().map(function (r) { var stt = str(r.status); return '<tr><td style="white-space:nowrap">' + esc(dateTimeStr(r.created_at)) + '</td><td><span class="mono">' + esc(str(r.capability)) + '</span></td><td class="mono" style="color:var(--muted)">' + esc(str(r.model)) + '</td><td>' + esc(str(r.kind)) + '</td><td><span class="pill' + (/complete|done/.test(stt) ? ' green' : /fail|cancel|expire/.test(stt) ? ' red' : '') + '">' + esc(stt) + '</span></td><td class="num">' + esc(usd(num(r.estimated_usd, 0))) + '</td><td class="num">' + (r.actual_usd !== null && r.actual_usd !== undefined ? esc(usd(num(r.actual_usd, 0))) : '<span class="dim">—</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    else html += '<div class="table-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>When</th><th>Capability</th><th>Model</th><th>Kind</th><th>Status</th><th class="num">Est.</th><th class="num">Actual</th></tr></thead><tbody>' + rows.slice().reverse().map(function (r) { var stt = str(r.status); return '<tr><td style="white-space:nowrap">' + esc(dateTimeStr(r.created_at)) + '</td><td><span class="mono">' + esc(str(r.capability)) + '</span></td><td class="mono" style="color:var(--muted)">' + esc(str(r.model)) + '</td><td>' + esc(str(r.kind)) + '</td><td><span class="pill' + (/complete|done/.test(stt) ? ' green' : /fail|cancel|expire/.test(stt) ? ' red' : '') + '">' + esc(stt) + '</span></td><td class="num">' + esc(usd(num(r.estimated_usd, 0))) + '</td><td class="num">' + (r.actual_usd !== null && r.actual_usd !== undefined ? esc(usd(num(r.actual_usd, 0))) : '<span class="dim">None</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>';
     html += '</div>';
     html += '</div>';
     view.innerHTML = html;
@@ -4754,7 +4860,7 @@
       html += pendingList.map(approvalItemHtml).join('');
     }
     if (other.length) {
-      html += '<div class="kicker" style="margin-top:6px">History</div><div class="table-wrap"><table class="tbl"><thead><tr><th>When</th><th>Capability</th><th>Summary</th><th>State</th></tr></thead><tbody>' + other.map(function (a) { var plan = isObj(a.plan) ? a.plan : {}; return '<tr><td style="white-space:nowrap">' + esc(dateTimeStr(a.created_at)) + '</td><td class="mono">' + esc(str(a.capability)) + '</td><td>' + esc(str(plan.summary) || '—') + '</td><td><span class="pill' + (str(a.state) === 'granted' ? ' green' : str(a.state) === 'denied' ? ' red' : '') + '">' + esc(str(a.state) || '—') + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
+      html += '<div class="kicker" style="margin-top:6px">History</div><div class="table-wrap"><table class="tbl"><thead><tr><th>When</th><th>Capability</th><th>Summary</th><th>State</th></tr></thead><tbody>' + other.map(function (a) { var plan = isObj(a.plan) ? a.plan : {}; return '<tr><td style="white-space:nowrap">' + esc(dateTimeStr(a.created_at)) + '</td><td class="mono">' + esc(str(a.capability)) + '</td><td>' + esc(str(plan.summary) || 'None') + '</td><td><span class="pill' + (str(a.state) === 'granted' ? ' green' : str(a.state) === 'denied' ? ' red' : '') + '">' + esc(str(a.state) || 'None') + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
     }
     body.innerHTML = html;
   }
@@ -4889,7 +4995,13 @@
       renderTopbar(); return;
     }
     var gf = t.closest('[data-genfilter]'); if (gf) { state.genFilter = gf.getAttribute('data-genfilter'); renderGenerations(state.view === 'favorites'); return; }
-    var fav = t.closest('[data-fav]'); if (fav) { e.stopPropagation(); var on = toggleFav(fav.getAttribute('data-fav')); toast('ok', on ? 'Added to favorites' : 'Removed from favorites', '', 1600); renderGenerations(state.view === 'favorites'); return; }
+    var cardMenuBtn = t.closest('[data-card-menu]');
+    if (cardMenuBtn) {
+      e.stopPropagation();
+      var ca = (state.assets || []).filter(function (x) { return str(x.id) === cardMenuBtn.getAttribute('data-card-menu'); })[0];
+      if (ca) openActionMenu(cardMenuBtn, cardMenuItems(ca));
+      return;
+    }
     if (genSelect.on) {
       var cardSel = t.closest('[data-asset]');
       if (cardSel && !t.closest('button')) {
@@ -5018,7 +5130,7 @@
       if (a === 'cycle-duration') { cycleDuration(); return; }
       if (a === 'toggle-audio') { var m = modelInfo(currentModelId('video')); if (m && m.generate_audio === false) { toast('info', 'Audio not supported', shortModel(m.id) + ' generates silent video.'); return; } state.gen.audio = !state.gen.audio; renderComposerDynamic(); return; }
       if (a === 'download-job') { downloadJob(act.getAttribute('data-job'), act); return; }
-      if (a === 'pick-asset') { toast('info', 'Copy a local link', 'Open Generations, open an image, and use “Open file” — its address is a /api/media/… URL you can paste here.', 5000); return; }
+      if (a === 'pick-asset') { toast('info', 'Copy a local link', 'Open Generations, open an image, and use “Open file”, its address is a /api/media/… URL you can paste here.', 5000); return; }
       return;
     }
     // composer mode tabs
@@ -5066,6 +5178,91 @@
     var adsg = t.closest('[data-ads-go]'); if (adsg) { runAds(adsg); return; }
     var facg = t.closest('[data-fac-go]'); if (facg) { runFaceless(facg); return; }
     var mixg = t.closest('[data-mix-go]'); if (mixg) { runMixed(mixg); return; }
+    var assetMenuBtn = t.closest('[data-asset-card-menu]');
+    if (assetMenuBtn) {
+      e.stopPropagation();
+      var aidM = assetMenuBtn.getAttribute('data-asset-card-menu');
+      openActionMenu(assetMenuBtn, [{ label: 'Remove from Assets', icon: 'trash', danger: true, onClick: function () { syntheticClickNear(assetMenuBtn, { 'data-asset-del': aidM }); } }]);
+      return;
+    }
+    var personaModalMenuBtn = t.closest('[data-persona-modal-menu]');
+    if (personaModalMenuBtn) {
+      e.stopPropagation();
+      var pmmId = personaModalMenuBtn.getAttribute('data-persona-modal-menu');
+      openActionMenu(personaModalMenuBtn, [
+        { label: 'Edit', icon: 'edit', onClick: function () { syntheticClickNear(personaModalMenuBtn, { 'data-edit-persona': pmmId }); } },
+        '-',
+        { label: 'Delete character', icon: 'trash', danger: true, onClick: function () { syntheticClickNear(personaModalMenuBtn, { 'data-del-persona-modal': pmmId }); } }
+      ]);
+      return;
+    }
+    var adsMenuBtn = t.closest('[data-ads-menu]');
+    if (adsMenuBtn) {
+      e.stopPropagation();
+      var adsId = adsMenuBtn.getAttribute('data-ads-menu');
+      openActionMenu(adsMenuBtn, [
+        { label: 'Publish…', icon: 'send', onClick: function () { syntheticClickNear(adsMenuBtn, { 'data-publish-reel': adsId, 'data-platform': 'tiktok' }); } },
+        { label: 'Copy hook', icon: 'copy', onClick: function () { copyText(adsMenuBtn.getAttribute('data-hook') || '', 'Hook'); } }
+      ]);
+      return;
+    }
+    var autoMenuBtn = t.closest('[data-auto-menu]');
+    if (autoMenuBtn) {
+      e.stopPropagation();
+      var auId = autoMenuBtn.getAttribute('data-auto-menu'); var auOn = autoMenuBtn.getAttribute('data-auto-on') === '1'; var auProj = autoMenuBtn.getAttribute('data-auto-project');
+      openActionMenu(autoMenuBtn, [
+        { label: auOn ? 'Pause' : 'Resume', icon: auOn ? 'pauseIcon' : 'play', onClick: function () { syntheticClickNear(autoMenuBtn, { 'data-auto-toggle': auId, 'data-auto-on': auOn ? '0' : '1', 'data-auto-project': auProj }); } },
+        '-',
+        { label: 'Remove automation', icon: 'trash', danger: true, onClick: function () { syntheticClickNear(autoMenuBtn, { 'data-auto-remove': auId, 'data-auto-project': auProj }); } }
+      ]);
+      return;
+    }
+    var providerMenuBtn = t.closest('[data-provider-menu]');
+    if (providerMenuBtn) {
+      e.stopPropagation();
+      var openUrl = function (u) { return function () { if (u) window.open(u, '_blank', 'noopener'); }; };
+      openActionMenu(providerMenuBtn, [
+        { label: providerMenuBtn.getAttribute('data-credits-label') || 'Pricing', icon: 'credit', onClick: openUrl(providerMenuBtn.getAttribute('data-credits')) },
+        { label: providerMenuBtn.getAttribute('data-usage-label') || 'Usage', icon: 'sign', onClick: openUrl(providerMenuBtn.getAttribute('data-usage')) },
+        { label: 'Docs', icon: 'book', onClick: openUrl(providerMenuBtn.getAttribute('data-docs')) }
+      ]);
+      return;
+    }
+    var personaMenuBtn = t.closest('[data-persona-menu]');
+    if (personaMenuBtn) {
+      e.stopPropagation();
+      var pidM = personaMenuBtn.getAttribute('data-persona-menu'); var isPackM = personaMenuBtn.hasAttribute('data-persona-pack');
+      var pItems = [
+        { label: 'Open', icon: 'eye', onClick: function () { syntheticClickNear(personaMenuBtn, { 'data-open-persona': pidM }); } },
+        { label: 'Edit', icon: 'edit', onClick: function () { syntheticClickNear(personaMenuBtn, { 'data-edit-persona': pidM }); } },
+        { label: 'Cast in a reel', icon: 'film', onClick: function () { syntheticClickNear(personaMenuBtn, { 'data-cast': pidM }); } }
+      ];
+      if (!isPackM) { pItems.push('-'); pItems.push({ label: 'Delete character', icon: 'trash', danger: true, onClick: function () { syntheticClickNear(personaMenuBtn, { 'data-del-persona': pidM }); } }); }
+      openActionMenu(personaMenuBtn, pItems);
+      return;
+    }
+    var projMenuBtn = t.closest('[data-proj-menu]');
+    if (projMenuBtn) {
+      e.stopPropagation();
+      openActionMenu(projMenuBtn, [
+        { label: 'Rename', icon: 'edit', onClick: function () { syntheticClickNear(projMenuBtn, { 'data-proj-rename': projMenuBtn.getAttribute('data-proj-menu') }); } },
+        '-',
+        { label: 'Delete project', icon: 'trash', danger: true, onClick: function () { syntheticClickNear(projMenuBtn, { 'data-proj-delete': projMenuBtn.getAttribute('data-proj-menu') }); } }
+      ]);
+      return;
+    }
+    var reelMenuBtn = t.closest('[data-reel-menu]');
+    if (reelMenuBtn) {
+      e.stopPropagation();
+      var ridM = reelMenuBtn.getAttribute('data-reel-menu'); var platM = reelMenuBtn.getAttribute('data-platform') || 'tiktok'; var dlM = reelMenuBtn.getAttribute('data-dl') || '';
+      var rItems = [
+        { label: 'Publish…', icon: 'send', onClick: function () { syntheticClickNear(reelMenuBtn, { 'data-publish-reel': ridM, 'data-platform': platM }); } },
+        { label: 'Open generation', icon: 'eye', onClick: function () { syntheticClickNear(reelMenuBtn, { 'data-open-reel': ridM }); } }
+      ];
+      if (dlM) rItems.push({ label: 'Download', icon: 'download', onClick: function () { var l = document.createElement('a'); l.href = mediaUrl(dlM); l.download = baseName(dlM) || (ridM + '.mp4'); document.body.appendChild(l); l.click(); l.remove(); } });
+      openActionMenu(reelMenuBtn, rItems);
+      return;
+    }
     var rr = t.closest('[data-render-reel]'); if (rr) { doRenderReel(rr.getAttribute('data-render-reel'), rr); return; }
     var pr = t.closest('[data-publish-reel]'); if (pr) { doPublish(pr.getAttribute('data-publish-reel'), pr.getAttribute('data-platform') || 'tiktok', pr); return; }
     var orl = t.closest('[data-open-reel]'); if (orl) { var rid0 = orl.getAttribute('data-open-reel'); var notmodal = !orl.closest('.backdrop'); if (!notmodal) { closeTopModal(); } loadRunsCache().then(function () { loadAssets().catch(function () {}).then(function () { showReel(rid0); }); }); return; }

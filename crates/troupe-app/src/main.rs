@@ -38,8 +38,8 @@ fn main() {
     }
 }
 
-/// The window icon: the same navy rounded square as the web favicon, with the
-/// blue accent disc and a white play triangle, drawn as RGBA pixels.
+/// The window icon: the same zinc rounded square as the web favicon, with a
+/// grey disc and a white play triangle, drawn as RGBA pixels.
 fn app_icon() -> Option<Icon> {
     const S: i32 = 128;
     let mut px = vec![0u8; (S * S * 4) as usize];
@@ -74,9 +74,9 @@ fn app_icon() -> Option<Icon> {
             let (r, g, b) = if in_tri(x, y) {
                 (255, 255, 255)
             } else if in_circle(x, y, 64, 64, 27) {
-                (31, 111, 235)
+                (82, 82, 91)
             } else {
-                (10, 15, 26)
+                (10, 10, 12)
             };
             px[i] = r;
             px[i + 1] = g;

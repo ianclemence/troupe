@@ -3,6 +3,11 @@ name: improve-animations
 description: Survey a codebase's animation and motion code as a senior motion advisor, then produce a prioritized audit and self-contained implementation plans for other agents (or cheaper models) to execute. Read-only on source code — it plans improvements, it does not apply them. Use when the user asks to "improve the animations", "audit the motion", "make this app feel better", or wants a roadmap of animation fixes rather than a review of a single diff.
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Read-only audit. Output a prioritized plan another agent can execute. Use troupe tokens: `--ease-out`, 180ms menus, 280ms sheets.
+- Start from evidence: grep the two web files for transitions and keyframes, then screenshot the surfaces you flag.
+
 # Improving Animations
 
 ## Initial Response

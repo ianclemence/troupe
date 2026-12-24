@@ -3,6 +3,12 @@ name: design-taste-frontend
 description: Anti-slop frontend skill for landing pages, portfolios, and redesigns. The agent reads the brief, infers the right design direction, and ships interfaces that do not look templated. Real design systems when applicable, audit-first on redesigns, strict pre-flight check.
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- The troupe look is fixed: zinc surfaces, white primary actions, Inter Variable, no blue anywhere, one outline per surface. Distinctiveness comes from restraint and finish, not new color.
+- This is a tool, not a marketing page. Start inside the task. Group labels, values, and units. Check the weakest view (usually the phone) against the peer pattern and fix it.
+- Verify with Playwright screenshots at 390px and desktop before calling anything done.
+
 # tasteskill: Anti-Slop Frontend Skill
 
 > Landing pages, portfolios, and redesigns. Not dashboards, not data tables, not multi-step product UI.

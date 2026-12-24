@@ -59,8 +59,8 @@ and an agent cannot approve its own operation.
   exact line in quotes), imperfections, audio. No model call, no spend. The cinematographer
   applies it to every shot in `production.plan`.
 - **Prompt templates.** `template.list`, `template.get` and `template.add` serve reusable
-  prompts in categories and tags. Built-ins: the two UGC hair-oil samples from the Higgsfield
-  study, a BookTok character sheet (Margo) and a microdrama reaction beat. User templates
+  prompts in categories and tags. Built-ins: two UGC hair-oil samples,
+  a BookTok character sheet (Margo) and a microdrama reaction beat. User templates
   live in `TROUPE_HOME/templates/<id>.json`; built-in ids cannot be overwritten.
 - **The character-agnostic mini studio.** Margo is character pack #1. A creator is a folder
   plus `character.json` plus reference stills; a clip is a beat script naming a character, a
@@ -150,7 +150,7 @@ refuses to register one that cannot.
 
 ---
 
-## Studios: Higgsfield-style features in troupe
+## Studios: creative tools in troupe
 
 | Studio | What it is | troupe capabilities |
 | --- | --- | --- |
@@ -166,7 +166,7 @@ refuses to register one that cannot.
 | Effects | Named or described style effects; video effects | `image.effects`, `video.effects` |
 | Remove BG | Transparent cutout | `image.remove_bg` |
 | Marketing | Brief-led reels, hook variants, product visuals | `studio.reel`, `studio.hooks`, skills (`product-photoshoot`, `marketplace-cards`, `youtube-thumbnail`, `brandkit`) |
-| Ads Studio | Concept-led ad sets, brand kit and copy | `media.text`, `media.image`, `persona.set` (`brand_kit`) — composed by an agent or by hand |
+| Ads Studio | Concept-led ad sets, brand kit and copy | `media.text`, `media.image`, `persona.set` (`brand_kit`), composed by an agent or by hand |
 | Faceless | Narrated short with no on-camera presenter | `media.text`, `media.speech`, `media.image` / `media.video`, `render.reel`; skill `faceless-video` |
 | Mixed Media | Restyle a clip or still with a style prompt | `video.effects`, `image.effects` |
 | Projects / Series | Campaigns, series and microdramas from a brief | `project.*`, `episode.*`, `scene.*`, `shot.*`, `series.plan`, `episode.produce`, `episode.render`, `series.produce`, `production.plan`, `production.produce` |
@@ -274,7 +274,7 @@ troupe persona set --id maya --name Maya --handle @maya.makes \
   --voice '{"model":"elevenlabs/eleven-v3","voice":"sarah"}' \
   --brand-kit '{"tone":"warm, casual"}' --status active
 
-# 3. Preview a reel (no spend) — a Remote capability needs a human's approval
+# 3. Preview a reel (no spend). A Remote capability needs a human's approval
 troupe --plan reel --persona maya --product "glow serum" --brief "skincare routine"
 
 # 4. Make it: the call is refused with a plan and a token; approve the token to run it
@@ -368,9 +368,8 @@ A skill is a Markdown file with a small YAML frontmatter (`name`, `description`,
 `argument-hint`) and a body of instructions that name the capabilities to use. Eighteen built-in
 skills are compiled into the binary (including `production-team`, `microdrama`, `mini-studio`,
 `edit-tools`, `mcp-client` and `templates`); your own live in `<TROUPE_HOME>/skills/<name>/SKILL.md`
-and a user skill with the same name shadows the built-in. They were derived from
-the `higgsfield-ai/skills` repository and paraphrased into troupe-native instructions (no
-Higgsfield CLI or account is needed). Read them with `skills.get`, find them with
+and a user skill with the same name shadows the built-in. Built-in skills ship as plain
+text. No external account is needed to use them. Read them with `skills.get`, find them with
 `skills.search`, or `troupe skills <name>`. See [`docs/skills.md`](docs/skills.md).
 
 The browser agent wraps the `agent-browser` CLI: each `browser.*` capability is one short
@@ -476,17 +475,17 @@ Settings load in layers: defaults, then `TROUPE_HOME/settings.toml`, then the en
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| `openrouter_api_key` | — | `OPENROUTER_API_KEY` overrides. The only credential generation needs. |
+| `openrouter_api_key` | None | `OPENROUTER_API_KEY` overrides. The only credential generation needs. |
 | `openrouter_origin` | `https://openrouter.ai` | `OPENROUTER_API_ORIGIN` overrides with `https://openrouter.ai`, `https://eu.openrouter.ai` or `https://us.openrouter.ai`. |
 | `text_model` | `deepseek/deepseek-chat` | Scripts, hooks, captions, series plans. |
 | `image_model` | `bytedance-seed/seedream-4.5` | `TROUPE_IMAGE_MODEL` overrides. |
 | `video_model` | `bytedance/seedance-2.0` | `TROUPE_VIDEO_MODEL` overrides. |
 | `speech_model` | `elevenlabs/eleven-v3` | Narration. |
 | `speech_voice` | `sarah` | A persona's `voice.voice` takes precedence when it is a real provider voice id; a pack label like `margo_v1` falls back to this. |
-| `beatapi_base_url` | — | `BEATAPI_BASE_URL` overrides; then `config/providers.json` `talking_anchor.endpoint`; then the default. Set with `provider.configure role=beatapi_base_url`. |
+| `beatapi_base_url` | None | `BEATAPI_BASE_URL` overrides; then `config/providers.json` `talking_anchor.endpoint`; then the default. Set with `provider.configure role=beatapi_base_url`. |
 | `budget_cap_usd` | `10` | `TROUPE_BUDGET_CAP_USD` overrides. Hard cap on the ledger total; `0` disables it. |
 | `approval_threshold_usd` | `0` | Per-action gate: a capability whose plan estimates at or above the threshold needs approval even if its tier does not. `0` disables it. The spending capabilities are already `Remote`; this is for your own capabilities and estimates. |
-| `output_dir` | — | Present in the settings table; not read in this release (media always goes to `TROUPE_HOME/outputs`). |
+| `output_dir` | None | Present in the settings table; not read in this release (media always goes to `TROUPE_HOME/outputs`). |
 | `use_ffmpeg` | `false` | Present in the settings table; not read in this release. |
 
 Other environment variables:

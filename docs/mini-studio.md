@@ -64,7 +64,7 @@ placeholders too; swap them for real cover art and screen recordings.
 The fields (see `characters/margo/character.json` for the full example):
 
 - `id`, `display_name`, `niche`, `age_range`
-- `voice_profile`: `provider`, `voice_id` (a provider voice id such as `af_bella`; leave it empty to use `speech_voice` from settings — a pack label like `margo_v1` is ignored and the settings voice is used), `pace`, `notes`, `instructions`
+- `voice_profile`: `provider`, `voice_id` (a provider voice id such as `af_bella`; leave it empty to use `speech_voice` from settings, a pack label like `margo_v1` is ignored and the settings voice is used), `pace`, `notes`, `instructions`
 - `generation_defaults.tts_model` sets the speech model for this character; a model set for `tts` in `config/providers.json` wins over it
 - `identity_blocks`: `face`, `accessories`, `texture`
 - `negative_prompt`: sent to the image/video model as an explicit `Avoid: …` line in every generation prompt
@@ -210,7 +210,7 @@ shell.
 | `duration_range` | assembled duration inside `generation_defaults.duration_range` |
 | `target_duration` | within 1.5 s of the script's `target_duration` |
 | `hook_first_3s` | opening beat starts at 0, lasts at least 1.5 s, has on-screen text, and its spoken and on-screen lines share at least half the content words |
-| `promo_window` | at most one promo feature; it exists in `promo_features.json`; its `product_broll` beat(s) lie inside `promo_window`; the window starts 7-10 s before the end |
+| `promo_window` | at most one promo feature; it exists in `promo_features.json`; its `product_broll` beats lie inside `promo_window`; the window starts 7-10 s before the end |
 | `claims` | no claim/disclaimer wording from `qa::BANNED_PHRASES` unless the pack sets `allow_claims: true` |
 | `identity_references` | every generated visual's log entry carried `hero_scene`, `face_lock` and the script's `look_id` (preview has no generated visuals and says so) |
 | `collage_guard` | every reference handed to a provider came from the character's own folder or `assets/` |
@@ -285,7 +285,7 @@ approval flow.
    `generation_defaults`.
 2. Put the reference stills in `characters/<id>/refs/` with the names the pack
    points at (`hero_scene`, `face_lock`, expression and look images).
-3. `troupe pack validate --id <id>` — checks the schema and that every named
+3. `troupe pack validate --id <id>`, checks the schema and that every named
    file exists. Without `--id` it checks every pack; the `_template` and any id
    starting with `_` are reported as templates and do not fail the run.
 4. Add `content/<id>/<clip>.json` (or `troupe beat compose`), then

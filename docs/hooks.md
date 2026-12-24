@@ -50,7 +50,7 @@ JSON:
 
 ### About the benchmarks
 
-The numbers come from the ten source cards — a **Volume library** observation of **TikTok
+The numbers come from the ten source cards, a **Volume library** observation of **TikTok
 and Instagram** posts from **December 2024**. A reach multiple is the observed *median
 reach versus usual reach* for that format (11x down to 8.4x); the breakout-post and
 unique-account counts are the sample behind it. They are descriptive statistics of past
@@ -72,7 +72,7 @@ with the same reel body.
 `hooks.fill` is a plain text substitution: `[slot]` is replaced by the value for that slot, and
 a slot you leave out stays as `[slot]`. The template's fixed words stay: filling `pov-relatable`
 with `"you got a raise"` gives `POV: You you got a raise` (a case the hook format's own test
-asserts). Write the value the way the sentence needs it — "just got a raise" — or edit the
+asserts). Write the value the way the sentence needs it, "just got a raise", or edit the
 line after filling. CLI examples:
 
 ```bash
@@ -116,9 +116,9 @@ observed reach multiple. Each result carries `why` (for example `suits: book, ug
 
 ## How hooks feed the reels
 
-- **Into a reel by hand.** `studio.reel` takes a free-form `brief`. Put the hook line in it —
+- **Into a reel by hand.** `studio.reel` takes a free-form `brief`. Put the hook line in it,
   for example `--brief 'Hook: POV: You just found your new favourite serum. Skincare routine for tired eyes.'`
-  — and the script (whose prompt asks for a spoken HOOK in the first 2 seconds) and the
+ , and the script (whose prompt asks for a spoken HOOK in the first 2 seconds) and the
   visual (whose prompt is built from the script's hook, falling back to the brief) open with
   that line.
 - **Into `studio.hooks`.** `troupe hooks --persona maya --product "glow serum" --brief "skincare
@@ -144,13 +144,13 @@ estimates about $0.60 per variant (the full reel: script, visual, voiceover, cap
 
 1. **Pick a format** that fits the product and the job: `pov-relatable` or `i-did-this` suit a
    creator talking or faceless hands; `before-after` a visible transformation; `ranking-tier`
-   or `nobody-tells-you` a faceless explainer; `item-under-price` a product showcase.
-2. **Fill the slots** with `hooks.fill` — or with the examples and the description as guides —
+   or `nobody-tells-you` a faceless explainer; `item-under-price` a product presentation.
+2. **Fill the slots** with `hooks.fill`, or with the examples and the description as guides,
    and make the promise truthful: the outcome the hook shows must be one the product delivers.
    Avoid fabricated testimonials and label AI presenters and ads where required.
 3. **Use the line as the opening** of a `studio.reel` brief, or pass several lines to
    `studio.hooks` so that each variant is built on one hook. Keep the persona, product and
-   brief the same across variants so the hook is the main thing that differs — remember that
+   brief the same across variants so the hook is the main thing that differs, remember that
    each variant is generated separately, so the rest of the reel is not frozen and identical.
 4. **Render the winner** (`render.reel`) and review it; publishing stays a human decision.
 

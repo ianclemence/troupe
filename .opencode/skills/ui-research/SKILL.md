@@ -3,6 +3,11 @@ name: ui-research
 description: Research a UI question before building — open the products, open-source components, and docs that solve it best, measure what they do (states, keyboard, motion, copy), and turn it into one recommendation with exact values for this project. Can deliver the result as a handoff prompt for another agent. Use when the user asks to research a component, pattern, flow, or interaction, asks "how do the best apps do this?", wants references, prior art, or inspiration before designing, or asks for UI research to hand off. Not for research unrelated to interfaces. For building several versions to compare use prototype; for naming an effect use animation-vocabulary.
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Open the real thing: shadcn component docs and source, Tailwind UI patterns, the Laravel docs. Measure states, keyboard behavior, and exact values.
+- Return one recommendation with exact values mapped to troupe tokens. No mood boards.
+
 # Researching UI
 
 ## Initial Response

@@ -3,6 +3,13 @@ name: animate
 description: Build an animation from scratch, making the decisions in the order that determines whether it feels right — should it animate at all, what purpose, which tool, which properties, which curve and duration, how it interrupts, how it exits. Writes the implementation. Use when asked to animate something, add motion, make a component feel alive, or build a transition. For critiquing existing motion use review-animations; for auditing a whole codebase use improve-animations.
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Tokens already exist. Use `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` from the `:root` blocks in `crates/troupe-server/web/index.html` and `guide.html`. Do not invent parallel curves.
+- Known timings: popover entry 180ms, sheet and drawer 280ms, press feedback 100-160ms. UI stays under 300ms.
+- Menus scale from their trigger. `openActionMenu` sets `transform-origin` at the trigger. Modals stay centered.
+- Files: `crates/troupe-server/web/index.html` (app), `crates/troupe-server/web/guide.html` (docs). No build step for web assets. Ship hover gating and reduced-motion handling with every animation.
+
 # Building Animations
 
 ## Initial Response

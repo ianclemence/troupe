@@ -4,6 +4,11 @@ description: Ask which skill or flow fits your situation. A router over the skil
 disable-model-invocation: true
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Answer design questions against this codebase. Cite file and component, for example `openActionMenu` in `index.html` or the drawer in `guide.html`.
+- Recommend the smallest change that compounds. No new dependencies for a fade or a menu.
+
 # Ask Emil
 
 Before stating what a skill does or recommending one, read that skill's SKILL.md: the summaries here are for orientation only. Then recommend **one** skill (or one short sequence) for the user's situation, say why in a sentence, and name the skill they'd reach for next. Don't list the whole map back at them.

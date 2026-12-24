@@ -1,6 +1,6 @@
 # Architecture
 
-troupe is one core and thin shells. The core owns every decision that matters — what may be
+troupe is one core and thin shells. The core owns every decision that matters, what may be
 done, by whom, with what arguments, and what is recorded afterwards. The shells own
 presentation only: the CLI, the loopback web app, the desktop window, the terminal dashboard
 and the MCP server all assemble the same registry and call the same dispatcher.
@@ -40,10 +40,10 @@ and the MCP server all assemble the same registry and call the same dispatcher.
 | `troupe-skills` | Built-in and user skills; the built-in hook formats, user hook formats and hook recommendations. | `skills.list` / `get` / `search`; `hooks.formats`, `hooks.fill`, `hooks.add`, `hooks.remove`, `hooks.recommend` |
 | `troupe-browser` | The `browser.*` wrapper around the `agent-browser` CLI. | `browser.open`, `navigate`, `back`, `forward`, `reload`, `snapshot`, `click`, `type`, `key`, `scroll`, `hover`, `screenshot`, `text`, `console`, `status`, `close`, `evaluate`, `viewport`, `tabs` |
 | `troupe-mcp` | The MCP server (five tools) and the `mcp.*` client for external servers. | server: `troupe_groups`, `troupe_capabilities`, `troupe_describe`, `troupe_invoke`, `troupe_doctor`; client: `mcp.list`, `add`, `remove`, `enable`, `trust`, `test`, `call`, `call_trusted` |
-| `troupe-server` | The loopback axum API and the bundled web app (`web/index.html`). | none — a view of the registry |
-| `troupe-tui` | The ratatui dashboard: state, view, controller over a `Backend` trait. | none — a view of the registry |
-| `troupe-app` | The native window: `tao` + `wry`, i.e. the platform web view (WebView2 on Windows). | none — it starts `troupe-server` in-process |
-| `troupe-cli` | The `troupe` binary: the subcommands over the registry (`troupe --help` lists them). | none — it builds the one registry and calls it |
+| `troupe-server` | The loopback axum API and the bundled web app (`web/index.html`). | none, a view of the registry |
+| `troupe-tui` | The ratatui dashboard: state, view, controller over a `Backend` trait. | none, a view of the registry |
+| `troupe-app` | The native window: `tao` + `wry`, i.e. the platform web view (WebView2 on Windows). | none, it starts `troupe-server` in-process |
+| `troupe-cli` | The `troupe` binary: the subcommands over the registry (`troupe --help` lists them). | none, it builds the one registry and calls it |
 
 `troupe-cli/src/bootstrap.rs` is the composition root: `register_all` registers the capabilities
 of media, persona, MCP, skills, browser, projects, edit and packs (the character-agnostic mini
@@ -56,8 +56,8 @@ first run, never overwriting existing files.
 
 ## How everything is wired
 
-Every surface — the web page, the desktop window, the terminal UI, the CLI,
-and an agent over MCP — calls the same registry. The registry is the only
+Every surface, the web page, the desktop window, the terminal UI, the CLI,
+and an agent over MCP, calls the same registry. The registry is the only
 path to a side effect; storage and providers sit behind it.
 
 ```mermaid
@@ -190,7 +190,7 @@ An approval is a stored invocation:
    A claimed token is consumed even if the replay then fails; the error is recorded on the token.
 3. `troupe approvals deny <token>` dispatches with `Approval::Denied`, so the refusal reaches
    the audit trail.
-4. A token is pending, granted or denied — once. An agent cannot approve or deny, even with a
+4. A token is pending, granted or denied, once. An agent cannot approve or deny, even with a
    token its own call queued.
 5. `mcp.call` on an `ask` server is `Remote`: the dispatcher queues the token, and the
    human-approved replay carries `approval_granted`, which the handler checks. `mcp.test` is
@@ -308,7 +308,7 @@ The routes:
 | `GET /guide` | The written guide (`docs/guide.md`) rendered as a page. No token. |
 
 The desktop app (`troupe-app`) starts the same router in-process on an OS-chosen loopback port
-and loads the URL in a `tao` window with a `wry` web view — WebView2 on Windows, so WebView2
+and loads the URL in a `tao` window with a `wry` web view. WebView2 on Windows, so WebView2
 has to be installed. It registers the same set of capabilities as the CLI's `bootstrap.rs`
 (media, persona, MCP, skills, browser, projects, edit and packs), serves the same bundled page
 at the same routes, and seeds the shipped packs the same way; it holds no rules of its own.

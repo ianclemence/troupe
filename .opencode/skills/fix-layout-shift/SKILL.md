@@ -3,6 +3,12 @@ name: fix-layout-shift
 description: Find and fix every layout shift in an app — content that jumps when fonts, images, or data arrive, buttons that move right before you click them, text that changes width when a number updates, and shifts that happen after interaction, not just on load. Loads every page on a slow connection with the cache disabled at mobile and desktop widths, records each shift with the elements that moved, fixes the cause instead of the symptom, and records a before/after video of every fix. Use when asked to find, audit, or fix layout shift, CLS, jumping or jumpy content, janky loading, "the button moved when I clicked", or flicker on load. For motion that feels wrong use review-animations; for dropped frames use animation-performance.
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Reserve space before media loads: `gen-thumb` aspect ratios, fixed header heights (56px docs top bar), skeleton-free reserved blocks.
+- Inter loads with `font-display: swap` from self-hosted `/fonts/InterVariable.woff2`. Check CLS on a slow connection at 390px and 1440px.
+- Overflow is a defect. Sweeps must report `scrollWidth - innerWidth` per size.
+
 # Fixing Layout Shift
 
 ## Initial Response

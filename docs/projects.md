@@ -1,7 +1,7 @@
 # Projects and series (microdramas)
 
 A **project** is a long-running production: a campaign, a series, a microdrama. It holds the
-structure of the work and nothing else — the media lives in the `assets` table and the
+structure of the work and nothing else, the media lives in the `assets` table and the
 outputs folder. This page describes the model, the capabilities, the series pipeline and the
 limits of the first release.
 
@@ -66,7 +66,7 @@ project  (proj_…)
 | `asset_path` | Set in image mode: the saved still. |
 
 The tables are `projects`, `episodes`, `scenes` and `shots` in `state.db`; children are deleted
-with their parent (`ON DELETE CASCADE`). `project.get` returns the whole tree — every episode,
+with their parent (`ON DELETE CASCADE`). `project.get` returns the whole tree, every episode,
 its scenes and each scene's shots.
 
 ## Capabilities
@@ -131,7 +131,7 @@ For each target episode (the one named by `episode`, or every episode of the pro
 is true) it dispatches `series.plan` first with the `episodes` and `cast` it was given. It
 produces every episode of the project.
 
-### `episode.render` — assembling the episode into one `.mp4`
+### `episode.render`, assembling the episode into one `.mp4`
 
 `episode.produce` submits video jobs and generates stills; **`episode.render`** finishes the
 episode (`troupe-projects`, `Exec`, free):
@@ -225,7 +225,7 @@ Read these before spending on a long series:
   episode. Line-by-line synchronisation to shots is not there yet.
 - **Planning is one model reply.** A malformed reply fails the call; calling `series.plan`
   again appends rather than replaces. There is no edit or reorder capability for scenes and
-  shots — start a new project for a new plan.
+  shots, start a new project for a new plan.
 - **Episode states follow the work.** `producing` while `episode.produce` runs, `produced`
   when shots and dialogue exist (even if a render was partial), `rendered` when
   `episode.render` has included every shot. Shots are put back in order by `seq` when rendering.

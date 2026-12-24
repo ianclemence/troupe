@@ -4,6 +4,11 @@ description: Build multiple genuinely different versions of a UI piece you descr
 disable-model-invocation: true
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Build variants fast in a scratch copy or under `/tmp/opencode/`, screenshot each at phone and desktop, then promote the winner into `index.html` or `guide.html`.
+- Label prototypes as prototypes. Never ship a variant that was only judged in code.
+
 # Prototyping Variants
 
 ## Initial Response

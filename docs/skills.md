@@ -25,9 +25,9 @@ allowed-tools: troupe
 
 ## Capabilities
 
-- `studio.reel` — runs the whole pipeline and returns the script, visual, voiceover,
+- `studio.reel`, runs the whole pipeline and returns the script, visual, voiceover,
   caption and a `run_id`.
-- `render.reel` — turns the run's assets into one vertical `.mp4`.
+- `render.reel`, turns the run's assets into one vertical `.mp4`.
 
 ## Workflow
 
@@ -60,14 +60,14 @@ All eighteen are compiled into the binary from `crates/troupe-skills/skills/<nam
 | Skill | What it is for |
 | --- | --- |
 | `ugc-reel` | Produce a short-form UGC video for a persona (review, try-on, unboxing, how-to): `studio.reel`, `render.reel`, hand-off to `studio.publish`. |
-| `identity` | Set up a persona's identity — the "Soul ID" step: `persona.set` with `identity.reference_images`, a voice and a brand kit, attached by `media.image` / `media.video`. |
+| `identity` | Set up a persona's identity, the "Soul ID" step: `persona.set` with `identity.reference_images`, a voice and a brand kit, attached by `media.image` / `media.video`. |
 | `hook-variants` | The Hook Multiplier: `studio.hooks` with explicit `hooks` or a `count`, rank the variants, render the winner. |
 | `publish` | Publish a finished reel or record a publication: `studio.publish` is human-only; check `social.status` first; disclose AI content. |
 | `generate` | Media generation with `media.models`, `media.image`, `media.video`, `media.job`, `media.speech`, `media.text`, with model defaults and prompt craft. |
 | `product-photoshoot` | Brand-quality product images in ten modes (studio shot, lifestyle, hero banner, Pinterest pin, ad creative, try-on, restyle, …) from a product reference. |
 | `faceless-video` | A narrated explainer or story with no presenter: script, narration, one visual per beat, captions, render. |
 | `browser` | Drive the built-in browser agent: `browser.open`, `snapshot`, `click`, `type`, `screenshot`, `text`, `close`, and the rules for page content. |
-| `brandkit` | A visual brand system — palette, logo marks, typography, tone — saved to the persona's `brand_kit`. |
+| `brandkit` | A visual brand system, palette, logo marks, typography, tone, saved to the persona's `brand_kit`. |
 | `youtube-thumbnail` | A truthful YouTube thumbnail or vertical cover with a 3–5 word cover line, in 16:9, 9:16 or 4:5. |
 | `marketplace-cards` | Marketplace listing images: a compliant white-background main image, secondary images and A+ copy. |
 | `prompt-guide` | House rules for image, video and speech prompts: structure, camera moves, reference use, words-per-second figures. |
@@ -127,30 +127,25 @@ skill names still decides its own tier.
 An unknown name is `not_found`. The CLI's `troupe skills [name]` calls `skills.list` or
 `skills.get`; the web API serves the same list at `GET /api/skills`.
 
-## Where the skills came from
+## Built-in skills
 
-The built-in skills were derived from the `higgsfield-ai/skills` repository (MIT, Higgsfield
-AI) — its SKILL.md files for brand kits, faceless video, generation, marketplace cards, product
-photoshoots, Soul ID, video explainers and YouTube thumbnails — and rewritten as **troupe-native
-instructions**: the workflows and prompt craft were kept, and every Higgsfield CLI command,
-account step, model name and cloud service was replaced by troupe capability ids, argument
-names and honest notes about what the OpenRouter-backed primitive can do. The original skills
-drive a vendor CLI and its models; the troupe versions drive `troupe_*` tools and
-`media.*` / `studio.*` capabilities and nothing else.
+Eighteen built-in skills ship inside the binary as plain text. No external account or
+server is contacted to read them. Each one names troupe capabilities (`media.*`,
+`studio.*`, and the rest) and the argument names those capabilities take. Every model
+name, account step, and vendor command was replaced with the troupe capability that
+does the same job, plus a plain note on what the OpenRouter-backed primitive can and
+cannot do.
 
-| In the Higgsfield skill repository | In troupe |
+| Built-in skill | Job |
 | --- | --- |
-| `higgsfield-brandkit` | `brandkit` |
-| `higgsfield-faceless-video` (and the `higgsfield-video-explainer` compatibility entry) | `faceless-video` |
-| `higgsfield-generate` | `generate`, `ugc-reel`, `hook-variants` |
-| `higgsfield-marketplace-cards` | `marketplace-cards` |
-| `higgsfield-product-photoshoot` | `product-photoshoot` |
-| `higgsfield-soul-id` | `identity` |
-| `higgsfield-youtube-thumbnail` | `youtube-thumbnail` |
-| Marketing Studio skills from the same repository (hooks, modes, avatars) | `publish` (as a human-only step), plus the hook formats in [`hooks.md`](hooks.md) |
-| — (not from the repository) | `browser` (the built-in browser agent), `prompt-guide` (the prompt rules from the feature research), `production-team`, `microdrama`, `mini-studio`, `edit-tools`, `mcp-client` and `templates` (written for this platform) |
+| `brandkit` | Brand kits: palette, type, tone |
+| `faceless-video` | Faceless explainers and product videos |
+| `generate`, `ugc-reel`, `hook-variants` | Generation, UGC reels, and hook variants |
+| `marketplace-cards` | Marketplace product cards |
+| `product-photoshoot` | Product photo sets |
+| `identity` | Persistent character identity |
+| `youtube-thumbnail` | YouTube thumbnails and covers |
+| `publish` | Publishing steps, human only |
+| `browser`, `prompt-guide`, `production-team`, `microdrama`, `mini-studio`, `edit-tools`, `mcp-client`, `templates` | Written for this platform: the browser agent, the prompt rules, and the production workflows |
 
-The repository's `higgsfield-websites` skill (a Cloudflare-hosted website builder) has no
-troupe counterpart and was not carried over. The reference clone was used as research
-provenance only and is not needed at build or run time.
 

@@ -3,6 +3,11 @@ name: find-animation-opportunities
 description: Search a codebase or UI for places that don't animate but should, and reject everything that shouldn't. Read-only; it proposes motion with exact values, it does not implement it. Use when the user asks "what could be animated here?" or wants to "make this feel more alive". For fixing existing animations, use improve-animations or review-animations instead.
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- Read-only. Propose, do not implement. Apply the gate hard: troupe is used in bursts all day, so most candidates should be rejected.
+- Reference surfaces: composer (no motion on typing or submit), approvals (state change only), gallery hover (already gated to `(hover: hover) and (pointer: fine)`).
+
 # Finding Animation Opportunities
 
 ## Initial Response

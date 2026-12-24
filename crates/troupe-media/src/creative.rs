@@ -1,4 +1,4 @@
-//! Higgsfield-style creative tools: edit, remove background, upscale, angles,
+//! Creative tools: edit, remove background, upscale, angles,
 //! face swap, effects, restyle, video effects and generated audio.
 //!
 //! Each is an OpenRouter call built from a model-appropriate instruction plus

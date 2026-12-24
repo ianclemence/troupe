@@ -3,6 +3,11 @@ name: apple-design
 description: Apple's approach to interface design and fluid, physical motion, translated for the web. Use when building or reviewing gesture-driven UI, spring animations, drag/swipe/sheet interactions, momentum and interruptible transitions, translucent materials and depth, typography (optical sizing, tracking, leading), reduced-motion, or the design foundations (feedback, spatial consistency, restraint) behind Apple-style interfaces.
 ---
 
+## In troupe (local rules win over generic advice below)
+
+- The phone sheet and the guide drawer are the physical references. Dragging dismisses with velocity, boundaries resist, state stays interruptible mid-gesture.
+- Restraint wins. If a detail does not serve the task, cut it.
+
 # Apple Design
 
 ## Initial Response

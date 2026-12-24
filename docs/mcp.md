@@ -3,10 +3,10 @@
 troupe speaks the Model Context Protocol in two directions, and they are
 different code paths:
 
-- **troupe as a server** — `troupe mcp` publishes the capability registry to an
+- **troupe as a server**, `troupe mcp` publishes the capability registry to an
   outside agent.
-- **troupe as a client** — the `mcp.*` capabilities connect troupe to *other
-  programs'* MCP servers (for example `https://mcp.higgsfield.ai/mcp`).
+- **troupe as a client**, the `mcp.*` capabilities connect troupe to *other
+  programs'* MCP servers (for example `https://mcp.example.com/mcp`).
 
 ## The server: five tools, and they do not grow
 
@@ -18,7 +18,7 @@ different code paths:
 | `troupe_invoke` | `id`, `args`, `dry_run` | Run one by id |
 | `troupe_doctor` | none | Environment check |
 
-The obvious design — one MCP tool per capability — gets worse as the registry
+The obvious design, one MCP tool per capability, gets worse as the registry
 grows. A capability registered tomorrow is discoverable and invocable with no
 change here; a test asserts that two servers over registries of different sizes
 publish an identical tool list.
@@ -57,9 +57,9 @@ Consequences, enforced on the agent surface:
 
 ## What the agent gets instead of a success it did not earn
 
-When an approval-gated operation is refused, the server does not simply fail. It
-returns the plan, an approval token, and a `next_step` telling it not to report
-the operation as having happened:
+When an approval-gated operation is refused, the server returns a refusal. It
+includes the plan, an approval token, and a `next_step`. The `next_step` tells
+the agent not to report the operation as done:
 
 ```json
 {
@@ -107,12 +107,12 @@ OpenRouter key is never inherited. Arguments are an argv array, never a shell.
 A call is never retried after a failure, because a tool may already have had its
 side effect.
 
-### Connecting Higgsfield
+### Connecting a remote server
 
 ```bash
-troupe call mcp.add id=higgsfield name=Higgsfield transport=http url=https://mcp.higgsfield.ai/mcp
-troupe call mcp.trust id=higgsfield trust=ask
-troupe call mcp.test id=higgsfield
+troupe call mcp.add id=example name=Example transport=http url=https://mcp.example.com/mcp
+troupe call mcp.trust id=example trust=ask
+troupe call mcp.test id=example
 ```
 
 The server is OAuth 2.1: an `Authorization` header from your own OAuth flow goes
