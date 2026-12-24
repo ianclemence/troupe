@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.1] - 2026-12-24
+
+The guide, rebuilt: a proper documentation reader and a rewritten, task-oriented guide.
+
+### Added
+
+- **Documentation reader.** Every doc page now renders with a sticky table of contents with
+  scroll-spy, reading-progress bar, heading anchors, rich markdown (bold/italic/code, nested
+  and checklist lists, tables, callouts for notes/tips/warnings, fenced code blocks with
+  language labels and copy buttons, images), and a mobile contents menu — in the app's own
+  dark visual system.
+- **Rewritten guide.** Reorganized around the work in order — start, connect a provider,
+  models and the spend cap, first generation, assets, characters, reels (including
+  shot-splitting and honest publishing defaults), edit tools, scripted clips and QA
+  re-renders, hooks, microdramas, automation (go-mode budget and daily ceiling, superseded
+  plans, failure pause), approvals, agents, a CLI table, costs, and troubleshooting.
+
+### Fixed
+
+- Guide rendering previously dropped bold markers, code spans that crossed line breaks inside
+  list items, and overflowed on wide code blocks and tables; all ten doc pages now sweep
+  clean at desktop and phone widths.
+
 ## [0.1.0] - 2026-12-22
 
 The first release of troupe: an AI production studio in Rust, behind one approved capability

@@ -2,76 +2,342 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070b14">
 <title>troupe guide</title>
 <style>
-  :root { --bg:#0a0f1a; --surface:#141b2c; --line:#1c2538; --fg:#eef1f8; --muted:#c4cde0; --accent:#7db4ff; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.65 "Inter Tight", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:48px 24px 96px; }
-  h1,h2,h3 { letter-spacing:-0.01em; line-height:1.25; }
-  h1 { font-size:30px; margin:0 0 8px; }
-  h2 { font-size:22px; margin-top:44px; border-top:1px solid var(--line); padding-top:26px; }
-  h3 { font-size:17px; margin-top:28px; }
-  p { color:var(--muted); }
-  code { font:13px ui-monospace, "SF Mono", Consolas, monospace; background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:1px 5px; }
-  pre { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:14px 16px; overflow:auto; }
-  pre code { border:0; background:none; padding:0; }
-  table { border-collapse:collapse; width:100%; margin:12px 0; }
-  th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; font-size:13.5px; }
-  th { background:var(--surface); }
-  a { color:var(--accent); }
-  li { margin:4px 0; color:var(--muted); }
-  nav.top { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; font-size:13px; }
-  nav.top a { text-decoration:none; }
+  @font-face { font-family:'Inter Variable'; src:url('/fonts/InterVariable.woff2') format('woff2'); font-weight:100 900; font-style:normal; font-display:swap; }
+  :root {
+    --bg:#0a0a0c; --bg-deep:#08080a; --surface:#121214; --surface-2:#17171c; --surface-3:#1f1f24;
+    --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.15); --fg:#f5f5f4; --muted:#a8a8b3; --dim:#8a8a94;
+    --accent:#ffffff; --accent-solid:#ffffff; --green:#2ebd85; --amber:#f0b429; --red:#f2696a;
+    --radius:14px; --ease-out:cubic-bezier(.23,1,.32,1);
+    --font:"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono:ui-monospace, "SF Mono", "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; color:var(--fg); font:16px/1.7 var(--font); -webkit-font-smoothing:antialiased;
+    background:radial-gradient(1100px 520px at 50% -120px, rgba(255,255,255,.055), transparent 62%), var(--bg); }
+  ::selection { background:rgba(255,255,255,.28); }
+
+  #progress { position:fixed; top:0; left:0; height:2px; width:0; background:var(--accent-solid); z-index:50; }
+
+  .shell { display:grid; grid-template-columns:248px minmax(0,1fr); max-width:1240px; margin:0 auto; }
+  .shell > * { min-width:0; }
+  aside.toc { position:sticky; top:0; height:100vh; overflow-y:auto; padding:30px 22px 40px 28px; border-right:1px solid var(--line); scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent; }
+  aside.toc::-webkit-scrollbar { width:8px; } aside.toc::-webkit-scrollbar-thumb { background:var(--line-strong); border-radius:4px; }
+  .brand { display:flex; align-items:center; gap:9px; font-weight:700; font-size:16px; letter-spacing:-.02em; color:var(--fg); text-decoration:none; margin-bottom:26px; }
+  .brand svg { color:var(--accent); flex:none; }
+  .toc h4 { margin:0 0 8px; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+  .toc nav a { display:block; padding:5px 10px; margin:0 -10px; border-radius:8px; color:var(--muted); text-decoration:none; font-size:13.5px; line-height:1.45; transition:background .15s var(--ease-out), color .15s var(--ease-out); }
+  .toc nav a:hover { color:var(--fg); background:rgba(255,255,255,.05); }
+  .toc nav a.on { color:var(--fg); background:rgba(255,255,255,.08); font-weight:600; }
+  .toc .pages { margin-top:30px; padding-top:20px; border-top:1px solid var(--line); }
+  .toc .pages a { color:var(--dim); }
+  .toc .pages a.current { color:var(--fg); font-weight:600; }
+  .toc .back { display:inline-flex; align-items:center; gap:6px; margin-top:28px; font-size:13px; color:var(--dim); text-decoration:none; }
+  .toc .back:hover { color:var(--fg); }
+
+  main { min-width:0; padding:54px 60px 140px; }
+  .doc { max-width:768px; min-width:0; }
+  .codeblock, .table-wrap, pre { max-width:100%; }
+  .doc > h1:first-child { font-size:34px; font-weight:700; letter-spacing:-.025em; line-height:1.15; margin:0 0 14px; }
+  .doc h2 { overflow-wrap:anywhere; font-size:24px; font-weight:650; letter-spacing:-.02em; line-height:1.3; margin:56px 0 14px; padding-top:34px; border-top:1px solid var(--line); scroll-margin-top:24px; position:relative; }
+  .doc h2:first-of-type { border-top:0; padding-top:0; margin-top:44px; }
+  .doc h3 { font-size:17.5px; font-weight:650; letter-spacing:-.01em; margin:34px 0 10px; scroll-margin-top:24px; }
+  .doc h4 { font-size:15px; font-weight:650; margin:26px 0 8px; scroll-margin-top:24px; }
+  .doc > h1 .anchor { display: none; }
+  .doc h2 .anchor, .doc h3 .anchor, .doc h4 .anchor { opacity:0; margin-left:8px; color:var(--dim); text-decoration:none; font-weight:400; transition:opacity .15s var(--ease-out); }
+  .doc h2:hover .anchor, .doc h3:hover .anchor, .doc h4:hover .anchor { opacity:1; }
+  .doc p { color:#c3cbde; margin:0 0 16px; overflow-wrap:anywhere; }
+  .doc p strong, .doc li strong { color:var(--fg); font-weight:650; }
+  .doc a { color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(255,255,255,.35); transition:border-color .15s var(--ease-out), color .15s var(--ease-out); }
+  .doc a:hover { color:#fff; border-bottom-color:rgba(255,255,255,.8); }
+  .doc ul, .doc ol { margin:0 0 18px; padding-left:26px; color:#c3cbde; }
+  .doc li { margin:5px 0; overflow-wrap:anywhere; }
+  .doc li > ul, .doc li > ol { margin:6px 0 4px; }
+  .doc li::marker { color:var(--dim); }
+  .doc .task-list { list-style:none; padding-left:2px; }
+  .doc .task-list li { display:flex; gap:9px; align-items:baseline; }
+  .doc .task-box { flex:none; width:15px; height:15px; border:1.5px solid var(--line-strong); border-radius:4px; transform:translateY(2px); display:inline-grid; place-items:center; color:#fff; }
+  .doc .task-box.done { background:var(--accent-solid); border-color:var(--accent-solid); }
+  .doc hr { border:0; border-top:1px solid var(--line); margin:36px 0; }
+  .doc code { font-family:var(--mono); font-size:.84em; background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:1px 6px; color:#dbe7ff; overflow-wrap:anywhere; word-break:break-word; }
+  .doc pre code, .doc .codeblock code { white-space:pre; }
+
+  .codeblock { margin:0 0 20px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--bg-deep); min-width:0; }
+  .codeblock .code-head { display:flex; align-items:center; justify-content:space-between; padding:7px 8px 7px 14px; background:var(--surface-2); border-bottom:1px solid var(--line); }
+  .codeblock .code-lang { font-family:var(--mono); font-size:11.5px; color:var(--dim); letter-spacing:.04em; }
+  .codeblock .copy-btn { display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 11px; border-radius:999px; border:1px solid var(--line-strong); background:rgba(255,255,255,.06); color:var(--muted); font:500 12px var(--font); cursor:pointer; transition:background .15s var(--ease-out), color .15s var(--ease-out), transform .12s var(--ease-out); }
+  .codeblock .copy-btn:hover { background:rgba(255,255,255,.12); color:var(--fg); }
+  .codeblock .copy-btn:active { transform:scale(.96); }
+  .codeblock pre { margin:0; padding:16px 18px; overflow-x:auto; max-width:100%; }
+  .codeblock pre code { border:0; background:none; padding:0; font-size:13px; line-height:1.65; color:#d7e3f8; }
+
+  .table-wrap { overflow-x:auto; margin:0 0 22px; border:1px solid var(--line); border-radius:12px; min-width:0; max-width:100%; }
+  .doc table { border-collapse:collapse; width:100%; font-size:14px; line-height:1.55; }
+  .doc th, .doc td { padding:10px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); color:#c3cbde; }
+  .doc th { background:var(--surface-2); color:var(--fg); font-weight:650; font-size:12.5px; letter-spacing:.02em; white-space:nowrap; }
+  .doc tbody tr:last-child td { border-bottom:0; }
+  .doc td strong { color:var(--fg); }
+
+  .callout { display:flex; gap:11px; margin:20px 0; padding:14px 16px; border-radius:12px; border:1px solid var(--line); background:var(--surface-2); font-size:14.5px; line-height:1.65; color:#c3cbde; }
+  .callout svg { flex:none; margin-top:2px; }
+  .callout p { margin:0; color:inherit; }
+  .callout .callout-title { display:block; font-weight:650; color:var(--fg); margin-bottom:2px; }
+  .callout.note { border-color:rgba(125,180,255,.35); background:rgba(31,111,235,.08); } .callout.note svg { color:var(--accent); }
+  .callout.tip { border-color:rgba(46,189,133,.35); background:rgba(46,189,133,.07); } .callout.tip svg { color:var(--green); }
+  .callout.warning { border-color:rgba(240,180,41,.4); background:rgba(240,180,41,.07); } .callout.warning svg { color:var(--amber); }
+
+  .doc figure { margin:22px 0; }
+  .doc figure img { max-width:100%; border-radius:12px; border:1px solid var(--line); display:block; }
+  .doc figcaption { margin-top:8px; font-size:13px; color:var(--dim); text-align:center; }
+
+  .toc-mobile { display:none; margin-bottom:26px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+  .toc-mobile summary { cursor:pointer; padding:13px 16px; font-weight:600; font-size:14px; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  .toc-mobile summary::-webkit-details-marker { display:none; }
+  .toc-mobile nav { padding:4px 10px 12px; max-height:50vh; overflow-y:auto; }
+  .toc-mobile nav a { display:block; padding:7px 8px; color:var(--muted); text-decoration:none; font-size:14px; border-radius:8px; }
+  .toc-mobile nav a:hover { background:rgba(255,255,255,.05); color:var(--fg); }
+
+  .foot { margin-top:64px; padding-top:22px; border-top:1px solid var(--line); font-size:13px; color:var(--dim); display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .foot a { color:var(--dim); } .foot a:hover { color:var(--fg); }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    *, *::before, *::after { animation-duration:.001ms !important; transition-duration:.001ms !important; }
+  }
+  @media (max-width: 1024px) {
+    .shell { grid-template-columns:minmax(0,1fr); }
+    aside.toc { display:none; }
+    .toc-mobile { display:block; }
+    main { padding:34px 22px 100px; }
+  }
+  @media (max-width: 640px) {
+    body { font-size:15.5px; }
+    main { padding:26px 18px 90px; }
+    .doc > h1:first-child { font-size:28px; }
+    .doc h2 { font-size:21px; margin-top:44px; }
+  }
+  @media (pointer: coarse) {
+    .toc nav a, .toc-mobile nav a { min-height:44px; display:flex; align-items:center; }
+    .codeblock .copy-btn { min-height:36px; }
+  }
+  @media print {
+    aside.toc, .toc-mobile, #progress, .foot { display:none; }
+    body { background:#fff; color:#111; }
+    .shell { display:block; } main { padding:0; } .doc p, .doc li { color:#222; }
+  }
 </style>
 </head>
 <body>
-<main>
-<nav class="top"><a href="/">&larr; Back to troupe</a><a href="/guide" id="guide-home">troupe guide</a></nav>
-<article id="doc"></article>
-</main>
+<div id="progress" aria-hidden="true"></div>
+<div class="shell">
+  <aside class="toc">
+    <a class="brand" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>troupe</a>
+    <h4>On this page</h4>
+    <nav id="toc-nav" aria-label="Table of contents"></nav>
+    <div class="pages">
+      <h4>All pages</h4>
+      <nav id="pages-nav" aria-label="All guide pages"></nav>
+    </div>
+    <a class="back" href="/">&larr; Back to troupe</a>
+  </aside>
+  <main>
+    <details class="toc-mobile" id="toc-mobile">
+      <summary><span>On this page</span><span aria-hidden="true">&#9662;</span></summary>
+      <nav id="toc-nav-mobile" aria-label="Table of contents"></nav>
+    </details>
+    <article class="doc" id="doc"></article>
+    <div class="foot"><span>troupe guide</span><span><a href="/guide">Guide</a> &middot; <a href="/guide/reference">Reference</a> &middot; <a href="/">Open troupe</a></span></div>
+  </main>
+</div>
 <script>
 (function () {
   var M = __GUIDE__;
-  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var DOCS = [['guide','Guide'],['automation','Automation'],['mini-studio','Mini studio'],['projects','Projects & series'],['hooks','Hooks'],['reference','Reference'],['architecture','Architecture'],['mcp','MCP & agents'],['browser','Browser'],['skills','Skills']];
+  var here = (location.pathname.replace(/^\/guide\/?/, '').replace(/\.md$/, '') || 'guide');
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  var codeStore = [];
   function inline(s) {
-    return esc(s).replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (m, label, href) { return /\.md$/.test(href) ? '<a href="/guide/' + encodeURIComponent(href) + '">' + label + '</a>' : '<a href="' + href + '">' + label + '</a>'; }).replace(/`([^`]+)`/g, '<code>$1</code>');
+    // Code spans, links and images are turned into tokens first, so bold and
+    // italic markers can be matched across them: **text with `code`** works,
+    // and a `**` inside a code span can never pair with one outside it.
+    var marks = [];
+    function mark(html) { marks.push(html); return '\u0001' + (marks.length - 1) + '\u0002'; }
+    var t = String(s).replace(/`([^`]+)`/g, function (m, c) { return mark('<code>' + esc(c) + '</code>'); });
+    t = t.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function (m, alt, src) { return mark('<img loading="lazy" decoding="async" src="' + esc(src) + '" alt="' + esc(alt) + '">'); });
+    t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (m, label, href) {
+      var url = href;
+      if (/\.md($|#)/.test(href)) url = '/guide/' + href.replace(/\.md$/, '');
+      var ext = /^https?:/.test(url) ? ' target="_blank" rel="noopener"' : '';
+      // the label itself may hold code spans: flatten the marks inside it
+      var text = label.replace(/\u0001(\d+)\u0002/g, function (x, n) { return marks[+n]; });
+      return mark('<a href="' + esc(url) + '"' + ext + '>' + text + '</a>');
+    });
+    t = esc(t);
+    t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    t = t.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+    t = t.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+    t = t.replace(/\u0001(\d+)\u0002/g, function (m, n) { return marks[+n]; });
+    return t;
   }
-  var lines = M.split('\n'), out = [], i = 0;
+  function mdImage(alt, src) { return '<figure><img loading="lazy" decoding="async" src="' + esc(src) + '" alt="' + esc(alt) + '">' + (alt ? '<figcaption>' + esc(alt) + '</figcaption>' : '') + '</figure>'; }
+
+  function slugify(text, seen) {
+    var base = text.toLowerCase().replace(/<[^>]+>/g, '').replace(/[`*_~]/g, '').replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-') || 'section';
+    var id = base, n = 2;
+    while (seen[id]) id = base + '-' + (n++);
+    seen[id] = true; return id;
+  }
+
+  var ICONS = {
+    note: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+    tip: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>',
+    warning: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18.4-8-14A2 2 0 0 0 12 3.4L4 17.4A2 2 0 0 0 5.7 20.4h12.6a2 2 0 0 0 1.7-2z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+    copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+  };
+
+  function renderList(lines, i, indent) {
+    var first = lines[i].match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+    var ordered = /\d/.test(first[2]);
+    var items = [];
+    while (i < lines.length) {
+      var m = lines[i].match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+      if (!m) break;
+      var ind = m[1].replace(/\t/g, '  ').length;
+      if (ind < indent) break;
+      if (ind > indent) { var sub = renderList(lines, i, ind); items[items.length - 1] += sub.html; i = sub.next; continue; }
+      var body = m[3], task = null;
+      var tm = body.match(/^\[([ xX])\]\s+(.*)$/);
+      if (tm) { task = tm[1].toLowerCase() === 'x'; body = tm[2]; }
+      i++;
+      // continuation lines belonging to this item
+      var cont = [];
+      while (i < lines.length) {
+        var nx = lines[i];
+        if (/^\s*$/.test(nx)) { // blank: peek ahead; a blank inside the list ends it unless more items follow at >= indent
+          var j = i + 1; while (j < lines.length && /^\s*$/.test(lines[j])) j++;
+          var nm = j < lines.length ? lines[j].match(/^(\s*)([-*]|\d+\.)\s+/) : null;
+          if (nm && nm[1].replace(/\t/g, '  ').length >= indent) { i = j; } else break;
+          continue;
+        }
+        var cm = nx.match(/^(\s*)([-*]|\d+\.)\s+/);
+        var cind = nx.match(/^(\s*)/)[1].replace(/\t/g, '  ').length;
+        if (cm && cind <= indent) break;
+        if (cm && cind > indent) break; // nested list handled at loop top
+        cont.push(nx.trim()); i++;
+      }
+      var html = inline([body].concat(cont).join(' '));
+      if (task !== null) items.push('<li><span class="task-box' + (task ? ' done' : '') + '">' + (task ? ICONS.check : '') + '</span><span>' + html + '</span></li>');
+      else items.push('<li>' + html + '</li>');
+    }
+    var tag = ordered ? 'ol' : 'ul';
+    var cls = items.some(function (x) { return x.indexOf('task-box') >= 0; }) && !ordered ? ' class="task-list"' : '';
+    return { html: '<' + tag + cls + '>' + items.join('') + '</' + tag + '>', next: i };
+  }
+
+  var lines = M.replace(/\r\n?/g, '\n').split('\n'), out = [], i = 0, seen = {}, toc = [];
   while (i < lines.length) {
     var l = lines[i];
-    if (/^```/.test(l)) {
-      var code = []; i++;
+    var fence = l.match(/^```\s*([^\s`]*)\s*$/);
+    if (fence) {
+      var lang = fence[1] || 'text', code = []; i++;
       while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]);
-      out.push('<pre><code>' + esc(code.join('\n')) + '</code></pre>'); i++; continue;
-    }
-    if (/^\|/.test(l) && lines[i + 1] && /^\|[ -:|]+\|/.test(lines[i + 1])) {
-      var rows = [];
-      while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]);
-      var cells = rows.map(function (r) { return r.replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); }); });
-      var heads = cells.shift(); cells.shift(); // header + separator
-      out.push('<table><thead><tr>' + heads.map(function (c) { return '<th>' + inline(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + cells.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + inline(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>');
+      i++;
+      var idx = codeStore.push(code.join('\n')) - 1;
+      out.push('<div class="codeblock"><div class="code-head"><span class="code-lang">' + esc(lang) + '</span><button type="button" class="copy-btn" data-copy="' + idx + '">' + ICONS.copy + 'Copy</button></div><pre><code>' + esc(code.join('\n')) + '</code></pre></div>');
       continue;
     }
-    var h = l.match(/^(#{1,3})\s+(.*)/);
-    if (h) { out.push('<h' + h[1].length + '>' + inline(h[2]) + '</h' + h[1].length + '>'); i++; continue; }
-    if (/^\s*[-*]\s+/.test(l)) {
-      var items = [];
-      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push('<li>' + inline(lines[i++].replace(/^\s*[-*]\s+/, '')) + '</li>');
-      out.push('<ul>' + items.join('') + '</ul>'); continue;
+    if (/^\|/.test(l) && lines[i + 1] && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+      var splitRow = function (r) { return r.replace(/\\\|/g, '\u0003').replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim().replace(/\u0003/g, '|'); }); };
+      var heads = splitRow(l); i += 2;
+      var aligns = lines[i - 1].replace(/^\||\|$/g, '').split('|').map(function (c) { c = c.trim(); return c.indexOf(':') === 0 && c.slice(-1) === ':' ? 'center' : (c.slice(-1) === ':' ? 'right' : 'left'); });
+      var bodyRows = [];
+      while (i < lines.length && /^\|/.test(lines[i])) bodyRows.push(splitRow(lines[i++]));
+      var th = heads.map(function (c, ci) { return '<th style="text-align:' + aligns[ci] + '">' + inline(c) + '</th>'; }).join('');
+      var tb = bodyRows.map(function (r) { return '<tr>' + r.map(function (c, ci) { return '<td style="text-align:' + aligns[ci] + '">' + inline(c) + '</td>'; }).join('') + '</tr>'; }).join('');
+      out.push('<div class="table-wrap"><table><thead><tr>' + th + '</tr></thead><tbody>' + tb + '</tbody></table></div>');
+      continue;
     }
-    if (/^\d+\.\s+/.test(l)) {
-      var oi = [];
-      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) oi.push('<li>' + inline(lines[i++].replace(/^\d+\.\s+/, '')) + '</li>');
-      out.push('<ol>' + oi.join('') + '</ol>'); continue;
+    var h = l.match(/^(#{1,4})\s+(.+?)\s*#*\s*$/);
+    if (h) {
+      var level = h[1].length, raw = h[2], id = slugify(raw, seen);
+      var inner = inline(raw);
+      if (level === 2) toc.push({ id: id, text: raw.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/<[^>]+>/g, '').replace(/[`*_~]/g, '') });
+      out.push('<h' + level + ' id="' + id + '">' + inner + '<a class="anchor" href="#' + id + '" aria-label="Link to this section">#</a></h' + level + '>');
+      i++; continue;
     }
-    if (l.trim() === '') { i++; continue; }
+    if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
+    if (/^>\s?/.test(l)) {
+      var qlines = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) qlines.push(lines[i++].replace(/^>\s?/, ''));
+      var kind = 'note', title = null;
+      var km = qlines[0] && qlines[0].match(/^\[!(NOTE|TIP|WARNING)\]\s*(.*)$/i);
+      if (km) { kind = km[1].toLowerCase(); title = ({ note: 'Note', tip: 'Tip', warning: 'Heads up' })[kind]; qlines.shift(); if (km[2]) qlines.unshift(km[2]); } else { kind = 'note'; title = 'Note'; }
+      var paras = qlines.join('\n').split(/\n{2,}/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + inline(x.replace(/\n/g, ' ')) + '</p>'; }).join('');
+      out.push('<aside class="callout ' + kind + '">' + ICONS[kind] + '<div>' + (title ? '<span class="callout-title">' + esc(title) + '</span>' : '') + paras + '</div></aside>');
+      continue;
+    }
+    if (/^(\s*)([-*]|\d+\.)\s+/.test(l)) {
+      var ind0 = l.match(/^(\s*)/)[1].replace(/\t/g, '  ').length;
+      var res = renderList(lines, i, ind0);
+      out.push(res.html); i = res.next; continue;
+    }
+    var img = l.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (img) { out.push(mdImage(img[1], img[2])); i++; continue; }
+    if (/^\s*$/.test(l)) { i++; continue; }
     var para = [];
-    while (i < lines.length && lines[i].trim() !== '' && !/^(#|\||```|\s*[-*]\s|\d+\.\s)/.test(lines[i])) para.push(lines[i++]);
+    while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,4}\s|```|\||>\s?|\s*(---+|\*\*\*))/.test(lines[i]) && !/^(\s*)([-*]|\d+\.)\s+/.test(lines[i])) para.push(lines[i++].trim());
     out.push('<p>' + inline(para.join(' ')) + '</p>');
   }
   document.getElementById('doc').innerHTML = out.join('');
+
+  // TOC (sidebar + mobile details)
+  var tocHtml = toc.map(function (t) { return '<a href="#' + t.id + '" data-toc="' + t.id + '">' + esc(t.text) + '</a>'; }).join('');
+  var tn = document.getElementById('toc-nav'); if (tn) tn.innerHTML = tocHtml;
+  var tm2 = document.getElementById('toc-nav-mobile'); if (tm2) tm2.innerHTML = tocHtml;
+  var pn = document.getElementById('pages-nav');
+  if (pn) pn.innerHTML = DOCS.map(function (d) { return '<a href="' + (d[0] === 'guide' ? '/guide' : '/guide/' + d[0]) + '"' + (d[0] === here ? ' class="current"' : '') + '>' + d[1] + '</a>'; }).join('');
+
+  // Scroll-spy + reading progress
+  var links = Array.prototype.slice.call(document.querySelectorAll('[data-toc]'));
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('data-toc')] = true; });
+  function setActive(id) { links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-toc') === id); }); }
+  if ('IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) setActive(e.target.id); });
+    }, { rootMargin: '-90px 0px -70% 0px' });
+    toc.forEach(function (t) { var el = document.getElementById(t.id); if (el) obs.observe(el); });
+  }
+  var prog = document.getElementById('progress');
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    prog.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  document.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  // Copy buttons on code blocks
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]'); if (!b) return;
+    var text = codeStore[+b.getAttribute('data-copy')] || '';
+    function done() {
+      var old = b.innerHTML; b.innerHTML = ICONS.check + 'Copied';
+      setTimeout(function () { b.innerHTML = old; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+    else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (err) {} ta.remove(); done(); }
+  });
+  // Close mobile TOC after choosing a section
+  var det = document.getElementById('toc-mobile');
+  if (det) det.addEventListener('click', function (e) { if (e.target.closest('a')) det.open = false; });
 })();
 </script>
 </body>

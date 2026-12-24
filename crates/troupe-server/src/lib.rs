@@ -100,6 +100,7 @@ pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/", get(index))
         .route("/guide", get(guide_page))
+        .route("/fonts/InterVariable.woff2", get(font_inter))
         .route("/guide/:name", get(guide_doc))
         .route("/api/session", get(api_session))
         .route("/api/capabilities", get(api_capabilities))
@@ -249,6 +250,16 @@ async fn guide_doc(Path(name): Path<String>) -> Response {
         _ => return (StatusCode::NOT_FOUND, "no such guide page").into_response(),
     };
     axum::response::Html(GUIDE_APP.replace("__GUIDE__", &serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into()))).into_response()
+}
+
+async fn font_inter() -> impl IntoResponse {
+    (
+        [
+            (axum::http::header::CONTENT_TYPE, "font/woff2"),
+            (axum::http::header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+        ],
+        include_bytes!("../web/fonts/InterVariable.woff2").as_slice(),
+    )
 }
 
 async fn guide_page() -> impl IntoResponse {
