@@ -282,3 +282,20 @@ fn carousel_on_a_video_platform_fails_cleanly_without_a_network_call() {
     assert_eq!(out2["results"][0]["posted"], false);
     assert!(out2["results"][0]["detail"].as_str().unwrap().contains("no connected"), "{out2:?}");
 }
+
+
+#[test]
+fn connecting_beyond_sixteen_accounts_per_platform_is_refused() {
+    let reg = registry();
+    let dir = tempfile::tempdir().unwrap();
+    let c = ctx(dir.path());
+    for i in 1..=16 {
+        call(&reg, &c, "social.connect", json!({"platform": "tiktok", "label": format!("T{i}"), "access_token": format!("tok-{i:02}")}));
+    }
+    let err = reg
+        .dispatch(&c, &InvokeRequest::new("social.connect").args(json!({"platform": "tiktok", "access_token": "tok-17"})), Approval::NotRequired)
+        .unwrap_err();
+    assert!(err.to_string().contains("16 connected accounts"), "{err}");
+    let list = call(&reg, &c, "social.accounts", json!({}));
+    assert_eq!(list["accounts"].as_array().unwrap().len(), 16);
+}

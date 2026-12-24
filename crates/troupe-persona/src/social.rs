@@ -1125,6 +1125,9 @@ pub fn register(registry: &mut Registry) -> Result<()> {
                 }
                 let mut accounts = read_accounts(ctx);
                 let slot = accounts.iter().filter(|x| x.platform == platform).map(|x| x.slot).max().unwrap_or(0) + 1;
+                if slot > 16 {
+                    return Err(TroupeError::invalid(format!("{platform} account limit reached (16 connected accounts)")));
+                }
                 let acct = Account {
                     id: format!("{platform}:{slot}"),
                     platform: platform.clone(),
@@ -1360,9 +1363,12 @@ pub fn register(registry: &mut Registry) -> Result<()> {
                         }
                     } else if platform == "bluesky" {
                         if let Some(uri) = row.get("post_id").and_then(Value::as_str).filter(|u| u.starts_with("at://")) {
-                            let url = format!("https://public.api.bsky.app/xrpc/app.bsky.feed.getLikes?uri={}", url_encode(uri));
+                            // getPostThread carries the exact likeCount; getLikes paginates at 50.
+                            let url = format!("https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri={}", url_encode(uri));
                             if let Ok((_, resp)) = ctx.http.get(&url, None) {
-                                let likes = resp.get("likes").and_then(Value::as_array).map(|a| a.len() as i64);
+                                let likes = resp.pointer("/thread/post/likeCount").and_then(Value::as_i64).or_else(|| {
+                                    resp.pointer("/thread/post/likeCount").and_then(Value::as_str).and_then(|v| v.parse::<i64>().ok())
+                                });
                                 let _ = ctx.store.set_scheduled_post_stats(&id, None, likes);
                             }
                         }

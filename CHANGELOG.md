@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.4] - 2026-12-24
+
+Last-mile hardening from live verification against real platform data.
+
+### Fixed
+
+- Bluesky stats read the exact `likeCount` from `getPostThread` (the paginated
+  `getLikes` page undercounts popular posts at 50).
+- Connecting a 17th account on one platform is now refused with a clear error
+  instead of silently writing a slot that is never read back (limit: 16 per
+  platform, 64 across the four supported platforms).
+
+### Added
+
+- Verified end-to-end against live Bluesky data: a real posted row refreshes to
+  its exact like count through Refresh stats.
+
 ## [0.1.3] - 2026-12-24
 
 More of the last mile: a fourth platform, retrying failed posts, and view/like counts.
