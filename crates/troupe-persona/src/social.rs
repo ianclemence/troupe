@@ -52,6 +52,7 @@ fn env_prefix(platform: &str) -> Option<&'static str> {
         "tiktok" => Some("TIKTOK"),
         "youtube" | "shorts" => Some("YOUTUBE"),
         "instagram" | "reels" => Some("INSTAGRAM"),
+        "bluesky" => Some("BLUESKY"),
         _ => None,
     }
 }
@@ -76,7 +77,7 @@ pub fn read_accounts(ctx: &Ctx) -> Vec<Account> {
     let Ok(text) = std::fs::read_to_string(social_env_path(ctx)) else { return Vec::new() };
     let kv: std::collections::HashMap<String, String> = parse_env_file(&text).into_iter().collect();
     let mut out = Vec::new();
-    for platform in ["tiktok", "youtube", "instagram"] {
+    for platform in ["tiktok", "youtube", "instagram", "bluesky"] {
         let Some(prefix) = env_prefix(platform) else { continue };
         for slot in 1..=16 {
             let token = kv.get(&format!("{prefix}_{slot}_TOKEN")).cloned().unwrap_or_default();
@@ -102,6 +103,7 @@ fn default_label(platform: &str) -> String {
         "tiktok" => "TikTok account".into(),
         "youtube" => "YouTube account".into(),
         "instagram" => "Instagram account".into(),
+        "bluesky" => "Bluesky account".into(),
         other => format!("{other} account"),
     }
 }
@@ -160,6 +162,7 @@ fn primary_env_var(platform: &str) -> Option<&'static str> {
         "tiktok" => Some("TIKTOK_ACCESS_TOKEN"),
         "youtube" | "shorts" => Some("YOUTUBE_ACCESS_TOKEN"),
         "instagram" | "reels" => Some("IG_ACCESS_TOKEN"),
+        "bluesky" => Some("BLUESKY_APP_PASSWORD"),
         _ => None,
     }
 }
@@ -179,6 +182,8 @@ fn resolve_credential(ctx: &Ctx, platform: &str, account_id: Option<&str>) -> st
             if !v.trim().is_empty() {
                 let user_id = if platform == "instagram" || platform == "reels" {
                     std::env::var("IG_USER_ID").unwrap_or_default()
+                } else if platform == "bluesky" {
+                    std::env::var("BLUESKY_HANDLE").unwrap_or_default()
                 } else {
                     String::new()
                 };
@@ -216,12 +221,13 @@ pub fn required_vars(platform: &str) -> &'static [&'static str] {
         "tiktok" => &["TIKTOK_ACCESS_TOKEN"],
         "youtube" | "shorts" => &["YOUTUBE_ACCESS_TOKEN"],
         "instagram" | "reels" => &["IG_ACCESS_TOKEN", "IG_USER_ID"],
+        "bluesky" => &["BLUESKY_HANDLE", "BLUESKY_APP_PASSWORD"],
         _ => &[],
     }
 }
 
 pub fn status() -> Vec<PlatformStatus> {
-    ["tiktok", "youtube", "instagram"]
+    ["tiktok", "youtube", "instagram", "bluesky"]
         .iter()
         .map(|p| {
             let missing: Vec<String> = required_vars(p)
@@ -238,7 +244,7 @@ pub fn status() -> Vec<PlatformStatus> {
 /// or a stored account covers every required piece.
 pub fn status_for(ctx: &Ctx) -> Vec<PlatformStatus> {
     let accounts = read_accounts(ctx);
-    ["tiktok", "youtube", "instagram"]
+    ["tiktok", "youtube", "instagram", "bluesky"]
         .iter()
         .map(|p| {
             let mine: Vec<&Account> = accounts.iter().filter(|a| a.platform == *p).collect();
@@ -247,11 +253,12 @@ pub fn status_for(ctx: &Ctx) -> Vec<PlatformStatus> {
             if !has_token {
                 missing.push(primary_env_var(p).unwrap_or("ACCESS_TOKEN").to_string());
             }
-            if *p == "instagram" {
-                let has_user = std::env::var("IG_USER_ID").map(|v| !v.trim().is_empty()).unwrap_or(false)
+            if *p == "instagram" || *p == "bluesky" {
+                let (env_name, label) = if *p == "bluesky" { ("BLUESKY_HANDLE", "BLUESKY_HANDLE") } else { ("IG_USER_ID", "IG_USER_ID") };
+                let has_user = std::env::var(env_name).map(|v| !v.trim().is_empty()).unwrap_or(false)
                     || mine.iter().any(|a| !a.user_id.is_empty());
                 if !has_user {
-                    missing.push("IG_USER_ID".into());
+                    missing.push(label.into());
                 }
             }
             PlatformStatus {
@@ -293,6 +300,7 @@ pub fn post(ctx: &Ctx, platform: &str, file: &str, caption: &str, account_id: Op
             "youtube" | "shorts" => post_youtube(ctx, &token, file, caption, &visibility),
             "tiktok" => post_tiktok(ctx, &token, file, caption, &visibility),
             "instagram" | "reels" => post_instagram(ctx, &token, &user_id, file, caption),
+            "bluesky" => post_bluesky(ctx, &token, &user_id, file, caption),
             other => Ok(PostResult {
                 platform: other.to_string(),
                 posted: false,
@@ -412,6 +420,77 @@ fn post_tiktok(ctx: &Ctx, access: &str, file: &str, caption: &str, visibility: &
         posted: true,
         detail: format!("uploaded via TikTok Content Posting API (privacy: {privacy})"),
         post_id: Some(publish_id),
+        post_url,
+    })
+}
+
+/// Bluesky via AT Protocol: createSession -> uploadBlob -> createRecord with a video embed.
+/// The stored credential is an app password; `user_id` carries the handle.
+fn post_bluesky(ctx: &Ctx, password: &str, handle: &str, file: &str, caption: &str) -> Result<PostResult> {
+    if handle.is_empty() {
+        return Ok(PostResult {
+            platform: "bluesky".into(),
+            posted: false,
+            detail: "Bluesky needs the account handle: set BLUESKY_HANDLE or add it when connecting in Providers".into(),
+            post_id: None,
+            post_url: None,
+        });
+    }
+    let bytes = read_file(file)?;
+    let (_, session) = ctx
+        .http
+        .post_json(
+            "https://bsky.social/xrpc/com.atproto.server.createSession",
+            None,
+            &json!({"identifier": handle, "password": password}),
+        )
+        .map_err(TroupeError::provider)?;
+    let access = session.get("accessJwt").and_then(Value::as_str).unwrap_or("").to_string();
+    let did = session.get("did").and_then(Value::as_str).unwrap_or("").to_string();
+    if access.is_empty() || did.is_empty() {
+        return Err(TroupeError::provider(format!("Bluesky session response had no accessJwt/did: {session}")));
+    }
+    let (_, uploaded) = ctx
+        .http
+        .post_raw(
+            "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
+            Some(&access),
+            &bytes,
+            "video/mp4",
+        )
+        .map_err(TroupeError::provider)?;
+    let blob = uploaded.get("blob").cloned().unwrap_or(Value::Null);
+    let text: String = caption.chars().take(300).collect();
+    let created = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+    let (_, rec) = ctx
+        .http
+        .post_json(
+            "https://bsky.social/xrpc/com.atproto.repo.createRecord",
+            Some(&access),
+            &json!({
+                "repo": did,
+                "collection": "app.bsky.feed.post",
+                "record": {
+                    "$type": "app.bsky.feed.post",
+                    "text": text,
+                    "createdAt": created,
+                    "embed": {"$type": "app.bsky.video", "video": blob, "aspectRatio": {"width": 9, "height": 16}, "altText": caption},
+                },
+            }),
+        )
+        .map_err(TroupeError::provider)?;
+    let uri = rec.get("uri").and_then(Value::as_str).unwrap_or("").to_string();
+    let rkey = uri.rsplit('/').next().unwrap_or("").to_string();
+    let post_url = if rkey.is_empty() || handle.is_empty() {
+        None
+    } else {
+        Some(format!("https://bsky.app/profile/{handle}/post/{rkey}"))
+    };
+    Ok(PostResult {
+        platform: "bluesky".into(),
+        posted: true,
+        detail: "posted to Bluesky via AT Protocol".into(),
+        post_id: Some(uri.clone()),
         post_url,
     })
 }
@@ -594,6 +673,8 @@ pub struct PostTarget {
 pub struct PostArgs {
     /// Local video file path to post. Required when `run` is absent.
     pub file: Option<String>,
+    /// Several files for a carousel post (Instagram/Bluesky images). Overrides `file`.
+    pub files: Option<Vec<String>>,
     /// Reel run id: the rendered file and stored caption are used.
     pub run: Option<String>,
     /// Caption/title. When absent and `run` is given, the run's caption is used.
@@ -615,17 +696,42 @@ pub struct ScheduledListArgs {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct BatchItem {
+    /// Local video file path. Required when `run` is absent.
+    pub file: Option<String>,
+    /// Reel run id whose render/caption to use.
+    pub run: Option<String>,
+    /// Caption override (default: the run's caption).
+    pub caption: Option<String>,
+    /// Accounts for this item; overrides the batch-level accounts.
+    pub accounts: Option<Vec<PostTarget>>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct BatchArgs {
+    /// The posts to queue (1..=50).
+    pub items: Vec<BatchItem>,
+    /// Accounts every item posts to (unless an item overrides).
+    pub accounts: Vec<PostTarget>,
+    /// RFC 3339 first publish time.
+    pub schedule_at: String,
+    /// Seconds between successive items (spacing a series out).
+    pub interval_seconds: Option<i64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct CancelArgs {
     /// The scheduled post id from social.scheduled.
     pub id: String,
 }
 
 /// Resolve the targets, file, and caption for one social.post call.
-fn resolve_post(ctx: &Ctx, a: &PostArgs) -> Result<(String, String, Vec<(String, Option<String>, String)>)> {
-    let file = match (&a.file, &a.run) {
-        (Some(f), _) => f.clone(),
-        (None, Some(run)) => find_run_media_file(ctx, run)?,
-        (None, None) => return Err(TroupeError::invalid("social.post needs a `file` or a `run`")),
+fn resolve_post(ctx: &Ctx, a: &PostArgs) -> Result<(Vec<String>, String, Vec<(String, Option<String>, String)>)> {
+    let files: Vec<String> = match (&a.files, &a.file, &a.run) {
+        (Some(fs), _, _) if !fs.is_empty() => fs.clone(),
+        (_, Some(f), _) => vec![f.clone()],
+        (_, None, Some(run)) => vec![find_run_media_file(ctx, run)?],
+        _ => return Err(TroupeError::invalid("social.post needs a `file`/`files` or a `run`")),
     };
     let caption = match &a.caption {
         Some(c) => c.clone(),
@@ -650,7 +756,251 @@ fn resolve_post(ctx: &Ctx, a: &PostArgs) -> Result<(String, String, Vec<(String,
         let vis = normalize_visibility(&platform, a.visibility.as_deref().unwrap_or("public")).unwrap_or_else(|_| "public".to_string());
         targets.push((platform, a.account_id.clone(), vis));
     }
-    Ok((file, caption, targets))
+    Ok((files, caption, targets))
+}
+
+/// One file/caption pair for a batch schedule item.
+fn resolve_item(ctx: &Ctx, file: &Option<String>, run: &Option<String>, caption: &Option<String>) -> Result<(String, String)> {
+    let f = match (file, run) {
+        (Some(f), _) => f.clone(),
+        (None, Some(r)) => find_run_media_file(ctx, r)?,
+        (None, None) => return Err(TroupeError::invalid("each scheduled item needs a `file` or a `run`")),
+    };
+    let c = match caption {
+        Some(c) => c.clone(),
+        None => match run {
+            Some(r) => ctx.store.get_run(r)?.and_then(|row| row.meta.get("caption").and_then(Value::as_str).map(str::to_string)).unwrap_or_default(),
+            None => String::new(),
+        },
+    };
+    Ok((f, c))
+}
+
+/// Publish one target with one or more files. Multi-file targets go to the
+/// carousel implementations (or fail cleanly) before any network call.
+fn post_target(ctx: &Ctx, platform: &str, account_id: Option<&str>, files: &[String], caption: &str, visibility: &str) -> Result<PostResult> {
+    let platform = platform.to_lowercase();
+    if files.len() > 1 && !matches!(platform.as_str(), "instagram" | "reels" | "bluesky") {
+        return Ok(PostResult {
+            platform: platform.clone(),
+            posted: false,
+            detail: format!("carousel posts are not supported on {platform}; post one video per post there"),
+            post_id: None,
+            post_url: None,
+        });
+    }
+    if files.len() > 1 {
+        // Resolve first so a missing account fails locally without network.
+        let (token, user_id, _label) = match resolve_credential(ctx, &platform, account_id) {
+            Ok(v) => v,
+            Err(detail) => {
+                return Ok(PostResult { platform: platform.clone(), posted: false, detail, post_id: None, post_url: None });
+            }
+        };
+        return if platform == "bluesky" {
+            post_bluesky_carousel(ctx, &token, &user_id, files, caption)
+        } else {
+            post_instagram_carousel(ctx, &token, &user_id, files, caption)
+        };
+    }
+    post(ctx, &platform, &files[0], caption, account_id, visibility)
+}
+
+fn public_media_url(ctx: &Ctx, file: &str) -> std::result::Result<String, String> {
+    let _ = ctx;
+    if file.starts_with("https://") {
+        return Ok(file.to_string());
+    }
+    if let Ok(u) = std::env::var("IG_VIDEO_URL") {
+        if u.starts_with("https://") && std::env::var("IG_VIDEO_URL").is_ok() {
+            // Single shared URL (legacy single-file behaviour) only applies to
+            // carousels when the caller passes URLs directly; see below.
+            let _ = u;
+        }
+    }
+    let base = std::env::var("SOCIAL_PUBLIC_BASE_URL").ok().filter(|s| s.starts_with("https://")).ok_or_else(|| {
+        "Instagram needs each file at a public https URL: pass https file URLs, or set SOCIAL_PUBLIC_BASE_URL to a public tunnel/domain fronting this troupe server".to_string()
+    })?;
+    let rel = file.split("/outputs/").nth(1).ok_or_else(|| format!("cannot build a public URL for `{file}` (it must live under outputs/)"))?;
+    let tok = std::env::var("SOCIAL_PUBLIC_BASE_TOKEN").unwrap_or_default();
+    Ok(if tok.is_empty() {
+        format!("{}/{rel}", base.trim_end_matches('/'))
+    } else {
+        format!("{}/{rel}?token={tok}", base.trim_end_matches('/'))
+    })
+}
+
+fn post_instagram_carousel(ctx: &Ctx, access: &str, user: &str, files: &[String], caption: &str) -> Result<PostResult> {
+    if user.is_empty() {
+        return Ok(PostResult {
+            platform: "instagram".into(),
+            posted: false,
+            detail: "Instagram needs its user id: set IG_USER_ID or add it when connecting the account in Providers".into(),
+            post_id: None,
+            post_url: None,
+        });
+    }
+    let mut child_ids: Vec<String> = Vec::new();
+    for f in files {
+        let url = match public_media_url(ctx, f) {
+            Ok(u) => u,
+            Err(detail) => return Ok(PostResult { platform: "instagram".into(), posted: false, detail, post_id: None, post_url: None }),
+        };
+        let create = format!(
+            "https://graph.facebook.com/v21.0/{}/media?media_type=IMAGE&image_url={}&access_token={}",
+            url_encode(user),
+            url_encode(&url),
+            url_encode(access)
+        );
+        let (_, created) = ctx.http.post_json(&create, None, &json!({})).map_err(TroupeError::provider)?;
+        child_ids.push(created.get("id").and_then(Value::as_str).unwrap_or("").to_string());
+    }
+    if child_ids.iter().any(|c| c.is_empty()) {
+        return Err(TroupeError::provider("Instagram carousel child creation returned no id"));
+    }
+    let create = format!(
+        "https://graph.facebook.com/v21.0/{}/media?media_type=CAROUSEL&children={}&caption={}&access_token={}",
+        url_encode(user),
+        url_encode(&child_ids.join(",")),
+        url_encode(caption),
+        url_encode(access)
+    );
+    let (_, created) = ctx.http.post_json(&create, None, &json!({})).map_err(TroupeError::provider)?;
+    let creation = created.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+    if creation.is_empty() {
+        return Err(TroupeError::provider(format!("Instagram carousel container creation returned no id: {created}")));
+    }
+    // Poll until the container is FINISHED, then publish (same guard as single posts).
+    let status_url = format!(
+        "https://graph.facebook.com/v21.0/{}?fields=status_code&access_token={}",
+        url_encode(&creation),
+        url_encode(access)
+    );
+    let mut finished = false;
+    for _ in 0..12 {
+        let (_, st) = ctx.http.get(&status_url, None).map_err(TroupeError::provider)?;
+        match st.get("status_code").and_then(Value::as_str).unwrap_or("") {
+            "FINISHED" => { finished = true; break; }
+            "ERROR" => {
+                return Ok(PostResult {
+                    platform: "instagram".into(),
+                    posted: false,
+                    detail: format!("Instagram carousel container {creation} failed processing: {st}"),
+                    post_id: Some(creation),
+                    post_url: None,
+                });
+            }
+            _ => std::thread::sleep(std::time::Duration::from_secs(5)),
+        }
+    }
+    if !finished {
+        return Ok(PostResult {
+            platform: "instagram".into(),
+            posted: false,
+            detail: format!("Instagram carousel {creation} was not ready after polling; publish it later once processing finishes"),
+            post_id: Some(creation),
+            post_url: None,
+        });
+    }
+    let publish = format!(
+        "https://graph.facebook.com/v21.0/{}/media_publish?creation_id={}&access_token={}",
+        url_encode(user),
+        url_encode(&creation),
+        url_encode(access)
+    );
+    let (_, done) = ctx.http.post_json(&publish, None, &json!({})).map_err(TroupeError::provider)?;
+    let id = done.get("id").and_then(Value::as_str).map(str::to_string);
+    Ok(PostResult {
+        platform: "instagram".into(),
+        posted: true,
+        detail: format!("published as a {}-image carousel via the Graph API", files.len()),
+        post_url: None,
+        post_id: id,
+    })
+}
+
+fn post_bluesky_carousel(ctx: &Ctx, password: &str, handle: &str, files: &[String], caption: &str) -> Result<PostResult> {
+    if handle.is_empty() {
+        return Ok(PostResult {
+            platform: "bluesky".into(),
+            posted: false,
+            detail: "Bluesky needs the account handle: set BLUESKY_HANDLE or add it when connecting in Providers".into(),
+            post_id: None,
+            post_url: None,
+        });
+    }
+    if files.len() > 4 {
+        return Ok(PostResult {
+            platform: "bluesky".into(),
+            posted: false,
+            detail: format!("Bluesky carousels hold at most 4 images, got {}", files.len()),
+            post_id: None,
+            post_url: None,
+        });
+    }
+    let (_, session) = ctx
+        .http
+        .post_json(
+            "https://bsky.social/xrpc/com.atproto.server.createSession",
+            None,
+            &json!({"identifier": handle, "password": password}),
+        )
+        .map_err(TroupeError::provider)?;
+    let access = session.get("accessJwt").and_then(Value::as_str).unwrap_or("").to_string();
+    let did = session.get("did").and_then(Value::as_str).unwrap_or("").to_string();
+    if access.is_empty() || did.is_empty() {
+        return Err(TroupeError::provider(format!("Bluesky session response had no accessJwt/did: {session}")));
+    }
+    let mut images: Vec<Value> = Vec::new();
+    for f in files {
+        let mime = match f.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).as_deref() {
+            Some("png") => "image/png",
+            Some("webp") => "image/webp",
+            Some("gif") => "image/gif",
+            Some("jpg") | Some("jpeg") => "image/jpeg",
+            _ => {
+                return Ok(PostResult {
+                    platform: "bluesky".into(),
+                    posted: false,
+                    detail: format!("Bluesky carousels take images (png/jpg/webp/gif); `{f}` is not one"),
+                    post_id: None,
+                    post_url: None,
+                });
+            }
+        };
+        let bytes = read_file(f)?;
+        let (_, uploaded) = ctx.http.post_raw("https://bsky.social/xrpc/com.atproto.repo.uploadBlob", Some(&access), &bytes, mime).map_err(TroupeError::provider)?;
+        let blob = uploaded.get("blob").cloned().unwrap_or(Value::Null);
+        images.push(json!({"alt": caption, "image": blob}));
+    }
+    let text: String = caption.chars().take(300).collect();
+    let created_at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+    let (_, rec) = ctx
+        .http
+        .post_json(
+            "https://bsky.social/xrpc/com.atproto.repo.createRecord",
+            Some(&access),
+            &json!({
+                "repo": did,
+                "collection": "app.bsky.feed.post",
+                "record": {
+                    "$type": "app.bsky.feed.post",
+                    "text": text,
+                    "createdAt": created_at,
+                    "embed": {"$type": "app.bsky.embed.images", "images": images},
+                },
+            }),
+        )
+        .map_err(TroupeError::provider)?;
+    let uri = rec.get("uri").and_then(Value::as_str).unwrap_or("").to_string();
+    let rkey = uri.rsplit('/').next().unwrap_or("").to_string();
+    Ok(PostResult {
+        platform: "bluesky".into(),
+        posted: true,
+        detail: format!("posted a {}-image carousel to Bluesky", files.len()),
+        post_id: Some(uri.clone()),
+        post_url: if rkey.is_empty() { None } else { Some(format!("https://bsky.app/profile/{handle}/post/{rkey}")) },
+    })
 }
 
 fn parse_schedule(when: &str) -> Result<chrono::DateTime<chrono::Utc>> {
@@ -679,6 +1029,50 @@ fn record_publication(ctx: &Ctx, run_id: Option<&str>, platform: &str, account_l
         }),
         "created_at": troupe_core::now(),
     }));
+}
+
+
+/// Files for a scheduled row: a JSON array string for carousels, else the single path.
+fn row_files(row: &Value) -> Vec<String> {
+    let f = row.get("file").and_then(Value::as_str).unwrap_or("");
+    if f.starts_with('[') {
+        if let Ok(v) = serde_json::from_str::<Vec<String>>(f) {
+            if !v.is_empty() {
+                return v;
+            }
+        }
+    }
+    vec![f.to_string()]
+}
+
+use schemars::JsonSchema as _JsonSchemaUnused;
+/// Publish one due/retried scheduled row and record the outcome on it.
+fn publish_due_row(ctx: &Ctx, row: &Value) -> Value {
+    let id = row.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+    let platform = row.get("platform").and_then(Value::as_str).unwrap_or("").to_string();
+    let label = row.get("account_label").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| platform.clone());
+    let files = row_files(row);
+    let file = files.first().cloned().unwrap_or_default();
+    let caption = row.get("caption").and_then(Value::as_str).unwrap_or("").to_string();
+    let visibility = row.get("visibility").and_then(Value::as_str).unwrap_or("public").to_string();
+    let account_id = row.get("account_id").and_then(Value::as_str).map(str::to_string);
+    let run_id = row.get("run_id").and_then(Value::as_str).map(str::to_string);
+    let _ = ctx.store.set_scheduled_post_status(&id, "posting", None, None, None);
+    match post_target(ctx, &platform, account_id.as_deref(), &files, &caption, &visibility) {
+        Ok(result) if result.posted => {
+            let _ = ctx.store.set_scheduled_post_status(&id, "posted", result.post_id.as_deref(), result.post_url.as_deref(), None);
+            record_publication(ctx, run_id.as_deref(), &platform, &label, &file, &caption, &visibility, &result);
+            json!({"id": id, "platform": platform, "status": "posted", "post_id": result.post_id, "post_url": result.post_url})
+        }
+        Ok(result) => {
+            let _ = ctx.store.set_scheduled_post_status(&id, "failed", result.post_id.as_deref(), result.post_url.as_deref(), Some(&result.detail));
+            json!({"id": id, "platform": platform, "status": "failed", "error": result.detail})
+        }
+        Err(e) => {
+            let _ = ctx.store.set_scheduled_post_status(&id, "failed", None, None, Some(&e.to_string()));
+            json!({"id": id, "platform": platform, "status": "failed", "error": e.to_string()})
+        }
+    }
 }
 
 pub fn register(registry: &mut Registry) -> Result<()> {
@@ -778,7 +1172,8 @@ pub fn register(registry: &mut Registry) -> Result<()> {
         .requires_idempotency_key()
         .handlers(
             |ctx, a| {
-                let (file, _caption, targets) = resolve_post(ctx, a)?;
+                let (files, _caption, targets) = resolve_post(ctx, a)?;
+                let file = files.join(", ");
                 let when = match &a.schedule_at {
                     Some(w) => {
                         let at = parse_schedule(w)?;
@@ -797,7 +1192,9 @@ pub fn register(registry: &mut Registry) -> Result<()> {
                     .requires_approval())
             },
             |ctx, a| {
-                let (file, caption, targets) = resolve_post(ctx, a)?;
+                let (files, caption, targets) = resolve_post(ctx, a)?;
+                let file = files[0].clone();
+                let stored_file = if files.len() == 1 { files[0].clone() } else { serde_json::to_string(&files).unwrap_or_else(|_| files[0].clone()) };
                 let scheduled_at = a.schedule_at.as_ref().and_then(|w| parse_schedule(w).ok()).filter(|at| *at > chrono::Utc::now() + chrono::Duration::seconds(30));
                 let accounts = read_accounts(ctx);
                 let mut done: Vec<Value> = Vec::new();
@@ -811,14 +1208,14 @@ pub fn register(registry: &mut Registry) -> Result<()> {
                         let id = format!("post_{}", uuid::Uuid::new_v4().simple());
                         let row = json!({
                             "id": id, "platform": platform, "account_id": account_id, "account_label": label,
-                            "file": file, "caption": caption, "visibility": visibility,
+                            "file": stored_file, "caption": caption, "visibility": visibility,
                             "publish_at": at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
                             "status": "scheduled", "run_id": a.run,
                         });
                         ctx.store.upsert_scheduled_post(&row)?;
                         done.push(json!({"id": id, "platform": platform, "account": label, "visibility": visibility, "status": "scheduled", "publish_at": row["publish_at"]}));
                     } else {
-                        let result = post(ctx, platform, &file, &caption, account_id.as_deref(), visibility)?;
+                        let result = post_target(ctx, platform, account_id.as_deref(), &files, &caption, visibility)?;
                         record_publication(ctx, a.run.as_deref(), platform, &label, &file, &caption, visibility, &result);
                         done.push(json!({"platform": platform, "account": label, "visibility": visibility, "posted": result.posted, "detail": result.detail, "post_id": result.post_id, "post_url": result.post_url}));
                     }
@@ -873,6 +1270,171 @@ pub fn register(registry: &mut Registry) -> Result<()> {
         )?;
 
     registry
+        .define::<CancelArgs>("social.retry_post", "Retry a failed post now")
+        .description("Re-runs one failed scheduled post immediately (same account, file, caption and visibility). Human-only and approval-gated; requires an idempotency key.")
+        .group("social")
+        .tier(Tier::Remote)
+        .effect(Effect::Remote)
+        .human_only()
+        .idempotent()
+        .requires_idempotency_key()
+        .handlers(
+            |ctx, a| {
+                let row = ctx.store.get_scheduled_post(&a.id)?.ok_or_else(|| TroupeError::not_found(format!("no scheduled post `{}`", a.id)))?;
+                if row.get("status").and_then(Value::as_str) != Some("failed") {
+                    return Err(TroupeError::conflict(format!("post {} is {}, not failed", a.id, row.get("status").and_then(Value::as_str).unwrap_or("?"))));
+                }
+                Ok(Plan::new(format!("Retry post {} to {}", a.id, row.get("platform").and_then(Value::as_str).unwrap_or("")))
+                    .step("Upload the video and publish with the chosen visibility")
+                    .step("Update the post record with the new outcome")
+                    .requires_approval())
+            },
+            |ctx, a| {
+                let mut row = ctx.store.get_scheduled_post(&a.id)?.ok_or_else(|| TroupeError::not_found(format!("no scheduled post `{}`", a.id)))?;
+                if row.get("status").and_then(Value::as_str) != Some("failed") {
+                    return Err(TroupeError::conflict(format!("post {} is {}, not failed", a.id, row.get("status").and_then(Value::as_str).unwrap_or("?"))));
+                }
+                row["status"] = json!("scheduled");
+                row["publish_at"] = json!(chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true));
+                row["error"] = Value::Null;
+                ctx.store.upsert_scheduled_post(&row)?;
+                let outcome = publish_due_row(ctx, &row);
+                Ok(Outcome::with_data(outcome.get("status").and_then(Value::as_str).map(|st| format!("post {} {}", a.id, st)).unwrap_or_else(|| "retried".into()), json!({"result": outcome})))
+            },
+        )?;
+
+    registry
+        .define::<troupe_core::capability::Empty>("social.stats", "Refresh view/like counts for posted videos")
+        .description("For posted YouTube videos, fetches statistics with the connected account token and stores view/like counts on the post record. Other platforms return their stored counts (null until a source provides them). Read-only and free.")
+        .group("social")
+        .tier(Tier::Read)
+        .effect(Effect::Read)
+        .agent_safe()
+        .idempotent()
+        .handlers(
+            |_, _| Ok(Plan::new("Refresh post statistics")),
+            |ctx, _| {
+                let posts = ctx.store.list_scheduled_posts(300)?;
+                let mut out: Vec<Value> = Vec::new();
+                for row in &posts {
+                    if row.get("status").and_then(Value::as_str) != Some("posted") {
+                        continue;
+                    }
+                    let id = row.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+                    let platform = row.get("platform").and_then(Value::as_str).unwrap_or("").to_string();
+                    if platform == "youtube" {
+                        if let (Some(pid), Ok((token, _, _))) = (row.get("post_id").and_then(Value::as_str), resolve_credential(ctx, &platform, row.get("account_id").and_then(Value::as_str))) {
+                            let url = format!("https://www.googleapis.com/youtube/v3/videos?part=statistics&id={pid}");
+                            if let Ok((_, resp)) = ctx.http.get(&url, Some(&token)) {
+                                if let Some(stats) = resp.pointer("/items/0/statistics") {
+                                    let views = stats.get("viewCount").and_then(Value::as_str).and_then(|v| v.parse::<i64>().ok());
+                                    let likes = stats.get("likeCount").and_then(Value::as_str).and_then(|v| v.parse::<i64>().ok());
+                                    let _ = ctx.store.set_scheduled_post_stats(&id, views, likes);
+                                }
+                            }
+                        }
+                    } else if platform == "tiktok" {
+                        let vid = row.get("post_url").and_then(Value::as_str).and_then(|u| u.rsplit("/video/").next()).filter(|v| v.chars().all(|c| c.is_ascii_digit()) && !v.is_empty()).map(str::to_string);
+                        if let (Some(vid), Ok((token, _, _))) = (vid, resolve_credential(ctx, &platform, row.get("account_id").and_then(Value::as_str))) {
+                            if let Ok((_, resp)) = ctx.http.post_json(
+                                "https://open.tiktokapis.com/v2/video/list/?fields=view_count,like_count",
+                                Some(&token),
+                                &json!({"filters": {"video_ids": [vid]}}),
+                            ) {
+                                if let Some(v0) = resp.pointer("/data/videos/0") {
+                                    let views = v0.get("view_count").and_then(Value::as_i64);
+                                    let likes = v0.get("like_count").and_then(Value::as_i64);
+                                    let _ = ctx.store.set_scheduled_post_stats(&id, views, likes);
+                                }
+                            }
+                        }
+                    } else if platform == "instagram" || platform == "reels" {
+                        if let (Some(pid), Ok((token, _, _))) = (row.get("post_id").and_then(Value::as_str), resolve_credential(ctx, &platform, row.get("account_id").and_then(Value::as_str))) {
+                            let url = format!("https://graph.facebook.com/v21.0/{pid}/insights?metric=reach,likes&access_token={token}");
+                            if let Ok((_, resp)) = ctx.http.get(&url, None) {
+                                let metric = |name: &str| resp.get("data").and_then(Value::as_array).and_then(|a| a.iter().find(|m| m.get("name").and_then(Value::as_str) == Some(name))).and_then(|m| m.pointer("/values/0/value")).and_then(Value::as_i64);
+                                let views = metric("reach");
+                                let likes = metric("likes");
+                                let _ = ctx.store.set_scheduled_post_stats(&id, views, likes);
+                            }
+                        }
+                    } else if platform == "bluesky" {
+                        if let Some(uri) = row.get("post_id").and_then(Value::as_str).filter(|u| u.starts_with("at://")) {
+                            let url = format!("https://public.api.bsky.app/xrpc/app.bsky.feed.getLikes?uri={}", url_encode(uri));
+                            if let Ok((_, resp)) = ctx.http.get(&url, None) {
+                                let likes = resp.get("likes").and_then(Value::as_array).map(|a| a.len() as i64);
+                                let _ = ctx.store.set_scheduled_post_stats(&id, None, likes);
+                            }
+                        }
+                    }
+                    let fresh = ctx.store.get_scheduled_post(&id).ok().flatten().unwrap_or_else(|| row.clone());
+                    out.push(json!({"id": id, "platform": platform, "post_id": fresh.get("post_id"), "view_count": fresh.get("view_count"), "like_count": fresh.get("like_count")}));
+                }
+                Ok(Outcome::with_data(format!("{} posted video(s) with stats", out.len()), json!({"posts": out})))
+            },
+        )?;
+
+    registry
+        .define::<BatchArgs>("social.schedule_batch", "Schedule many posts at once")
+        .description("Queues many posts (bulk video scheduling): each item posts to the batch accounts (or its own) at schedule_at, spaced by interval_seconds. One approval covers the whole batch; the tick publishes each when due. Human-only; requires an idempotency key.")
+        .group("social")
+        .tier(Tier::Remote)
+        .effect(Effect::Remote)
+        .human_only()
+        .idempotent()
+        .requires_idempotency_key()
+        .handlers(
+            |_, a| {
+                if a.items.is_empty() || a.items.len() > 50 {
+                    return Err(TroupeError::invalid("schedule_batch needs 1..=50 items"));
+                }
+                let at = parse_schedule(&a.schedule_at)?;
+                Ok(Plan::new(format!("Schedule {} post(s) from {}", a.items.len(), at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)))
+                    .step("Queue every item against its accounts")
+                    .step(if a.interval_seconds.unwrap_or(0) > 0 { format!("Space items by {}s", a.interval_seconds.unwrap()) } else { "All items at the same time".into() })
+                    .requires_approval())
+            },
+            |ctx, a| {
+                if a.items.is_empty() || a.items.len() > 50 {
+                    return Err(TroupeError::invalid("schedule_batch needs 1..=50 items"));
+                }
+                let start = parse_schedule(&a.schedule_at)?;
+                let step = chrono::Duration::seconds(a.interval_seconds.unwrap_or(0).max(0));
+                let accounts = read_accounts(ctx);
+                let mut queued: Vec<Value> = Vec::new();
+                for (i, item) in a.items.iter().enumerate() {
+                    let (file, caption) = resolve_item(ctx, &item.file, &item.run, &item.caption)?;
+                    let targets: Vec<(String, Option<String>, String)> = {
+                        let list = item.accounts.as_ref().filter(|l| !l.is_empty()).unwrap_or(&a.accounts);
+                        let mut v = Vec::new();
+                        for t in list {
+                            let vis = normalize_visibility(&t.platform.to_lowercase(), t.visibility.as_deref().unwrap_or("public")).unwrap_or_else(|_| "public".to_string());
+                            v.push((t.platform.to_lowercase(), t.account_id.clone(), vis));
+                        }
+                        v
+                    };
+                    if targets.is_empty() {
+                        return Err(TroupeError::invalid("schedule_batch needs at least one target account"));
+                    }
+                    let at = start + step * i as i32;
+                    for (platform, account_id, visibility) in &targets {
+                        let label = account_id.as_ref().and_then(|id| accounts.iter().find(|x| &x.id == id)).map(|x| x.label.clone()).unwrap_or_else(|| platform.clone());
+                        let id = format!("post_{}", uuid::Uuid::new_v4().simple());
+                        ctx.store.upsert_scheduled_post(&json!({
+                            "id": id, "platform": platform, "account_id": account_id, "account_label": label,
+                            "file": file, "caption": caption, "visibility": visibility,
+                            "publish_at": at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+                            "status": "scheduled", "run_id": item.run,
+                        }))?;
+                        queued.push(json!({"id": id, "platform": platform, "account": label, "publish_at": at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)}));
+                    }
+                }
+                let n = queued.len();
+                Ok(Outcome::with_data(format!("scheduled {n} post(s)"), json!({"scheduled": queued})))
+            },
+        )?;
+
+    registry
         .define::<troupe_core::capability::Empty>("social.tick", "Publish every scheduled post that is due")
         .description("Posts every scheduled post whose time has come, using the account token stored at schedule time. Idempotent and safe to call on a timer (the server does). Returns what ran.")
         .group("social")
@@ -887,30 +1449,7 @@ pub fn register(registry: &mut Registry) -> Result<()> {
                 let due = ctx.store.due_scheduled_posts(&now)?;
                 let mut ran: Vec<Value> = Vec::new();
                 for row in &due {
-                    let id = row.get("id").and_then(Value::as_str).unwrap_or("").to_string();
-                    let platform = row.get("platform").and_then(Value::as_str).unwrap_or("").to_string();
-                    let label = row.get("account_label").and_then(Value::as_str).unwrap_or(&platform).to_string();
-                    let file = row.get("file").and_then(Value::as_str).unwrap_or("").to_string();
-                    let caption = row.get("caption").and_then(Value::as_str).unwrap_or("").to_string();
-                    let visibility = row.get("visibility").and_then(Value::as_str).unwrap_or("public").to_string();
-                    let account_id = row.get("account_id").and_then(Value::as_str).map(str::to_string);
-                    let run_id = row.get("run_id").and_then(Value::as_str).map(str::to_string);
-                    ctx.store.set_scheduled_post_status(&id, "posting", None, None, None)?;
-                    match post(ctx, &platform, &file, &caption, account_id.as_deref(), &visibility) {
-                        Ok(result) if result.posted => {
-                            ctx.store.set_scheduled_post_status(&id, "posted", result.post_id.as_deref(), result.post_url.as_deref(), None)?;
-                            record_publication(ctx, run_id.as_deref(), &platform, &label, &file, &caption, &visibility, &result);
-                            ran.push(json!({"id": id, "platform": platform, "status": "posted", "post_id": result.post_id, "post_url": result.post_url}));
-                        }
-                        Ok(result) => {
-                            ctx.store.set_scheduled_post_status(&id, "failed", result.post_id.as_deref(), result.post_url.as_deref(), Some(&result.detail))?;
-                            ran.push(json!({"id": id, "platform": platform, "status": "failed", "error": result.detail}));
-                        }
-                        Err(e) => {
-                            ctx.store.set_scheduled_post_status(&id, "failed", None, None, Some(&e.to_string()))?;
-                            ran.push(json!({"id": id, "platform": platform, "status": "failed", "error": e.to_string()}));
-                        }
-                    }
+                    ran.push(publish_due_row(ctx, row));
                 }
                 let n = ran.len();
                 Ok(Outcome::with_data(format!("{n} scheduled post(s) ran"), json!({"ran": ran})))

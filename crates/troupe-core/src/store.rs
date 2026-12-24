@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::error::Result;
 
-pub const SCHEMA_VERSION: i64 = 5;
+pub const SCHEMA_VERSION: i64 = 6;
 
 pub struct Store {
     conn: Mutex<Connection>,
@@ -346,7 +346,9 @@ impl Store {
                 error TEXT,
                 run_id TEXT,
                 created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
+                updated_at TEXT NOT NULL,
+                view_count INTEGER,
+                like_count INTEGER
             );
             CREATE INDEX IF NOT EXISTS ix_scheduled_posts_due ON scheduled_posts(status, publish_at);
             "#,
@@ -363,6 +365,17 @@ impl Store {
             drop(stmt);
             if !has {
                 conn.execute("ALTER TABLE approvals ADD COLUMN idempotency_key TEXT", [])?;
+            }
+        }
+        {
+            let mut stmt = conn.prepare("PRAGMA table_info(scheduled_posts)")?;
+            let cols: Vec<String> = stmt.query_map([], |r| r.get::<_, String>(1))?.filter_map(|c| c.ok()).collect();
+            drop(stmt);
+            if !cols.iter().any(|c| c == "view_count") {
+                conn.execute("ALTER TABLE scheduled_posts ADD COLUMN view_count INTEGER", [])?;
+            }
+            if !cols.iter().any(|c| c == "like_count") {
+                conn.execute("ALTER TABLE scheduled_posts ADD COLUMN like_count INTEGER", [])?;
             }
         }
         conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
@@ -739,7 +752,7 @@ impl Store {
 
     // ---- scheduled posts ---------------------------------------------------
 
-    const SCHEDULED_POST_COLS: &'static str = "id, platform, account_id, account_label, file, caption, visibility, publish_at, status, post_id, post_url, error, run_id, created_at, updated_at";
+    const SCHEDULED_POST_COLS: &'static str = "id, platform, account_id, account_label, file, caption, visibility, publish_at, status, post_id, post_url, error, run_id, created_at, updated_at, view_count, like_count";
 
     fn scheduled_post_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
         Ok(serde_json::json!({
@@ -758,6 +771,8 @@ impl Store {
             "run_id": r.get::<_, Option<String>>(12)?,
             "created_at": r.get::<_, String>(13)?,
             "updated_at": r.get::<_, String>(14)?,
+            "view_count": r.get::<_, Option<i64>>(15)?,
+            "like_count": r.get::<_, Option<i64>>(16)?,
         }))
     }
 
@@ -834,6 +849,15 @@ impl Store {
         let n = conn.execute(
             "UPDATE scheduled_posts SET status = ?2, post_id = COALESCE(?3, post_id), post_url = COALESCE(?4, post_url), error = ?5, updated_at = ?6 WHERE id = ?1",
             params![id, status, post_id, post_url, error, now()],
+        )?;
+        Ok(n == 1)
+    }
+
+    pub fn set_scheduled_post_stats(&self, id: &str, view_count: Option<i64>, like_count: Option<i64>) -> Result<bool> {
+        let conn = self.conn.lock().expect("store lock");
+        let n = conn.execute(
+            "UPDATE scheduled_posts SET view_count = COALESCE(?2, view_count), like_count = COALESCE(?3, like_count), updated_at = ?4 WHERE id = ?1",
+            params![id, view_count, like_count, now()],
         )?;
         Ok(n == 1)
     }

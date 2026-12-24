@@ -1085,6 +1085,14 @@
     #controls { order:3; }
     #composer-hint { order:4; }
   }
+
+  /* Generations multi-select + bulk schedule bar */
+  .gen-check { display:none; position:absolute; left:10px; top:10px; z-index:3; width:28px; height:28px; border-radius:999px; border:1.5px solid rgba(255,255,255,.55); background:rgba(8,10,16,.45); backdrop-filter:blur(8px); place-items:center; color:#0a0a0c; }
+  #gen-grid.selecting .gen-check { display:grid; }
+  .gen-card.sel { box-shadow:0 0 0 2px #fff; }
+  .gen-card.sel .gen-check { background:#fff; border-color:#fff; }
+  #gen-bulkbar { position:fixed; left:50%; transform:translateX(-50%); bottom:84px; z-index:215; display:flex; gap:10px; align-items:center; background:rgba(23,23,28,.92); backdrop-filter:blur(18px) saturate(180%); -webkit-backdrop-filter:blur(18px) saturate(180%); border:1px solid rgba(255,255,255,.14); border-radius:999px; padding:7px 8px 7px 16px; box-shadow:0 18px 44px -16px rgba(0,0,0,.8); max-width:calc(100vw - 24px); }
+  @media (min-width: 981px) { #gen-bulkbar { bottom:24px; } }
 </style>
 </head>
 <body>
@@ -2584,8 +2592,8 @@
     var durVal = (function () { var m = assetMeta(a); return m.duration || m.seconds || ''; })();
     var durText = durVal ? ((+durVal >= 60) ? (Math.floor(durVal / 60) + ':' + String(Math.round(durVal % 60)).padStart(2, '0')) : (Math.round(+durVal) + 's')) : '';
     var subParts = [shortModel(model) || model || 'troupe', dateStr(a.created_at)].filter(Boolean);
-    return '<div class="card hoverable gen-card" data-asset="' + esc(a.id) + '" role="button" tabindex="0" aria-label="Open ' + esc(prompt || 'generation') + '">' +
-      '<div class="gen-thumb kind-' + esc(k.toLowerCase()) + '">' + kindVisual(a) +
+    return '<div class="card hoverable gen-card' + (genSelect.ids.has(a.id) ? ' sel' : '') + '" data-asset="' + esc(a.id) + '" role="button" tabindex="0" aria-label="Open ' + esc(prompt || 'generation') + '">' +
+      '<div class="gen-thumb kind-' + esc(k.toLowerCase()) + '"><span class="gen-check">' + icon('check', 14) + '</span>' + kindVisual(a) +
         '<div class="gen-overlay"><div class="prompt-line clamp2">' + esc(prompt || 'No prompt recorded') + '</div><div class="gen-sub">' + subParts.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' +
         (durText && (k === 'video' || k === 'render') ? '<span class="dur-chip">' + icon('play', 10) + esc(durText) + '</span>' : '') +
         '<button type="button" class="gen-fav' + (fav ? ' fav' : '') + '" data-fav="' + esc(a.id) + '" title="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '" aria-label="' + (fav ? 'Remove from favorites' : 'Add to favorites') + '">' + icon('star', 15) + '</button>' +
@@ -2596,6 +2604,7 @@
      Upload images, clips or voice; tag them; pick them in any tool.
      ===================================================================== */
   var assetsState = { query: '', kind: 'all', loaded: false, items: [], loading: false };
+  var genSelect = { on: false, ids: new Set() };
   async function loadLibrary() {
     assetsState.loading = true;
     try {
@@ -2694,7 +2703,7 @@
     });
     var pills = [['all', 'All'], ['images', 'Images'], ['videos', 'Videos'], ['audio', 'Audio'], ['renders', 'Renders']];
     var html = '<div class="view-inner">';
-    html += '<div class="page-head compact-head"><div><h2>' + (favOnly ? 'Favorites' : 'Generations') + '</h2><p>' + (favOnly ? 'The generations you starred — images, videos, audio and renders.' : 'Every image, video, audio clip and render created by your troupe.') + '</p></div>' + (favOnly ? '' : btnHtml('New generation', 'primary', 'data-action="go-home"', 'sparkles')) + '</div>';
+    html += '<div class="page-head compact-head"><div><h2>' + (favOnly ? 'Favorites' : 'Generations') + '</h2><p>' + (favOnly ? 'The generations you starred — images, videos, audio and renders.' : 'Every image, video, audio clip and render created by your troupe.') + '</p></div>' + (favOnly ? btnHtml('Select', 'icon-only-xs', 'data-action="toggle-gen-select" aria-label="Select generations"', 'check') : btnHtml('Select', 'icon-only-xs', 'data-action="toggle-gen-select" aria-label="Select generations"', 'check') + btnHtml('New generation', 'primary', 'data-action="go-home"', 'sparkles')) + '</div>';
     html += '<div class="toolbar"><div class="pills" role="tablist" aria-label="Filter by kind">' + pills.map(function (p) { return '<button type="button" role="tab" aria-selected="' + (f === p[0]) + '" class="tab-pill' + (f === p[0] ? ' on' : '') + '" data-genfilter="' + p[0] + '">' + p[1] + ' <span class="n">' + (counts[p[0]] || 0) + '</span></button>'; }).join('') + '</div><div class="search">' + icon('filter', 14) + '<input class="input" id="gen-query" placeholder="Search prompts or models" value="' + esc(state.genQuery) + '" aria-label="Search generations" /></div><span class="grow"></span><span class="dim" style="font-size:12px">' + list.length + ' item' + (list.length === 1 ? '' : 's') + '</span></div>';
     if (!list.length) {
       if (favOnly && !favs.length) html += '<div class="empty"><div class="glyph">' + icon('star', 22) + '</div><h3>No favorites yet</h3><p>Star a generation in Generations and it will show up here for quick access.</p><div class="actions">' + btnHtml('Browse generations', 'primary', 'data-goto="generations"', 'images') + '</div></div>';
@@ -2743,6 +2752,7 @@
     if (!options.length) {
       body = '<p class="muted">No social account is connected yet. Connect TikTok, YouTube or Instagram in Providers — paste a token once and posting works from here.</p>';
     } else {
+      body += '<div class="field"><label>Images <span class="hint">add more for a carousel (Instagram & Bluesky)</span></label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span id="pub-thumbs" style="display:flex;gap:8px;flex-wrap:wrap"></span><button type="button" class="btn sm" id="pub-add-files">' + icon('plus', 13) + '<span class="lbl">Add images</span></button><input type="file" id="pub-file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></div></div>';
       body += '<div class="field"><label for="pub-caption">Caption</label><textarea class="textarea" id="pub-caption" rows="3">' + esc(opts.caption || '') + '</textarea><p class="form-note">Posted as-is; the AI label is already in the caption when disclosure is on.</p></div>';
       body += '<div class="field"><label>Post to</label><div style="display:flex;flex-direction:column;gap:8px">' + options.map(function (o, i) {
         return '<label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" class="pub-acct" value="' + i + '" checked> <span>' + esc(o.label) + '</span> <span class="dim" style="text-transform:capitalize">' + esc(o.platform) + '</span></label>';
@@ -2755,6 +2765,36 @@
       title: 'Publish', subtitle: opts.file ? 'One approval covers every account you tick.' : '', size: 'lg', html: body,
       footer: '<span class="left"></span>' + btnHtml('Cancel', 'ghost', 'data-close') + (options.length ? btnHtml('Post now', 'primary', 'data-pub-go="1"', 'send') : btnHtml('Connect accounts', 'primary', 'data-pub-providers="1"', 'plus')),
       onMount: function (el, entry2) {
+        var pickedFiles = (opts.file && /\.(png|jpe?g|webp|gif)$/i.test(opts.file)) ? [opts.file] : [];
+        var renderThumbs = function () {
+          var host = el.querySelector('#pub-thumbs'); if (!host) return;
+          host.innerHTML = pickedFiles.map(function (f, i) {
+            return '<span style="position:relative;display:inline-block"><img src="' + esc(mediaUrl(f)) + '" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px;border:1px solid var(--border);display:block"><button type="button" class="icon-btn" data-pub-remove="' + i + '" aria-label="Remove image" style="position:absolute;top:-7px;right:-7px;width:20px;height:20px;min-width:20px;background:var(--surface-3)">' + icon('x', 11) + '</button></span>';
+          }).join('');
+        };
+        renderThumbs();
+        var addBtn = el.querySelector('#pub-add-files'), fileInput = el.querySelector('#pub-file-input');
+        if (addBtn && fileInput) addBtn.addEventListener('click', function () { fileInput.click(); });
+        if (fileInput) fileInput.addEventListener('change', async function () {
+          var files = Array.prototype.slice.call(fileInput.files || []);
+          for (var fi = 0; fi < files.length; fi++) {
+            var f = files[fi];
+            if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) { toast('err', 'Unsupported image', f.name + ' — use png, jpg, webp or gif.'); continue; }
+            if (pickedFiles.length >= 10) { toast('err', 'Too many images', 'A carousel holds at most 10 here.'); break; }
+            try {
+              var data = await readFileAsDataUrl(f);
+              var up = await post('/api/upload', { name: f.name, data: data, kind: 'image' });
+              if (up && up.path) pickedFiles.push(up.path);
+            } catch (e) { toast('err', 'Could not add image', e.message || String(e)); }
+          }
+          fileInput.value = '';
+          renderThumbs();
+        });
+        el.addEventListener('click', function (e) {
+          var rm = e.target.closest('[data-pub-remove]'); if (!rm) return;
+          pickedFiles.splice(+rm.getAttribute('data-pub-remove'), 1);
+          renderThumbs();
+        });
         var sc = el.querySelector('#pub-sched'), when = el.querySelector('#pub-when'), goBtn = el.querySelector('[data-pub-go]');
         if (sc && when) sc.addEventListener('change', function () { when.disabled = !sc.checked; if (goBtn) goBtn.querySelector('.lbl').textContent = sc.checked ? 'Schedule post' : 'Post now'; });
         var pv = el.querySelector('[data-pub-providers]');
@@ -2763,7 +2803,9 @@
           var sel = Array.prototype.slice.call(el.querySelectorAll('.pub-acct:checked')).map(function (c) { return options[+c.getAttribute('value')]; });
           if (!sel.length) { toast('err', 'Pick at least one account', 'Tick an account to post to.'); return; }
           var callee = { caption: val('pub-caption'), accounts: sel.map(function (o) { return { platform: o.platform, account_id: o.id, visibility: val('pub-vis') || 'public' }; }) };
-          if (opts.file) callee.file = opts.file;
+          if (pickedFiles.length > 1) callee.files = pickedFiles.slice();
+          else if (opts.file) callee.file = opts.file;
+          else if (pickedFiles.length === 1) callee.file = pickedFiles[0];
           if (opts.run) callee.run = opts.run;
           var scheduled = !!(sc && sc.checked && when && when.value);
           if (scheduled) callee.schedule_at = new Date(when.value).toISOString();
@@ -2792,28 +2834,90 @@
     var upcoming = posts.filter(function (x) { return x.status === 'scheduled' || x.status === 'posting'; });
     var done = posts.filter(function (x) { return x.status === 'posted'; });
     var failed = posts.filter(function (x) { return x.status === 'failed'; });
+    var fmtCount = function (n) { n = +n; if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M'; if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k'; return String(n); };
     var row = function (x, acts) {
       var when = x.status === 'posted' ? dateTimeStr(x.updated_at || x.publish_at) : dateTimeStr(x.publish_at);
       return '<div class="card pad" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">' +
         '<div class="grow" style="min-width:200px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + esc(x.platform) + '</b><span class="dim">' + esc(x.account_label || '') + '</span><span class="pill">' + esc(x.visibility || 'public') + '</span></div>' +
-        '<div class="dim" style="font-size:12.5px;margin-top:3px">' + esc((str(x.file) || '').split(/[\\/]/).pop()) + ' · ' + esc(when) + '</div>' +
+        '<div class="dim" style="font-size:12.5px;margin-top:3px">' + esc((str(x.file) || '').split(/[\\/]/).pop()) + ' · ' + esc(when) + (x.view_count != null ? ' · ' + fmtCount(x.view_count) + ' views' : '') + (x.like_count != null ? ' · ' + fmtCount(x.like_count) + ' likes' : '') + '</div>' +
         (x.error ? '<div style="font-size:12.5px;color:var(--red);margin-top:3px">' + esc(x.error) + '</div>' : '') +
         (x.caption ? '<div style="font-size:13px;margin-top:3px">' + esc(str(x.caption).slice(0, 140)) + '</div>' : '') + '</div>' + acts + '</div>';
     };
     var html = '<div class="view-inner">';
-    html += '<div class="page-head"><div><h2>Posts</h2><p>Everything you publish from troupe: what is queued, what went out, and what failed.</p></div></div>';
+    html += '<div class="page-head"><div><h2>Posts</h2><p>Everything you publish from troupe: what is queued, what went out, and what failed.</p></div>' + btnHtml('Refresh stats', '', 'data-posts-stats="1"', 'refresh') + '</div>';
     html += '<div class="section-head"><div><h3>Upcoming</h3></div></div>';
     html += upcoming.length ? upcoming.map(function (x) { return row(x, btnHtml('Cancel', 'sm', 'data-post-cancel="' + esc(str(x.id)) + '"', 'x')); }).join('') : '<p class="form-note" style="margin-bottom:16px">Nothing scheduled. Publish a reel or asset and choose “Schedule for later”.</p>';
     html += '<div class="section-head" style="margin-top:26px"><div><h3>Published</h3></div></div>';
     html += done.length ? done.map(function (x) { return row(x, x.post_url ? '<a class="btn sm" href="' + esc(str(x.post_url)) + '" target="_blank" rel="noopener">View post</a>' : '<span class="mono dim">' + esc(str(x.post_id || '')) + '</span>'); }).join('') : '<p class="form-note" style="margin-bottom:16px">Nothing posted yet.</p>';
     if (failed.length) {
       html += '<div class="section-head" style="margin-top:26px"><div><h3>Failed</h3></div></div>';
-      html += failed.map(function (x) { return row(x, ''); }).join('');
+      html += failed.map(function (x) { return row(x, btnHtml('Retry', 'sm primary', 'data-post-retry="' + esc(str(x.id)) + '"', 'refresh')); }).join('');
     }
     var cancelled = posts.filter(function (x) { return x.status === 'cancelled'; }).length;
     if (cancelled) html += '<p class="form-note" style="margin-top:14px">' + cancelled + ' cancelled post(s) kept for the record.</p>';
     html += '</div>';
     view.innerHTML = html;
+  }
+
+  function updateBulkBar() {
+    var old = document.getElementById('gen-bulkbar'); if (old) old.remove();
+    if (!genSelect.on || !genSelect.ids.size) return;
+    var bar = document.createElement('div'); bar.id = 'gen-bulkbar';
+    bar.innerHTML = '<span style="font-size:13px;font-weight:600">' + genSelect.ids.size + ' selected</span>' + btnHtml('Schedule selected', 'primary sm', 'data-bulk-go="1"', 'send') + btnHtml('Clear', 'ghost sm', 'data-bulk-clear="1"', 'x');
+    document.body.appendChild(bar);
+  }
+
+  async function openBulkDialog() {
+    var chosen = (state.assets || []).filter(function (a) { return genSelect.ids.has(str(a.id)); });
+    if (!chosen.length) return;
+    var accounts = [], platforms = [];
+    try { var ar = await invoke('social.accounts', {}); if (ar.outcome) accounts = arr(ar.outcome.data.accounts); } catch (e) {}
+    try { var sr = await invoke('social.status', {}); if (sr.outcome) platforms = arr(sr.outcome.data.platforms); } catch (e) {}
+    var options = [];
+    accounts.forEach(function (a) { options.push({ id: a.id, platform: a.platform, label: a.label }); });
+    platforms.forEach(function (pf) { if (pf.configured && !accounts.some(function (a) { return a.platform === pf.platform; })) options.push({ id: null, platform: pf.platform, label: pf.platform + ' (environment token)' }); });
+    var body = '<p class="muted">' + chosen.length + ' post(s) will be queued — each item posts to the accounts you tick, in order.</p>';
+    if (!options.length) {
+      body += '<p class="muted">No social account is connected yet. Connect one in Providers first.</p>';
+    } else {
+      body += '<div class="field"><label>Post to</label><div style="display:flex;flex-direction:column;gap:8px">' + options.map(function (o) {
+        return '<label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" class="bulk-acct" value="' + esc(o.id || '') + '" data-platform="' + esc(o.platform) + '" checked> <span>' + esc(o.label) + '</span> <span class="dim" style="text-transform:capitalize">' + esc(o.platform) + '</span></label>';
+      }).join('') + '</div></div>';
+      body += '<div class="field-row"><div class="field"><label for="bulk-when">First post</label><input class="input" id="bulk-when" type="datetime-local"></div>' +
+        '<div class="field"><label for="bulk-step">Then space by</label><select class="select" id="bulk-step"><option value="0">All at once</option><option value="3600">1 hour</option><option value="21600">6 hours</option><option value="86400">1 day</option></select></div></div>';
+      body += '<p class="form-note">' + icon('lock', 12) + ' One approval queues the whole batch. Cancel or retry any item later in Posts.</p>';
+    }
+    var entry = openModal({
+      title: 'Schedule ' + chosen.length + ' post(s)', size: 'lg', html: body,
+      footer: '<span class="left"></span>' + btnHtml('Cancel', 'ghost', 'data-close') + (options.length ? btnHtml('Schedule batch', 'primary', 'data-bulk-confirm="1"', 'send') : btnHtml('Connect accounts', 'primary', 'data-pub-providers="1"', 'plus')),
+      onMount: function (el, entry2) {
+        var pv = el.querySelector('[data-pub-providers]');
+        if (pv) pv.addEventListener('click', function () { entry2.close(); go('providers'); });
+        var goBtn = el.querySelector('[data-bulk-confirm]');
+        if (goBtn) goBtn.addEventListener('click', async function () {
+          var sel = Array.prototype.slice.call(el.querySelectorAll('.bulk-acct:checked')).map(function (c) { return { platform: c.getAttribute('data-platform'), account_id: c.value || null, visibility: 'public' }; });
+          if (!sel.length) { toast('err', 'Pick at least one account', 'Tick an account to post to.'); return; }
+          var when = el.querySelector('#bulk-when');
+          if (!when || !when.value) { toast('err', 'Pick a start time', 'Choose when the first post goes out.'); if (when) when.focus(); return; }
+          var args = {
+            items: chosen.map(function (a) { return { file: a.path, caption: str(a.prompt || '') }; }),
+            accounts: sel,
+            schedule_at: new Date(when.value).toISOString(),
+            interval_seconds: +(val('bulk-step') || 0),
+          };
+          setBusy(goBtn, true, 'Scheduling…');
+          var r = await invoke('social.schedule_batch', args, { key: newIdemKey() });
+          var res = await handleInvokeResult(r, { capability: 'social.schedule_batch', args: args, successTitle: 'Posts scheduled' });
+          setBusy(goBtn, false, 'Schedule batch');
+          if (res.error) { toast('err', 'Could not schedule', res.error); return; }
+          if (res.outcome) {
+            genSelect.on = false; genSelect.ids.clear(); updateBulkBar();
+            entry2.close(); go('posts');
+          }
+        });
+      }
+    });
+    return entry;
   }
 
   function openAssetModal(id) {
@@ -4497,8 +4601,8 @@
     html += '</div>';
 
     // ---- social accounts ----
-    html += '<div class="section-head" style="margin-top:34px"><div><h3>Social accounts</h3><p>Connect TikTok, YouTube and Instagram once, then publish or schedule from any reel or asset. Tokens live in an owner-only file on this computer and are never shown again. Environment tokens (TIKTOK_ACCESS_TOKEN, YOUTUBE_ACCESS_TOKEN, IG_ACCESS_TOKEN + IG_USER_ID) also work.</p></div></div>';
-    [['tiktok', 'TikTok', 'Your TikTok access token'], ['youtube', 'YouTube', 'Your YouTube Data API token'], ['instagram', 'Instagram', 'Your Graph API token']].forEach(function (sp) {
+    html += '<div class="section-head" style="margin-top:34px"><div><h3>Social accounts</h3><p>Connect TikTok, YouTube, Instagram and Bluesky once, then publish or schedule from any reel or asset. Tokens live in an owner-only file on this computer and are never shown again. Environment tokens (TIKTOK_ACCESS_TOKEN, YOUTUBE_ACCESS_TOKEN, IG_ACCESS_TOKEN + IG_USER_ID) also work.</p></div></div>';
+    [['tiktok', 'TikTok', 'Your TikTok access token'], ['youtube', 'YouTube', 'Your YouTube Data API token'], ['instagram', 'Instagram', 'Your Graph API token'], ['bluesky', 'Bluesky', 'Your Bluesky app password']].forEach(function (sp) {
       var pf = (soc.platforms || []).filter(function (x) { return x.platform === sp[0]; })[0] || {};
       var mine = (soc.accounts || []).filter(function (x) { return x.platform === sp[0]; });
       html += '<section class="card pad" style="margin-bottom:12px">';
@@ -4509,7 +4613,7 @@
       if (pf.configured && !mine.length) html += '<p class="form-note" style="margin-top:10px">Connected by environment token.</p>';
       html += '<div class="provider-field" style="margin-top:12px"><label for="soc-label-' + sp[0] + '">Label <span class="hint">optional, to tell accounts apart</span></label><input class="input" id="soc-label-' + sp[0] + '" placeholder="e.g. Main account"></div>';
       html += '<div class="provider-field"><label for="soc-token-' + sp[0] + '">' + esc(sp[2]) + '</label><div class="provider-key-row"><input class="input" id="soc-token-' + sp[0] + '" type="password" autocomplete="off" placeholder="paste token">' +
-        (sp[0] === 'instagram' ? '<input class="input" id="soc-user-instagram" placeholder="IG user id" aria-label="Instagram user id" style="max-width:180px">' : '') +
+        ((sp[0] === 'instagram' || sp[0] === 'bluesky') ? '<input class="input" id="soc-user-' + sp[0] + '" placeholder="' + (sp[0] === 'bluesky' ? 'Handle e.g. you.bsky.social' : 'IG user id') + '" aria-label="' + (sp[0] === 'bluesky' ? 'Bluesky handle' : 'Instagram user id') + '" style="max-width:220px">' : '') +
         btnHtml('Connect', 'primary', 'data-social-connect="' + sp[0] + '"', 'plus') + '</div></div>';
       html += '</section>';
     });
@@ -4768,6 +4872,16 @@
     }
     var gf = t.closest('[data-genfilter]'); if (gf) { state.genFilter = gf.getAttribute('data-genfilter'); renderGenerations(state.view === 'favorites'); return; }
     var fav = t.closest('[data-fav]'); if (fav) { e.stopPropagation(); var on = toggleFav(fav.getAttribute('data-fav')); toast('ok', on ? 'Added to favorites' : 'Removed from favorites', '', 1600); renderGenerations(state.view === 'favorites'); return; }
+    if (genSelect.on) {
+      var cardSel = t.closest('[data-asset]');
+      if (cardSel && !t.closest('button')) {
+        var sid = cardSel.getAttribute('data-asset');
+        if (genSelect.ids.has(sid)) genSelect.ids.delete(sid); else genSelect.ids.add(sid);
+        cardSel.classList.toggle('sel', genSelect.ids.has(sid));
+        updateBulkBar();
+        return;
+      }
+    }
     var ac = t.closest('[data-asset]'); if (ac && !t.closest('button')) { openAssetModal(ac.getAttribute('data-asset')); return; }
     var assetKindBtn = t.closest('[data-asset-kind]'); if (assetKindBtn) { assetsState.kind = assetKindBtn.getAttribute('data-asset-kind'); renderAssets(); return; }
     if (t.closest('[data-asset-clear]')) { assetsState.kind = 'all'; assetsState.query = ''; renderAssets(); return; }
@@ -4789,7 +4903,7 @@
       var token = tokEl ? tokEl.value.trim() : '';
       if (!token) { toast('err', 'Token required', 'Paste the access token first.'); if (tokEl) tokEl.focus(); return; }
       var cargs = { platform: pf, label: val('soc-label-' + pf) || null, access_token: token };
-      if (pf === 'instagram') cargs.user_id = val('soc-user-instagram') || null;
+      if (pf === 'instagram' || pf === 'bluesky') cargs.user_id = val('soc-user-' + pf) || null;
       setBusy(socConn, true, 'Connecting…');
       invoke('social.connect', cargs).then(function (r) { return handleInvokeResult(r, { capability: 'social.connect', args: cargs, successTitle: 'Account connected' }); }).then(function (res) {
         setBusy(socConn, false, 'Connect');
@@ -4807,6 +4921,44 @@
         if (res && res.outcome) renderProviders();
         else if (res && res.error) toast('err', 'Could not disconnect', res.error);
       }).catch(function (e) { setBusy(socDisc, false, 'Disconnect'); toast('err', 'Could not disconnect', e.message || String(e)); });
+      return;
+    }
+    var tglSel = t.closest('[data-action="toggle-gen-select"]');
+    if (tglSel) {
+      genSelect.on = !genSelect.on;
+      if (!genSelect.on) { genSelect.ids.clear(); var g1 = document.querySelectorAll('.gen-card.sel'); g1.forEach(function (c) { c.classList.remove('sel'); }); }
+      var gEl = document.querySelector('#gen-grid'); if (gEl) gEl.classList.toggle('selecting', genSelect.on);
+      var lbl = tglSel.querySelector('.lbl'); if (lbl) lbl.textContent = genSelect.on ? 'Done' : 'Select';
+      updateBulkBar();
+      return;
+    }
+    var bulkClear = t.closest('[data-bulk-clear]');
+    if (bulkClear) {
+      genSelect.ids.clear();
+      document.querySelectorAll('.gen-card.sel').forEach(function (c) { c.classList.remove('sel'); });
+      updateBulkBar();
+      return;
+    }
+    if (t.closest('[data-bulk-go]')) { openBulkDialog(); return; }
+    var postsStats = t.closest('[data-posts-stats]');
+    if (postsStats) {
+      setBusy(postsStats, true, 'Refreshing…');
+      invoke('social.stats', {}).then(function (r) { return handleInvokeResult(r, { successTitle: 'Stats refreshed' }); }).then(function (res) {
+        setBusy(postsStats, false, 'Refresh stats');
+        if (res && res.outcome) renderPosts();
+        else if (res && res.error) toast('err', 'Could not refresh stats', res.error);
+      }).catch(function (e) { setBusy(postsStats, false, 'Refresh stats'); toast('err', 'Could not refresh stats', e.message || String(e)); });
+      return;
+    }
+    var postRetry = t.closest('[data-post-retry]');
+    if (postRetry) {
+      var rtargs = { id: postRetry.getAttribute('data-post-retry') };
+      setBusy(postRetry, true, 'Retrying…');
+      invoke('social.retry_post', rtargs, { key: newIdemKey() }).then(function (r) { return handleInvokeResult(r, { capability: 'social.retry_post', args: rtargs, successTitle: 'Retried' }); }).then(function (res) {
+        setBusy(postRetry, false, 'Retry');
+        if (res && res.outcome) renderPosts();
+        else if (res && res.error) toast('err', 'Retry failed', res.error);
+      }).catch(function (e) { setBusy(postRetry, false, 'Retry'); toast('err', 'Retry failed', e.message || String(e)); });
       return;
     }
     var postCancel = t.closest('[data-post-cancel]');

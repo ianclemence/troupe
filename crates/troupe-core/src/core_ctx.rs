@@ -189,6 +189,32 @@ impl Http {
         }
     }
 
+    /// POST raw bytes with an explicit content type (e.g. AT Protocol blob uploads).
+    pub fn post_raw(
+        &self,
+        url: &str,
+        token: Option<&str>,
+        body: &[u8],
+        content_type: &str,
+    ) -> std::result::Result<(u16, Value), String> {
+        let mut req = self.agent.post(url).set("Content-Type", content_type);
+        if let Some(t) = token {
+            req = req.set("Authorization", &format!("Bearer {t}"));
+        }
+        match req.send_bytes(body) {
+            Ok(resp) => {
+                let status = resp.status();
+                let text = resp.into_string().map_err(|e| e.to_string())?;
+                Ok((status, serde_json::from_str(&text).unwrap_or(Value::String(text))))
+            }
+            Err(ureq::Error::Status(code, resp)) => {
+                let body = resp.into_string().unwrap_or_default();
+                Err(format!("HTTP {code}: {body}"))
+            }
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
     /// PUT raw bytes to a URL (resumable upload steps).
     pub fn put_bytes(
         &self,

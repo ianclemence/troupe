@@ -144,3 +144,141 @@ fn visibility_is_normalized_per_platform() {
     assert!(troupe_persona::social::normalize_visibility("youtube", "friends").is_err());
     assert!(troupe_persona::social::normalize_visibility("tiktok", "everywhere").is_err());
 }
+
+#[test]
+fn retrying_a_failed_post_reruns_it_and_records_the_new_failure_local() {
+    let reg = registry();
+    let dir = tempfile::tempdir().unwrap();
+    let c = ctx(dir.path());
+    c.store.upsert_scheduled_post(&json!({
+        "id": "post_retry", "platform": "tiktok", "account_id": "tiktok:9", "account_label": "Gone",
+        "file": "/nonexistent/clip.mp4", "caption": "x", "visibility": "public",
+        "publish_at": "2000-01-01T00:00:00Z", "status": "failed", "error": "earlier failure",
+    })).unwrap();
+    let out = reg
+        .dispatch(
+            &c,
+            &InvokeRequest::new("social.retry_post").args(json!({"id": "post_retry"})).idempotency_key("retry-1"),
+            Approval::Granted,
+        )
+        .unwrap()
+        .outcome
+        .unwrap()
+        .data;
+    assert_eq!(out["result"]["status"], "failed");
+    let row = c.store.get_scheduled_post("post_retry").unwrap().unwrap();
+    assert_eq!(row["status"], "failed");
+    assert!(row["error"].as_str().unwrap().contains("no connected"), "{row}");
+
+    // Retrying a non-failed post conflicts instead of double-posting.
+    c.store.set_scheduled_post_status("post_retry", "posted", Some("abc"), None, None).unwrap();
+    let err = reg
+        .dispatch(
+            &c,
+            &InvokeRequest::new("social.retry_post").args(json!({"id": "post_retry"})).idempotency_key("retry-2"),
+            Approval::Granted,
+        )
+        .unwrap_err();
+    assert_eq!(err.code(), "conflict");
+}
+
+#[test]
+fn stats_with_no_posted_rows_is_empty_and_bluesky_connects() {
+    std::env::remove_var("BLUESKY_APP_PASSWORD");
+    std::env::remove_var("BLUESKY_HANDLE");
+    let reg = registry();
+    let dir = tempfile::tempdir().unwrap();
+    let c = ctx(dir.path());
+    let st = call(&reg, &c, "social.stats", json!({}));
+    assert_eq!(st["posts"].as_array().unwrap().len(), 0);
+
+    let out = call(&reg, &c, "social.connect", json!({"platform": "bluesky", "label": "alice.bsky.social", "access_token": "app-pass-1234", "user_id": "alice.bsky.social"}));
+    assert_eq!(out["account"]["platform"], "bluesky");
+    assert_eq!(out["account"]["user_id"], "alice.bsky.social");
+    assert!(!serde_json::to_string(&out).unwrap().contains("app-pass-1234"));
+    let status = call(&reg, &c, "social.status", json!({}));
+    let bs = status["platforms"].as_array().unwrap().iter().find(|p| p["platform"] == "bluesky").unwrap();
+    assert_eq!(bs["configured"], true, "{status}");
+    assert_eq!(troupe_persona::social::normalize_visibility("bluesky", "public").unwrap(), "public");
+}
+
+#[test]
+fn bulk_scheduling_queues_every_item_spaced_by_the_interval() {
+    let reg = registry();
+    let dir = tempfile::tempdir().unwrap();
+    let c = ctx(dir.path());
+    std::fs::create_dir_all(c.paths.outputs()).unwrap();
+    let mut files = Vec::new();
+    for i in 0..3 {
+        let f = c.paths.outputs().join(format!("clip_{i}.mp4"));
+        std::fs::write(&f, b"fake mp4").unwrap();
+        files.push(f.to_string_lossy().to_string());
+    }
+    call(&reg, &c, "social.connect", json!({"platform": "youtube", "access_token": "yt_token_abcdef0123"}));
+    let start = (chrono::Utc::now() + chrono::Duration::hours(3)).to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let out = reg
+        .dispatch(
+            &c,
+            &InvokeRequest::new("social.schedule_batch")
+                .args(json!({
+                    "items": files.iter().map(|f| json!({"file": f, "caption": "bulk"})).collect::<Vec<_>>(),
+                    "accounts": [{"platform": "youtube", "account_id": "youtube:1"}],
+                    "schedule_at": start, "interval_seconds": 3600,
+                }))
+                .idempotency_key("bulk-1"),
+            Approval::Granted,
+        )
+        .unwrap()
+        .outcome
+        .unwrap()
+        .data;
+    assert_eq!(out["scheduled"].as_array().unwrap().len(), 3, "{out}");
+    let rows = c.store.list_scheduled_posts(10).unwrap();
+    assert_eq!(rows.len(), 3);
+    let t0 = rows.iter().find(|r| r["id"] == out["scheduled"][0]["id"]).unwrap()["publish_at"].as_str().unwrap().to_string();
+    let t2 = rows.iter().find(|r| r["id"] == out["scheduled"][2]["id"]).unwrap()["publish_at"].as_str().unwrap().to_string();
+    let p = |s: &str| chrono::DateTime::parse_from_rfc3339(s).unwrap().timestamp();
+    assert_eq!(p(&t2) - p(&t0), 7200, "third item lands two intervals after the first: {t0} -> {t2}");
+}
+
+#[test]
+fn carousel_on_a_video_platform_fails_cleanly_without_a_network_call() {
+    let reg = registry();
+    let dir = tempfile::tempdir().unwrap();
+    let c = ctx(dir.path());
+    std::fs::create_dir_all(c.paths.outputs()).unwrap();
+    let a = c.paths.outputs().join("a.mp4");
+    let b = c.paths.outputs().join("b.mp4");
+    std::fs::write(&a, b"x").unwrap();
+    std::fs::write(&b, b"y").unwrap();
+    let out = reg
+        .dispatch(
+            &c,
+            &InvokeRequest::new("social.post")
+                .args(json!({"files": [a.to_string_lossy(), b.to_string_lossy()], "caption": "two", "accounts": [{"platform": "youtube", "account_id": "youtube:9"}]}))
+                .idempotency_key("car-1"),
+            Approval::Granted,
+        )
+        .unwrap()
+        .outcome
+        .unwrap()
+        .data;
+    let results = out["results"].as_array().unwrap();
+    assert_eq!(results[0]["posted"], false);
+    assert!(results[0]["detail"].as_str().unwrap().contains("carousel"), "{results:?}");
+    // And a Bluesky carousel against a gone account fails locally too.
+    let out2 = reg
+        .dispatch(
+            &c,
+            &InvokeRequest::new("social.post")
+                .args(json!({"files": [a.to_string_lossy(), b.to_string_lossy()], "caption": "two", "accounts": [{"platform": "bluesky", "account_id": "bluesky:9"}]}))
+                .idempotency_key("car-2"),
+            Approval::Granted,
+        )
+        .unwrap()
+        .outcome
+        .unwrap()
+        .data;
+    assert_eq!(out2["results"][0]["posted"], false);
+    assert!(out2["results"][0]["detail"].as_str().unwrap().contains("no connected"), "{out2:?}");
+}

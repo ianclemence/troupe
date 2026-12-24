@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.1.3] - 2026-12-24
+
+More of the last mile: a fourth platform, retrying failed posts, and view/like counts.
+
+### Added
+
+- **Bluesky publishing.** Connect with handle + app password in Providers; posts go out via
+  AT Protocol (session, blob upload, video embed) with the usual visibility/approval flow.
+- **Retry failed posts.** Failed rows in Posts get a Retry action (`social.retry_post`,
+  approval-gated, idempotency-key required) that re-runs the post immediately.
+- **Post stats.** `social.stats` refreshes YouTube view/like counts into the post record;
+  the Posts view shows them (and a Refresh stats button). Other platforms show stored
+  counts when a source provides them.
+- **Carousel posts.** `social.post` accepts `files[]`: Instagram carousels (child
+  containers) and Bluesky image posts (up to 4); other platforms fail cleanly with a reason.
+  The Publish dialog can add images to build one.
+- **Bulk scheduling.** Select multiple generations and schedule them in one approval
+  (`social.schedule_batch`), spaced by a chosen interval; the tick publishes each when due.
+- **Richer analytics.** Stats now also cover TikTok (video:list counts), Instagram
+  (insights reach/likes), and Bluesky (likes), stored on the post record.
+
+### Fixed
+
+- Existing databases now migrate to schema v6 (stats columns) — the v5 bump ensures the
+  migration actually runs on 0.1.x databases instead of being skipped by the version gate.
+
 ## [0.1.2] - 2026-12-24
 
 The last mile: connected accounts, posting, scheduling, and a content manager — Post Bridge-style
