@@ -32,8 +32,9 @@
   aside.toc::-webkit-scrollbar { width:8px; } aside.toc::-webkit-scrollbar-thumb { background:var(--line-strong); border-radius:4px; }
   .brand { display:flex; align-items:center; gap:9px; font-weight:700; font-size:16px; letter-spacing:-.02em; color:var(--fg); text-decoration:none; margin-bottom:26px; }
   .brand svg { color:var(--accent); flex:none; }
-  .toc h4 { margin:0 0 8px; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
-  .toc nav a { display:block; padding:5px 10px; margin:0 -10px; border-radius:8px; color:var(--muted); text-decoration:none; font-size:13.5px; line-height:1.45; transition:background .15s var(--ease-out), color .15s var(--ease-out); }
+  .toc h4 { margin:26px 0 7px; font-size:10.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#63636d; }
+  .toc > nav > h4:first-child { margin-top:2px; }
+  .toc nav a { display:block; padding:5px 10px; margin:0 -10px; border-radius:8px; color:#b9b9c2; text-decoration:none; font-size:13.5px; line-height:1.45; transition:background .15s var(--ease-out), color .15s var(--ease-out); }
   .toc nav a:hover { color:var(--fg); background:rgba(255,255,255,.05); }
   .toc nav a.on { color:var(--fg); background:rgba(255,255,255,.08); font-weight:600; }
   .toc .pages { margin-top:30px; padding-top:20px; border-top:1px solid var(--line); }
@@ -132,34 +133,78 @@
     body { background:#fff; color:#111; }
     .shell { display:block; } main { padding:0; } .doc p, .doc li { color:#222; }
   }
+
+  /* Laravel-style three-column docs layout */
+  .docs-top { position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:14px; height:56px; padding:0 24px; border-bottom:1px solid var(--line); background:rgba(8,8,10,.82); backdrop-filter:blur(16px) saturate(160%); -webkit-backdrop-filter:blur(16px) saturate(160%); }
+  .docs-top .brand { display:inline-flex; align-items:center; gap:9px; height:56px; line-height:1; font-weight:700; font-size:16px; letter-spacing:-.02em; color:var(--fg); text-decoration:none; }
+  .docs-top .brand svg { display:block; flex:none; }
+  .docs-top .brand svg { color:var(--fg); flex:none; }
+  .docs-top .docs-crumb { color:var(--dim); font-size:13.5px; border-left:1px solid var(--line); padding-left:14px; }
+  .docs-top .version-pill { font-size:12px; font-weight:600; color:var(--muted); background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:3px 10px; }
+  .docs-top .grow-spacer { flex:1; }
+  .docs-top .top-link { color:var(--muted); text-decoration:none; font-size:13.5px; font-weight:500; padding:7px 10px; border-radius:8px; }
+  .docs-top .top-link:hover { color:var(--fg); background:rgba(255,255,255,.06); }
+  .shell { grid-template-columns:252px minmax(0,1fr) 232px; max-width:1400px; }
+  aside.toc { top:56px; height:calc(100vh - 56px); padding:28px 18px 40px 24px; }
+  .toc .pages { margin-top:0; padding-top:0; border-top:0; }
+  .rail { position:sticky; top:56px; height:calc(100vh - 56px); overflow-y:auto; padding:38px 24px 40px 20px; border-left:1px solid var(--line); scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent; }
+  .rail h4 { margin:0 0 10px; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+  .rail nav a { display:block; padding:4px 10px; border-left:2px solid transparent; margin-left:-2px; color:var(--dim); text-decoration:none; font-size:12.5px; line-height:1.5; transition:color .15s var(--ease-out), border-color .15s var(--ease-out); }
+  .rail nav a:hover { color:var(--fg); }
+  .rail nav a.on { color:var(--fg); border-left-color:#fff; font-weight:600; }
+  main { padding-top:44px; }
+  .m-pages { border-top:1px solid var(--line); margin-top:6px; padding-top:8px; }
+  .m-pages h4 { margin:10px 8px 4px; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+  .mermaid { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px; overflow-x:auto; margin:0 0 22px; font-size:13px; }
+  .mermaid svg { max-width:100%; height:auto; display:block; margin:0 auto; }
+  .chart { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 20px 12px; margin:0 0 22px; }
+  .chart svg { width:100%; height:auto; display:block; }
+  @media (max-width: 1280px) {
+    .shell { grid-template-columns:248px minmax(0,1fr); }
+    .rail { display:none; }
+  }
 </style>
 </head>
 <body>
 <div id="progress" aria-hidden="true"></div>
+<header class="docs-top">
+  <a class="brand" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>troupe</a>
+  <span class="docs-crumb">Docs</span>
+  <span class="version-pill" id="doc-version">Guide</span>
+  <span class="grow-spacer"></span>
+  <a class="top-link" href="/guide/reference">Reference</a>
+  <a class="top-link" href="/">Open troupe</a>
+</header>
 <div class="shell">
   <aside class="toc">
-    <a class="brand" href="/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>troupe</a>
-    <h4>On this page</h4>
-    <nav id="toc-nav" aria-label="Table of contents"></nav>
-    <div class="pages">
-      <h4>All pages</h4>
-      <nav id="pages-nav" aria-label="All guide pages"></nav>
-    </div>
+    <nav id="pages-nav" aria-label="Documentation"></nav>
     <a class="back" href="/">&larr; Back to troupe</a>
   </aside>
   <main>
     <details class="toc-mobile" id="toc-mobile">
       <summary><span>On this page</span><span aria-hidden="true">&#9662;</span></summary>
       <nav id="toc-nav-mobile" aria-label="Table of contents"></nav>
+      <nav id="pages-nav-mobile" class="m-pages" aria-label="All guide pages"></nav>
     </details>
     <article class="doc" id="doc"></article>
-    <div class="foot"><span>troupe guide</span><span><a href="/guide">Guide</a> &middot; <a href="/guide/reference">Reference</a> &middot; <a href="/">Open troupe</a></span></div>
+    <div class="foot"><span>troupe docs</span><span><a href="/guide">Guide</a> &middot; <a href="/guide/reference">Reference</a> &middot; <a href="/">Open troupe</a></span></div>
   </main>
+  <aside class="rail">
+    <h4>On this page</h4>
+    <nav id="toc-nav" aria-label="Table of contents"></nav>
+  </aside>
 </div>
 <script>
 (function () {
   var M = __GUIDE__;
-  var DOCS = [['guide','Guide'],['automation','Automation'],['mini-studio','Mini studio'],['projects','Projects & series'],['hooks','Hooks'],['reference','Reference'],['architecture','Architecture'],['mcp','MCP & agents'],['browser','Browser'],['skills','Skills']];
+  var DOC_GROUPS = [
+    ['Getting started', [['guide', 'Guide']]],
+    ['Publishing', [['social', 'Social accounts']]],
+    ['Studio', [['mini-studio', 'Mini studio'], ['projects', 'Projects & series'], ['hooks', 'Hooks']]],
+    ['Reference', [['reference', 'Reference'], ['architecture', 'Architecture'], ['automation', 'Automation'], ['mcp', 'MCP & agents'], ['browser', 'Browser'], ['skills', 'Skills']]],
+  ];
+  var DOCS = [];
+  DOC_GROUPS.forEach(function (g) { g[1].forEach(function (d) { DOCS.push(d); }); });
   var here = (location.pathname.replace(/^\/guide\/?/, '').replace(/\.md$/, '') || 'guide');
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -205,6 +250,33 @@
     check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
   };
 
+  function renderChart(spec) {
+    var labels = (spec.labels || []).map(String), values = (spec.values || []).map(function (v) { return +v || 0; });
+    if (!labels.length || labels.length !== values.length) return '';
+    var W = 640, H = 260, L = 46, R = 16, T = spec.title ? 34 : 16, B = 36;
+    var max = spec.max ? +spec.max : Math.max.apply(null, values.concat([1]));
+    var unit = spec.unit ? String(spec.unit) : '';
+    var slot = (W - L - R) / values.length;
+    var bw = Math.min(64, slot * 0.6);
+    var y = function (v) { return T + (H - T - B) * (1 - v / max); };
+    var parts = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(spec.title || 'chart') + '">'];
+    if (spec.title) parts.push('<text x="' + L + '" y="20" fill="#f5f5f4" font-size="14" font-weight="600">' + esc(spec.title) + '</text>');
+    for (var g = 0; g <= 4; g++) {
+      var gy = y(max * g / 4);
+      parts.push('<line x1="' + L + '" y1="' + gy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + gy.toFixed(1) + '" stroke="rgba(255,255,255,.09)"/>');
+      parts.push('<text x="' + (L - 8) + '" y="' + (gy + 4).toFixed(1) + '" fill="#8a8a94" font-size="11" text-anchor="end">' + esc(unit + (max * g / 4)) + '</text>');
+    }
+    values.forEach(function (v, idx) {
+      var cx = L + slot * idx + slot / 2;
+      var by = y(v);
+      parts.push('<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, H - B - by).toFixed(1) + '" rx="5" fill="rgba(255,255,255,.88)"/>');
+      parts.push('<text x="' + cx.toFixed(1) + '" y="' + Math.max(12, by - 7).toFixed(1) + '" fill="#e4e4e7" font-size="12" font-weight="600" text-anchor="middle">' + esc(unit + v) + '</text>');
+      parts.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 12) + '" fill="#8a8a94" font-size="11.5" text-anchor="middle">' + esc(labels[idx]) + '</text>');
+    });
+    parts.push('</svg>');
+    return '<figure class="chart">' + parts.join('') + (spec.caption ? '<figcaption>' + esc(spec.caption) + '</figcaption>' : '') + '</figure>';
+  }
+
   function renderList(lines, i, indent) {
     var first = lines[i].match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
     var ordered = /\d/.test(first[2]);
@@ -244,7 +316,7 @@
     return { html: '<' + tag + cls + '>' + items.join('') + '</' + tag + '>', next: i };
   }
 
-  var lines = M.replace(/\r\n?/g, '\n').split('\n'), out = [], i = 0, seen = {}, toc = [];
+  var lines = M.replace(/\r\n?/g, '\n').split('\n'), out = [], i = 0, seen = {}, toc = [], hasMermaid = false;
   while (i < lines.length) {
     var l = lines[i];
     var fence = l.match(/^```\s*([^\s`]*)\s*$/);
@@ -252,6 +324,12 @@
       var lang = fence[1] || 'text', code = []; i++;
       while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]);
       i++;
+      if (lang === 'mermaid') { hasMermaid = true; out.push('<pre class="mermaid">' + esc(code.join('\n')) + '</pre>'); continue; }
+      if (lang === 'chart') {
+        var chartHtml = '';
+        try { chartHtml = renderChart(JSON.parse(code.join('\n'))); } catch (e) { chartHtml = ''; }
+        if (chartHtml) { out.push(chartHtml); continue; }
+      }
       var idx = codeStore.push(code.join('\n')) - 1;
       out.push('<div class="codeblock"><div class="code-head"><span class="code-lang">' + esc(lang) + '</span><button type="button" class="copy-btn" data-copy="' + idx + '">' + ICONS.copy + 'Copy</button></div><pre><code>' + esc(code.join('\n')) + '</code></pre></div>');
       continue;
@@ -304,8 +382,26 @@
   var tocHtml = toc.map(function (t) { return '<a href="#' + t.id + '" data-toc="' + t.id + '">' + esc(t.text) + '</a>'; }).join('');
   var tn = document.getElementById('toc-nav'); if (tn) tn.innerHTML = tocHtml;
   var tm2 = document.getElementById('toc-nav-mobile'); if (tm2) tm2.innerHTML = tocHtml;
+  var pagesHtml = DOC_GROUPS.map(function (g) {
+    return '<h4>' + esc(g[0]) + '</h4>' + g[1].map(function (d) { return '<a href="' + (d[0] === 'guide' ? '/guide' : '/guide/' + d[0]) + '"' + (d[0] === here ? ' class="current"' : '') + '>' + d[1] + '</a>'; }).join('');
+  }).join('');
   var pn = document.getElementById('pages-nav');
-  if (pn) pn.innerHTML = DOCS.map(function (d) { return '<a href="' + (d[0] === 'guide' ? '/guide' : '/guide/' + d[0]) + '"' + (d[0] === here ? ' class="current"' : '') + '>' + d[1] + '</a>'; }).join('');
+  if (pn) pn.innerHTML = pagesHtml;
+  var pm = document.getElementById('pages-nav-mobile');
+  if (pm) pm.innerHTML = pagesHtml;
+  var vp = document.getElementById('doc-version');
+  if (vp) { var cur = DOCS.filter(function (d) { return d[0] === here; })[0]; vp.textContent = cur ? cur[1] : 'Guide'; }
+  if (hasMermaid) {
+    var sc = document.createElement('script');
+    sc.src = '/guide-assets/mermaid.min.js';
+    sc.onload = function () {
+      try {
+        mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict', themeVariables: { background: '#121214', primaryColor: '#17171c', primaryBorderColor: 'rgba(255,255,255,.25)', primaryTextColor: '#f5f5f4', lineColor: 'rgba(255,255,255,.5)', textColor: '#e4e4e7', fontFamily: 'Inter, system-ui, sans-serif' } });
+        mermaid.run({ querySelector: '.mermaid' });
+      } catch (e) {}
+    };
+    document.head.appendChild(sc);
+  }
 
   // Scroll-spy + reading progress
   var links = Array.prototype.slice.call(document.querySelectorAll('[data-toc]'));

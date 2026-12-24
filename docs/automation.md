@@ -20,6 +20,21 @@ The director does not spend anything to decide. The estimate in the run's metada
 - **`plan_first`** (the default). The order for the next piece of work is queued as a `production.produce` approval. The run stops in `waiting_for_approval` with a token; you press **Review** on the bar at the bottom right, check the plan and approve it. Nothing is spent before you approve. There is one waiting plan per automation: when the next run is due and the old plan was never approved, the old token is marked `superseded` and a fresh plan replaces it, so approvals never pile up for work the director has moved past.
 - **`go`**. The director runs `production.produce` at once and reports what it produced. It spends without anyone in the loop, so `go` requires a positive `budget_usd` and also has a hard ceiling: one automation spends at most `min(budget_usd, $2.00)` of its own runs per UTC day. Every limit below still applies. Publishing is never automatic: `studio.publish` stays human-only and must be approved on its own.
 
+```mermaid
+flowchart TD
+  DUE[Schedule due] --> PREV{Previous run still going?}
+  PREV -->|yes| SKIP[Skip] 
+  PREV -->|no| LIM{Daily limit / budget / failures OK?}
+  LIM -->|no| SKIP
+  LIM -->|yes| PLAN[Director picks next task]
+  PLAN --> MODE{Mode}
+  MODE -->|plan_first| WAIT[Plan waits for approval]
+  MODE -->|go| RUN[Produce + render]
+  RUN --> OK{Within budget?}
+  OK -->|yes| DONE[Recorded + reported]
+  OK -->|no| PAUSE[Next run skipped by budget limit]
+```
+
 ## Limits
 
 The director checks four limits before anything starts. Each limit check is skipped only when `automation.run_now` is called with `respect_limits: false`.

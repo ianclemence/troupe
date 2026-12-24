@@ -36,6 +36,7 @@ pub const WEB_APP: &str = include_str!("../web/index.html");
 /// The complete written guide, served at /guide as plain text.
 pub const GUIDE: &str = include_str!("../../../docs/guide.md");
 pub const GUIDE_APP: &str = include_str!("../web/guide.html");
+const MERMAID_JS: &[u8] = include_bytes!("../web/mermaid.min.js");
 
 /// Shared state for every handler.
 pub struct AppState {
@@ -101,6 +102,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/", get(index))
         .route("/guide", get(guide_page))
         .route("/fonts/InterVariable.woff2", get(font_inter))
+        .route("/guide-assets/mermaid.min.js", get(mermaid_js))
         .route("/guide/:name", get(guide_doc))
         .route("/api/session", get(api_session))
         .route("/api/capabilities", get(api_capabilities))
@@ -247,9 +249,20 @@ async fn guide_doc(Path(name): Path<String>) -> Response {
         "projects" => include_str!("../../../docs/projects.md"),
         "reference" => include_str!("../../../docs/reference.md"),
         "skills" => include_str!("../../../docs/skills.md"),
+        "social" => include_str!("../../../docs/social.md"),
         _ => return (StatusCode::NOT_FOUND, "no such guide page").into_response(),
     };
     axum::response::Html(GUIDE_APP.replace("__GUIDE__", &serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into()))).into_response()
+}
+
+async fn mermaid_js() -> impl IntoResponse {
+    (
+        [
+            (axum::http::header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+            (axum::http::header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+        ],
+        MERMAID_JS,
+    )
 }
 
 async fn font_inter() -> impl IntoResponse {

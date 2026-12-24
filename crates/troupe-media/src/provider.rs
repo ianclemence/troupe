@@ -93,15 +93,6 @@ fn status_data(ctx: &Ctx) -> Value {
     json!({
         "providers": [
             {
-                "id": "openrouter",
-                "configured": source != "none",
-                "key_source": source,
-                "key_hint": mask_key(ctx.settings.api_key()),
-                "origin": ctx.settings.openrouter_origin,
-                "roles": ["text", "image", "video", "speech"],
-                "note": "One key drives media.text/image/video/speech and the creative tools.",
-            },
-            {
                 "id": "beatapi",
                 "configured": beatapi_configured(ctx),
                 "key_source": beatapi_source(ctx),
@@ -109,6 +100,15 @@ fn status_data(ctx: &Ctx) -> Value {
                 "base_url": ctx.settings.beatapi_base_url.clone().unwrap_or_else(|| "https://api.beatapi.io".into()),
                 "roles": ["talking_anchor"],
                 "note": "Only used by the mini-studio packs when talking_anchor.provider is beatapi.",
+            },
+            {
+                "id": "openrouter",
+                "configured": source != "none",
+                "key_source": source,
+                "key_hint": mask_key(ctx.settings.api_key()),
+                "origin": ctx.settings.openrouter_origin,
+                "roles": ["text", "image", "video", "speech"],
+                "note": "One key drives media.text/image/video/speech and the creative tools.",
             },
         ],
         "assignments": assignments(ctx),

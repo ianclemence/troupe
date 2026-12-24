@@ -105,7 +105,7 @@ pub fn route_beat(ctx: &Ctx, character: &Character, script: &Script, beat: &Beat
     match beat.kind.as_str() {
         "talking_anchor" => {
             let cfg = providers.get("talking_anchor").cloned().unwrap_or_else(|| json!({}));
-            let provider = cfg.get("provider").and_then(Value::as_str).unwrap_or("openrouter").to_string();
+            let provider = cfg.get("provider").and_then(Value::as_str).unwrap_or("beatapi").to_string();
             let char_model = defaults.get("video_model").and_then(Value::as_str).unwrap_or("");
             let char_provider = defaults.get("video_provider").and_then(Value::as_str).unwrap_or("");
             // The router is config-driven: the config's model wins; otherwise the
@@ -369,7 +369,9 @@ mod tests {
         let c = margo();
         let r = route_beat(&ctx, &c, &s, &s.beats[0], None).unwrap();
         assert_eq!(r["render"], "anchor_video");
-        assert_eq!(r["provider"], "openrouter");
+        // BeatAPI is the default talking-anchor provider when no config overrides it.
+        assert_eq!(r["provider"], "beatapi");
+        assert_eq!(r["model"], crate::beatapi::VIDEO_MODEL);
         assert!(r["seconds"].as_f64().unwrap() == 4.0);
         assert!(r["estimated_usd"].as_f64().unwrap() > 0.0);
     }

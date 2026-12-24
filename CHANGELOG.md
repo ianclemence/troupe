@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.1.5] - 2026-12-24
+
+Guide and studio polish round, from screenshot review.
+
+### Added
+
+- **Laravel-style documentation layout.** Three columns: grouped docs tree on the left,
+  content centre, sticky "On this page" rail on the right; slim docs header with version
+  pill; mobile contents menu. Flat `.md` files per page, served at `/guide/<name>` —
+  the same convention as the Laravel docs source.
+- **Mermaid and charts in docs.** Fenced `mermaid` blocks render as themed diagrams
+  (self-hosted, loaded only on pages that use them), and fenced `chart` JSON blocks render
+  as bar charts. Diagrams added to the guide pipeline, automation flow, and the
+  architecture wiring overview; an example spend chart in the guide's Cost section.
+- **Social accounts page.** Account management moves out of Providers to its own page
+  (sidebar + phone More), with a pointer card left in Providers. New
+  [Social accounts & publishing](social.md) doc page covering connecting, publishing,
+  scheduling, the Posts manager, and analytics.
+
+### Changed
+
+- **BeatAPI is the default provider.** It is listed first everywhere (Providers page,
+  provider status), the talking-anchor router falls back to BeatAPI when no config
+  overrides it, and the guide's provider section leads with it. OpenRouter still powers
+  text, image, speech, and generated video.
+- **Character sheet form fixed.** The reference-image field was squeezed into a
+  half-row column and its buttons spilled outside the card on desktop; fields are now
+  Tier|Aspect, Resolution|Model, then a full-width reference row.
+- **Composer focus border removed.** The textarea no longer gets a square white focus
+  rectangle and the composer border no longer changes on focus.
+
 ## [0.1.4] - 2026-12-24
 
 Last-mile hardening from live verification against real platform data.

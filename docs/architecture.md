@@ -54,6 +54,30 @@ lives in the CLI crate; keep the two lists in step when a crate is added.
 Bootstrap also seeds the shipped character packs, scripts and config into the troupe home on
 first run, never overwriting existing files.
 
+## How everything is wired
+
+Every surface — the web page, the desktop window, the terminal UI, the CLI,
+and an agent over MCP — calls the same registry. The registry is the only
+path to a side effect; storage and providers sit behind it.
+
+```mermaid
+flowchart TD
+  WEB[Web app / desktop window] --> SRV[troupe-server]
+  CLI[troupe CLI] --> REG
+  MCP[Agent via MCP] --> REG
+  SRV --> REG[Registry dispatch]
+  REG -->|plan + approval gate| APP{Approved?}
+  APP -->|no| Q[Queued token in store]
+  APP -->|yes| CAP[Capability handler]
+  CAP --> DB[(SQLite store)]
+  CAP --> OR[OpenRouter]
+  CAP --> BA[BeatAPI]
+  CAP --> SOC[Social platforms]
+  CAP --> FF[ffmpeg on this machine]
+  SRV --> TICK[30s tick: automations + scheduled posts]
+  TICK --> REG
+```
+
 ## The capability
 
 A capability is a struct, not a function pointer and not a document. The fields

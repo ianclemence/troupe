@@ -1048,7 +1048,10 @@
 
   /* Composer: prompt-first, borderless text controls, model as plain text */
   .composer { border-radius:24px; border:1px solid rgba(255,255,255,.1); background:linear-gradient(180deg,#17171c,#111114); box-shadow:0 30px 70px -30px rgba(0,0,0,.85); padding:6px; }
-  .composer:focus-within { border-color:rgba(255,255,255,.22); box-shadow:0 30px 70px -30px rgba(0,0,0,.85); }
+  .composer:focus-within { border-color:rgba(255,255,255,.1); box-shadow:0 30px 70px -30px rgba(0,0,0,.85); }
+  .prompt:focus-visible { box-shadow:none; }
+  .media-field { min-width:0; flex-wrap:wrap; }
+  .media-controls { min-width:0; }
   .mode-tabs { margin:2px 2px 0; padding:3px; background:rgba(255,255,255,.04); }
   .mode-tab { height:30px; font-size:12.5px; }
   .mode-tab.on { background:rgba(255,255,255,.12); box-shadow:none; color:#fff; }
@@ -1964,6 +1967,7 @@
       html += navItem('cast', 'Scripts & clips', 'clapper');
       html += navItem('favorites', 'Favorites', 'star');
       html += navItem('posts', 'Posts', 'send');
+      html += navItem('social-accounts', 'Social accounts', 'share2');
       html += '<div class="section-label"><button type="button" data-action="toggle-tools" aria-expanded="' + (SIDEBAR_TOOLS_OPEN ? 'true' : 'false') + '"><span class="chev">' + icon('chevRight', 11) + '</span>Tools</button></div>';
       html += '<div class="studio-list' + (SIDEBAR_TOOLS_OPEN ? '' : ' collapsed') + '">';
       STUDIOS.forEach(function (st) {
@@ -2016,7 +2020,7 @@
     var l = state.ledger || {}; var total = num(l.total_usd, 0), cap = num(l.cap_usd, 0);
     var row = function (view, label, ic) { return '<button type="button" class="nav-item' + (state.view === view ? ' active' : '') + '" data-nav="' + view + '"><span class="ic">' + icon(ic, 18) + '</span><span class="text">' + esc(label) + '</span></button>'; };
     var html = '<div class="sheet-handle"></div>' +
-      row('elements', 'Characters', 'users') + row('cast', 'Scripts & clips', 'film') + row('favorites', 'Favorites', 'star') + row('posts', 'Posts', 'send') + row('providers', 'Providers', 'server') +
+      row('elements', 'Characters', 'users') + row('cast', 'Scripts & clips', 'film') + row('favorites', 'Favorites', 'star') + row('posts', 'Posts', 'send') + row('social-accounts', 'Social accounts', 'share2') + row('providers', 'Providers', 'server') +
       '<div class="sheet-title">Tools</div><div class="sheet-tools">' + STUDIOS.map(function (st) { return row(st[0], st[1], st[2]); }).join('') + '</div>' +
       '<div class="sheet-title">Spend</div><div class="card pad" style="display:flex;justify-content:space-between;align-items:center"><span class="muted">$' + total.toFixed(2) + ' of $' + cap.toFixed(2) + '</span><a class="btn sm" href="/guide" target="_blank" rel="noopener">' + icon('book', 13) + 'Guide</a></div>' +
       '<button type="button" class="btn wide" style="margin-top:12px" data-action="close-sheet">Done</button>';
@@ -2102,7 +2106,7 @@
   function viewTitle() {
     var v = state.view;
     if (STUDIO_LABELS[v]) return STUDIO_LABELS[v];
-    var map = { home: 'Home', generations: 'Generations', assets: 'Assets', elements: 'Characters', favorites: 'Favorites', posts: 'Posts', projects: 'Projects', project: 'Project', spend: 'Spend', pricing: 'Spend', cast: 'Scripts & clips', providers: 'Providers' };
+    var map = { home: 'Home', generations: 'Generations', assets: 'Assets', elements: 'Characters', favorites: 'Favorites', posts: 'Posts', 'social-accounts': 'Social accounts', projects: 'Projects', project: 'Project', spend: 'Spend', pricing: 'Spend', cast: 'Scripts & clips', providers: 'Providers' };
     return map[v] || 'Home';
   }
   function syncViewTitle() {
@@ -2798,7 +2802,7 @@
         var sc = el.querySelector('#pub-sched'), when = el.querySelector('#pub-when'), goBtn = el.querySelector('[data-pub-go]');
         if (sc && when) sc.addEventListener('change', function () { when.disabled = !sc.checked; if (goBtn) goBtn.querySelector('.lbl').textContent = sc.checked ? 'Schedule post' : 'Post now'; });
         var pv = el.querySelector('[data-pub-providers]');
-        if (pv) pv.addEventListener('click', function () { entry2.close(); go('providers'); });
+        if (pv) pv.addEventListener('click', function () { entry2.close(); go('social-accounts'); });
         if (goBtn) goBtn.addEventListener('click', async function () {
           var sel = Array.prototype.slice.call(el.querySelectorAll('.pub-acct:checked')).map(function (c) { return options[+c.getAttribute('value')]; });
           if (!sel.length) { toast('err', 'Pick at least one account', 'Tick an account to post to.'); return; }
@@ -3678,9 +3682,9 @@
   function studioInfluencer() {
     var form = '<form id="influencer-form" autocomplete="off">' +
       field('Brief', textareaEl('inf-brief', 'rows="3" placeholder="Maya, 27, skincare creator — warm, sun-freckled, curly auburn hair, minimalist style"'), 'who is this character?') +
-      '<div class="field-row">' + field('Tier', selectEl('inf-tier', [['normal', 'Normal'], ['bold', 'Bold']]), 'sheet mood') + mediaField('inf-ref', 'Reference image', 'optional, for identity', '') + '</div>' +
-      '<div class="field-row">' + field('Aspect ratio', selectEl('inf-aspect', [['16:9', '16:9 (sheet)'], ['1:1', '1:1'], ['9:16', '9:16'], ['4:5', '4:5']])) + field('Resolution', selectEl('inf-res', [['2K', '2K'], ['1K', '1K'], ['4K', '4K']])) + '</div>' +
-      modelField('inf-model', 'image', '') +
+      '<div class="field-row">' + field('Tier', selectEl('inf-tier', [['normal', 'Normal'], ['bold', 'Bold']]), 'sheet mood') + field('Aspect ratio', selectEl('inf-aspect', [['16:9', '16:9 (sheet)'], ['1:1', '1:1'], ['9:16', '9:16'], ['4:5', '4:5']])) + '</div>' +
+      '<div class="field-row">' + field('Resolution', selectEl('inf-res', [['2K', '2K'], ['1K', '1K'], ['4K', '4K']])) + modelField('inf-model', 'image', '') + '</div>' +
+      mediaField('inf-ref', 'Reference image', 'optional, for identity', '') +
       '<div class="form-actions">' + btnHtml('Generate character sheet', 'primary', 'data-inf-go="1"', 'sparkles') + '<span class="form-note">One 16:9 image by default: full body + close-up portrait on a clean studio background.</span></div>' +
       '</form>';
     return {
@@ -4564,6 +4568,39 @@
   function providerLink(href, label, ic) {
     return '<a class="btn sm" href="' + esc(href) + '" target="_blank" rel="noopener" style="text-decoration:none">' + icon(ic || 'arrowRight', 13) + esc(label) + '</a>';
   }
+  function socialAccountsSection(soc) {
+    var html = '';
+    [['tiktok', 'TikTok', 'Your TikTok access token'], ['youtube', 'YouTube', 'Your YouTube Data API token'], ['instagram', 'Instagram', 'Your Graph API token'], ['bluesky', 'Bluesky', 'Your Bluesky app password']].forEach(function (sp) {
+      var pf = (soc.platforms || []).filter(function (x) { return x.platform === sp[0]; })[0] || {};
+      var mine = (soc.accounts || []).filter(function (x) { return x.platform === sp[0]; });
+      html += '<section class="card pad" style="margin-bottom:12px">';
+      html += '<div class="provider-head"><div class="provider-title"><span class="provider-dot ' + (pf.configured ? 'on' : '') + '"></span><h3>' + esc(sp[1]) + '</h3>' + (pf.configured ? '<span class="pill green">Connected</span>' : '<span class="pill">Not connected</span>') + '</div></div>';
+      mine.forEach(function (a) {
+        html += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><b style="font-size:13.5px">' + esc(a.label) + '</b><span class="mono dim" style="font-size:12px">' + esc(a.token_hint || '') + '</span>' + (a.user_id ? '<span class="dim" style="font-size:12px">user ' + esc(a.user_id) + '</span>' : '') + '<span class="grow"></span>' + btnHtml('Disconnect', 'sm', 'data-social-disconnect="' + esc(str(a.id)) + '"', 'x') + '</div>';
+      });
+      if (pf.configured && !mine.length) html += '<p class="form-note" style="margin-top:10px">Connected by environment token.</p>';
+      html += '<div class="provider-field" style="margin-top:12px"><label for="soc-label-' + sp[0] + '">Label <span class="hint">optional, to tell accounts apart</span></label><input class="input" id="soc-label-' + sp[0] + '" placeholder="e.g. Main account"></div>';
+      html += '<div class="provider-field"><label for="soc-token-' + sp[0] + '">' + esc(sp[2]) + '</label><div class="provider-key-row"><input class="input" id="soc-token-' + sp[0] + '" type="password" autocomplete="off" placeholder="paste token">' +
+        ((sp[0] === 'instagram' || sp[0] === 'bluesky') ? '<input class="input" id="soc-user-' + sp[0] + '" placeholder="' + (sp[0] === 'bluesky' ? 'Handle e.g. you.bsky.social' : 'IG user id') + '" aria-label="' + (sp[0] === 'bluesky' ? 'Bluesky handle' : 'Instagram user id') + '" style="max-width:220px">' : '') +
+        btnHtml('Connect', 'primary', 'data-social-connect="' + sp[0] + '"', 'plus') + '</div></div>';
+      html += '</section>';
+    });
+
+    return html;
+  }
+
+  async function renderSocialAccounts() {
+    var view = $('#view');
+    view.innerHTML = '<div class="view-inner"><div class="loader"><span class="spin"></span>Loading social accounts…</div></div>';
+    var soc = { platforms: [], accounts: [] };
+    try { var ar = await invoke('social.accounts', {}); if (ar.outcome) soc.accounts = arr(ar.outcome.data.accounts); } catch (e) {}
+    try { var sr = await invoke('social.status', {}); if (sr.outcome) soc.platforms = arr(sr.outcome.data.platforms); } catch (e) {}
+    view.innerHTML = '<div class="view-inner">' +
+      '<div class="page-head"><div><h2>Social accounts</h2><p>Connect TikTok, YouTube, Instagram and Bluesky once, then publish or schedule from any reel or asset. Tokens live in an owner-only file on this computer and are never shown again. Environment tokens (TIKTOK_ACCESS_TOKEN, YOUTUBE_ACCESS_TOKEN, IG_ACCESS_TOKEN + IG_USER_ID, BLUESKY_HANDLE + BLUESKY_APP_PASSWORD) also work.</p></div></div>' +
+      socialAccountsSection(soc) +
+      '</div>';
+  }
+
   async function renderProviders() {
     var view = $('#view');
     view.innerHTML = '<div class="view-inner"><div class="loader"><span class="spin"></span>Loading providers…</div></div>';
@@ -4575,9 +4612,6 @@
       st = rr && rr.outcome ? rr.outcome.data : null;
       if (!st) throw new Error('provider.status returned no data');
     } catch (e) { view.innerHTML = errorState('Could not load providers', e); return; }
-    var soc = { platforms: [], accounts: [] };
-    try { var sr2 = await invoke('social.accounts', {}); if (sr2.outcome) soc.accounts = arr(sr2.outcome.data.accounts); } catch (e) {}
-    try { var ss2 = await invoke('social.status', {}); if (ss2.outcome) soc.platforms = arr(ss2.outcome.data.platforms); } catch (e) {}
     state.providersData = st;
     var asg = st.assignments || {};
     var provs = st.providers || [];
@@ -4600,24 +4634,7 @@
     });
     html += '</div>';
 
-    // ---- social accounts ----
-    html += '<div class="section-head" style="margin-top:34px"><div><h3>Social accounts</h3><p>Connect TikTok, YouTube, Instagram and Bluesky once, then publish or schedule from any reel or asset. Tokens live in an owner-only file on this computer and are never shown again. Environment tokens (TIKTOK_ACCESS_TOKEN, YOUTUBE_ACCESS_TOKEN, IG_ACCESS_TOKEN + IG_USER_ID) also work.</p></div></div>';
-    [['tiktok', 'TikTok', 'Your TikTok access token'], ['youtube', 'YouTube', 'Your YouTube Data API token'], ['instagram', 'Instagram', 'Your Graph API token'], ['bluesky', 'Bluesky', 'Your Bluesky app password']].forEach(function (sp) {
-      var pf = (soc.platforms || []).filter(function (x) { return x.platform === sp[0]; })[0] || {};
-      var mine = (soc.accounts || []).filter(function (x) { return x.platform === sp[0]; });
-      html += '<section class="card pad" style="margin-bottom:12px">';
-      html += '<div class="provider-head"><div class="provider-title"><span class="provider-dot ' + (pf.configured ? 'on' : '') + '"></span><h3>' + esc(sp[1]) + '</h3>' + (pf.configured ? '<span class="pill green">Connected</span>' : '<span class="pill">Not connected</span>') + '</div></div>';
-      mine.forEach(function (a) {
-        html += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><b style="font-size:13.5px">' + esc(a.label) + '</b><span class="mono dim" style="font-size:12px">' + esc(a.token_hint || '') + '</span>' + (a.user_id ? '<span class="dim" style="font-size:12px">user ' + esc(a.user_id) + '</span>' : '') + '<span class="grow"></span>' + btnHtml('Disconnect', 'sm', 'data-social-disconnect="' + esc(str(a.id)) + '"', 'x') + '</div>';
-      });
-      if (pf.configured && !mine.length) html += '<p class="form-note" style="margin-top:10px">Connected by environment token.</p>';
-      html += '<div class="provider-field" style="margin-top:12px"><label for="soc-label-' + sp[0] + '">Label <span class="hint">optional, to tell accounts apart</span></label><input class="input" id="soc-label-' + sp[0] + '" placeholder="e.g. Main account"></div>';
-      html += '<div class="provider-field"><label for="soc-token-' + sp[0] + '">' + esc(sp[2]) + '</label><div class="provider-key-row"><input class="input" id="soc-token-' + sp[0] + '" type="password" autocomplete="off" placeholder="paste token">' +
-        ((sp[0] === 'instagram' || sp[0] === 'bluesky') ? '<input class="input" id="soc-user-' + sp[0] + '" placeholder="' + (sp[0] === 'bluesky' ? 'Handle e.g. you.bsky.social' : 'IG user id') + '" aria-label="' + (sp[0] === 'bluesky' ? 'Bluesky handle' : 'Instagram user id') + '" style="max-width:220px">' : '') +
-        btnHtml('Connect', 'primary', 'data-social-connect="' + sp[0] + '"', 'plus') + '</div></div>';
-      html += '</section>';
-    });
-
+    html += '<div class="card pad" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:26px"><div class="grow"><h3 style="margin:0 0 4px">Social accounts</h3><p class="form-note" style="margin:0">Connect TikTok, YouTube, Instagram and Bluesky, then publish or schedule from any reel or asset.</p></div>' + btnHtml('Manage accounts', 'primary', 'data-nav="social-accounts"', 'share2') + '</div>';
     // ---- model assignments ----
     var anyKey = (st.providers || []).some(function (pv) { return pv.configured; });
     html += '<div class="section-head"><div><h3>Which model does which work</h3><p>' + (anyKey ? 'Each kind of work uses the model you pick here. Choose from the list or paste a model name from the provider.' : 'Add an OpenRouter key above, then choose the model for each kind of work here. You can save model names now and they apply once the key is in.') + '</p></div></div>';
@@ -4806,7 +4823,7 @@
   async function go(view) {
     closePopover();
     if (!view) view = 'home';
-    if (STUDIO_LABELS[view] === undefined && !['home', 'generations', 'assets', 'elements', 'favorites', 'posts', 'projects', 'project', 'cast', 'providers'].includes(view)) view = 'home';
+    if (STUDIO_LABELS[view] === undefined && !['home', 'generations', 'assets', 'elements', 'favorites', 'posts', 'social-accounts', 'projects', 'project', 'cast', 'providers'].includes(view)) view = 'home';
     state.view = view;
     state.genOffset = 0;
     renderSidebar(); renderTopbar();
@@ -4825,6 +4842,7 @@
       else if (view === 'cast') { await renderCast(); }
       else if (view === 'spend' || view === 'pricing') { await go('providers'); return; }
       else if (view === 'posts') { await renderPosts(); }
+      else if (view === 'social-accounts') { await renderSocialAccounts(); }
       else if (view === 'providers') { if (!state.models.loaded && !state.models.loading) loadModels().catch(function () {}); try { await loadLedger(); } catch (e) {} await renderProviders(); }
       else if (STUDIO_LABELS[view]) { if (view === 'soul-id') state.personasLoaded = true; if (['ugc-reel', 'marketing', 'ads-studio', 'faceless'].indexOf(view) >= 0) state.personasLoaded = false; await renderStudio(view); }
     syncViewTitle();
@@ -4907,7 +4925,7 @@
       setBusy(socConn, true, 'Connecting…');
       invoke('social.connect', cargs).then(function (r) { return handleInvokeResult(r, { capability: 'social.connect', args: cargs, successTitle: 'Account connected' }); }).then(function (res) {
         setBusy(socConn, false, 'Connect');
-        if (res && res.outcome) renderProviders();
+        if (res && res.outcome) { if (state.view === 'social-accounts') renderSocialAccounts(); else renderProviders(); }
         else if (res && res.error) toast('err', 'Could not connect', res.error);
       }).catch(function (e) { setBusy(socConn, false, 'Connect'); toast('err', 'Could not connect', e.message || String(e)); });
       return;
@@ -4918,7 +4936,7 @@
       setBusy(socDisc, true, 'Disconnecting…');
       invoke('social.disconnect', dargs, { key: newIdemKey() }).then(function (r) { return handleInvokeResult(r, { capability: 'social.disconnect', args: dargs, successTitle: 'Account disconnected' }); }).then(function (res) {
         setBusy(socDisc, false, 'Disconnect');
-        if (res && res.outcome) renderProviders();
+        if (res && res.outcome) { if (state.view === 'social-accounts') renderSocialAccounts(); else renderProviders(); }
         else if (res && res.error) toast('err', 'Could not disconnect', res.error);
       }).catch(function (e) { setBusy(socDisc, false, 'Disconnect'); toast('err', 'Could not disconnect', e.message || String(e)); });
       return;

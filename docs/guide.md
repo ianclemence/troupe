@@ -4,6 +4,18 @@ troupe is a local AI studio for short-form video: UGC ads and reels, recurring c
 
 This guide follows the order you will actually work in: start the app, connect a provider, make a first image, build a character, produce a reel, script a series, then automate it. Every example can be typed as written.
 
+```mermaid
+flowchart LR
+  A[Brief or prompt] --> B[Plan + estimate]
+  B --> C{You approve}
+  C -->|yes| D[Generate / edit]
+  D --> E[Render + QA]
+  E --> F[Download & share]
+  E --> G[Publish / schedule]
+  G --> H[Posts + analytics]
+  C -->|no| I[Declined, recorded]
+```
+
 > [!TIP] New here? Do the first three sections only — start the app, add a key, make one image. Everything else is optional depth you can come back to.
 
 ## Start troupe
@@ -41,17 +53,31 @@ It reports whether your provider key is set, whether `ffmpeg` (needed to render 
 
 ## Connect your provider
 
-Nothing generates until a provider key exists. troupe’s main provider is **OpenRouter** — one key covers writing, images, video, voice, and every creative tool.
+Nothing generates until a provider key exists. troupe talks to two, and the
+order below is the order on the Providers page.
+
+**BeatAPI** is the default for talking-character video. The mini studio uses
+it for talking-anchor clips in **Scripts & clips** whenever a script calls
+for one. Create a key at [beatapi.io](https://beatapi.io) under
+**Dashboard → API Keys**, paste it into the BeatAPI card, and press
+**Save key**. A new BeatAPI account starts on free credit; a top-up unlocks
+the paid video models. If it is not connected, anchor beats fall back to
+stills.
+
+**OpenRouter** is the provider behind everything else — writing, images,
+generated video, voice, and every creative tool — from one key:
 
 1. Go to [openrouter.ai](https://openrouter.ai), sign in, and open **Settings → API Keys → Create key**.
-2. In troupe, open **Providers** in the sidebar and paste the key into the OpenRouter card.
-3. Press **Save key**. The key is written to `settings.toml` in your troupe folder with owner-only permissions; the app only ever shows a masked hint afterwards.
+2. In troupe, open **Providers** and paste the key into the OpenRouter card.
+3. Press **Save key**. It is written to `settings.toml` in your troupe folder with owner-only permissions; the app only ever shows a masked hint afterwards.
 4. Add credit under **Settings → Credits** on OpenRouter. A key with no credit fails every call.
-5. Press **Test providers** to confirm — troupe asks each provider for its model list and reports the count. This costs nothing.
 
-**BeatAPI** is optional. The mini studio uses it for talking-anchor clips in **Scripts & clips**. Create a key at [beatapi.io](https://beatapi.io) under **Dashboard → API Keys**, paste it into the BeatAPI card, and press **Save key**. New accounts start with free credit; a top-up unlocks the paid video models.
+Press **Test providers** after saving a key. troupe asks each provider for
+its model list and reports the count. This costs nothing.
 
-> [!NOTE] Keys stay on this computer. troupe never sends them anywhere except the provider they belong to, and they are never written into the database.
+> [!NOTE] Keys stay on this computer. troupe never sends them anywhere
+> except the provider they belong to, and they are never written into the
+> database.
 
 ## Choose the model for each job
 
@@ -303,6 +329,12 @@ Every setting, environment variable, and capability is in the [Reference](refere
 
 Every paid call shows its estimate before it runs and records the provider’s actual charge when reported. The sidebar **Spend** figure and the Providers ledger are a running tally from those records — your provider account has the final numbers.
 
+An example month, by job (illustrative — your numbers will differ):
+
+```chart
+{"title": "Example month by job (USD)", "unit": "$", "labels": ["Text", "Images", "Video", "Speech"], "values": [2, 18, 42, 6], "caption": "Video dominates when every reel is generated; previews and image mode are where the savings hide."}
+```
+
 Ways to keep spend low, in order of impact:
 
 1. Keep the text model on a cheap, capable model such as `deepseek/deepseek-chat`.
@@ -327,6 +359,7 @@ Ways to keep spend low, in order of impact:
 ## Where to go next
 
 - [Automation](automation.md) — schedules, modes, limits, and failure behaviour in full
+- [Social accounts & publishing](social.md) — connecting accounts, posting, scheduling, and analytics
 - [Mini studio](mini-studio.md) — character packs, beat scripts, routing, and QA
 - [Projects & series](projects.md) — episodes, scenes, shots, and production
 - [Hooks](hooks.md) — formats, recommendations, and reach data
