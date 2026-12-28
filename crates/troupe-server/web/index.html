@@ -377,6 +377,9 @@
   .grid.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .grid.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gen-card { overflow: hidden; display: flex; flex-direction: column; text-align: left; padding: 0; color: inherit; }
+  .gen-card[data-asset] { cursor: pointer; }
+  .gen-card > .gen-thumb { flex: 1; min-height: 0; border-radius: 0; }
+  .gen-overlay .gen-sub { display: none !important; }
   .gen-thumb { position: relative; aspect-ratio: 4 / 3; background: radial-gradient(circle at 30% 20%, #1f1f24, var(--bg-deep) 70%); overflow: hidden; display: grid; place-items: center; color: var(--dim); }
   .gen-thumb img, .gen-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .gen-thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, .45)); pointer-events: none; }
@@ -440,6 +443,8 @@
   .studio { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 24px; align-items: start; }
   .studio-form { padding: 22px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 18px; }
   .studio-form form { display: flex; flex-direction: column; gap: 18px; }
+  .studio-form .field:has(textarea) { grid-column: 1 / -1; }
+  .studio-form .field > label { min-height: 0; align-items: flex-start; text-wrap: pretty; }
   .studio-result { min-width: 0; }
   .field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .field > label, .field > .label { font-size: 12px; font-weight: 500; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 10px; line-height: 1.4; }
@@ -450,6 +455,7 @@
   .seg { height: 28px; padding: 0 11px; border-radius: 5px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; transition: background .12s var(--ease-out), color .12s var(--ease-out), border-color .12s var(--ease-out), transform .12s var(--ease-out); }
   .seg:hover { color: var(--fg); }
   .seg.on { background: var(--surface-3); color: var(--fg); font-weight: 600; box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset; }
+  .fchip.on { background: var(--surface-3); border-color: var(--border-strong); color: var(--fg); }
   .seg.on.accent { background: var(--accent); color: #ffffff; }
   .chips { display: flex; flex-wrap: wrap; gap: 7px; }
   .fchip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--border-strong); background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 500; transition: background .12s var(--ease-out), color .12s var(--ease-out), border-color .12s var(--ease-out), transform .12s var(--ease-out); }
@@ -580,10 +586,25 @@
   .provider-dot.on { background: #2ebd85; box-shadow: 0 0 0 3px rgba(46, 189, 133, 0.18); }
   .provider-what { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
   .provider-meta { margin: 0; display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--dim); }
-  .provider-field { display: flex; flex-direction: column; gap: 6px; }
+  .provider-field { display: flex; flex-direction: column; gap: 8px; }
   .provider-field label { font-size: 12px; font-weight: 500; color: var(--muted); }
   .provider-key-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .provider-key-row .input { flex: 1; min-width: 180px; }
+  .social-form { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; min-width: 0; }
+  .provider-title .brand-mark { width: 28px; height: 28px; display: grid; place-items: center; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 3px; flex: none; }
+  .brand-mark img { display: block; max-width: 100%; max-height: 100%; width: 22px; height: 22px; object-fit: contain; }
+  .brand-mark.tiktok { background: #000; border-color: var(--border-strong); padding: 0; border-radius: 6px; overflow: hidden; }
+  .brand-mark.tiktok img { width: 100%; height: 100%; }
+  .social-choices { display: flex; flex-direction: column; gap: 8px; }
+  .social-choice { display: flex; gap: 10px; align-items: center; min-width: 0; font-size: 14px; }
+  .social-choice .brand-mark { width: 24px; height: 24px; padding: 2px; border-radius: 6px; flex: none; }
+  .social-choice .brand-mark img { width: 18px; height: 18px; }
+  .social-choice .brand-mark.tiktok { padding: 0; }
+  .social-choice .brand-mark.tiktok img { width: 100%; height: 100%; }
+  .social-choice .platform { color: var(--dim); }
+  .provider-field > .form-note { margin: 0; }
+  textarea.input { resize: vertical; }
+  .topbar-approved { display: none; }
   .provider-links { display: flex; gap: 6px; flex-wrap: wrap; }
   .provider-links .btn { color: var(--muted); text-decoration: none; }
   .provider-links .btn:hover { color: var(--fg); }
@@ -630,6 +651,10 @@
   .ref-x:hover { background: var(--red); }
   .ref-actions { display: flex; gap: 6px; flex-wrap: wrap; }
   .ref-empty { font-size: 12px; color: var(--dim); }
+  .ref-actions { order: 1; }
+  .field > textarea[id$="-refs"] { order: 2; }
+  .ref-tray { order: 3; }
+  .field > .ref-empty { order: 4; }
 
   /* ---------- automation (inside the project modal) ---------- */
   .auto-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--bg-deep); display: flex; flex-direction: column; gap: 8px; }
@@ -792,6 +817,7 @@
     .topbar .btn { height: 38px; min-width: 38px; padding: 0 10px; }
     .topbar .btn.icon { width: 38px; }
     #btn-approvals .lbl { display: none; }
+    .topbar-approved { display: inline-flex; position: static; }
     .topbar .hide-sm { display: none; }
     .view { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); -webkit-overflow-scrolling: touch; }
     .view-inner { padding: 18px 16px 40px; }
@@ -803,6 +829,8 @@
     .tabbar button.active { color: var(--accent-text); }
     .tabbar button:active { background: var(--surface-3); }
     .studio { grid-template-columns: 1fr; gap: 16px; }
+    .social-form { gap: 12px; }
+    .provider-title .brand-mark { width: 26px; height: 26px; }
     .studio-form { position: static; padding: 16px; }
     .studio-result { min-height: 0; }
     .studio-head { margin-bottom: 14px; }
@@ -914,6 +942,7 @@
      "un-hover" without tapping elsewhere), so neutralise the hover-only
      effects. Rules below come after the component rules and win on order. */
   @media (hover: none) {
+    #home-recent .gen-overlay { display: none; }
     .btn:hover:not(.primary):not(.accent):not(.danger) { background: var(--surface); border-color: var(--border-strong); color: var(--fg); }
     .btn.primary:hover { background: var(--primary); border-color: var(--primary); }
     .icon-btn:hover, .nav-item:not(.active):hover, .tab:not(.active):hover, .mode-tab:not(.on):hover { background: transparent; color: var(--muted); }
@@ -1035,6 +1064,8 @@
   .gen-overlay { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 24px 12px 10px; background: linear-gradient(180deg, transparent 30%, rgba(4, 6, 10, .78) 92%); color: #fff; pointer-events: none; }
   .gen-overlay .prompt-line { font-size: 12.5px; line-height: 1.42; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .55); }
   .gen-overlay .gen-sub { display: flex; gap: 10px; margin-top: 4px; font-size: 11px; color: rgba(255, 255, 255, .72); font-variant-numeric: tabular-nums; }
+  .gen-card > .gen-thumb > img { transition: transform .35s var(--ease-out); }
+  .gen-card[data-asset] > .gen-thumb { border-radius: 0; flex: 1; min-height: 0; }
   .gen-card:focus-visible { outline: none; outline-offset: 2px; }
   .asset-card { border-radius: 16px; border: 1px solid rgba(255, 255, 255, .09); background: var(--surface-2); }
   .asset-thumb img, .asset-thumb video { transition: transform .35s var(--ease-out); }
@@ -1199,7 +1230,7 @@
   <!-- ============================== MAIN ============================== -->
   <main class="main">
     <header class="topbar">
-      <h1 id="view-title">Home</h1>
+      <h1 id="view-title" aria-label="Current page"><span id="topbar-title">Home</span></h1>
       <div class="tools">
         <button class="btn icon hide-sm" id="btn-filter" type="button" title="Filter" aria-label="Filter"><span id="filter-ico"></span></button>
         <button class="btn icon hide-sm" id="btn-view" type="button" title="Grid / list" aria-label="Grid or list"><span id="view-ico"></span></button>
@@ -1663,7 +1694,9 @@
     }
   }
   function field(label, control, hint) {
-    return '<div class="field"><label>' + esc(label) + (hint ? '<span class="hint">' + esc(hint) + '</span>' : '') + '</label>' + control + '</div>';
+    var id = (control.match(/\bid="([^"]+)"/) || [])[1];
+    var tag = id ? 'label for="' + id + '"' : 'span class="label"';
+    return '<div class="field"><' + tag + '>' + esc(label) + (hint ? '<span class="hint">' + esc(hint) + '</span>' : '') + '</' + (id ? 'label' : 'span') + '>' + control + '</div>';
   }
   function inputEl(id, attrs) { return '<input class="input" id="' + id + '" ' + (attrs || '') + ' />'; }
   function textareaEl(id, attrs) { return '<textarea class="textarea" id="' + id + '" ' + (attrs || '') + '></textarea>'; }
@@ -2099,7 +2132,7 @@
     var bar = $('#tabbar'); if (!bar) return;
     var tabs = [['home', 'Create', 'plus'], ['projects', 'Projects', 'folder'], ['generations', 'Generations', 'images'], ['assets', 'Assets', 'clapper']];
     var toolOpen = STUDIO_LABELS[state.view] !== undefined;
-    var moreActive = toolOpen || ['elements', 'cast', 'providers', 'favorites'].indexOf(state.view) >= 0;
+    var moreActive = toolOpen || ['elements', 'cast', 'providers', 'favorites', 'posts', 'social-accounts'].indexOf(state.view) >= 0;
     bar.innerHTML = tabs.map(function (t) {
       return '<button type="button" class="' + (state.view === t[0] ? 'active' : '') + '" data-nav="' + t[0] + '" aria-label="' + t[1] + '">' + icon(t[2], 21) + '<span>' + t[1] + '</span></button>';
     }).join('') + '<button type="button" class="' + (moreActive ? 'active' : '') + '" data-action="open-sheet" aria-label="More">' + icon('dots', 21) + '<span>More</span></button>';
@@ -2111,11 +2144,11 @@
     var row = function (view, label, ic) { return '<button type="button" class="nav-item' + (state.view === view ? ' active' : '') + '" data-nav="' + view + '"><span class="ic">' + icon(ic, 18) + '</span><span class="text">' + esc(label) + '</span></button>'; };
     var html = '<div class="sheet-handle"></div>' +
       row('elements', 'Characters', 'users') + row('cast', 'Scripts & clips', 'film') + row('favorites', 'Favorites', 'star') + row('posts', 'Posts', 'send') + row('social-accounts', 'Social accounts', 'share2') + row('providers', 'Providers', 'server') +
-      '<div class="sheet-title">Tools</div><div class="sheet-tools">' + STUDIOS.map(function (st) { return row(st[0], st[1], st[2]); }).join('') + '</div>' +
+      '<div class="sheet-title">Tools</div><div class="sheet-tools" id="sheet-tools">' + STUDIOS.map(function (st) { return row(st[0], st[1], st[2]); }).join('') + '</div>' +
       '<div class="sheet-title">Spend</div><div class="card pad" style="display:flex;justify-content:space-between;align-items:center"><span class="muted">$' + total.toFixed(2) + ' of $' + cap.toFixed(2) + '</span><a class="btn sm" href="/guide" target="_blank" rel="noopener">' + icon('book', 13) + 'Guide</a></div>' +
       '<button type="button" class="btn wide" style="margin-top:12px" data-action="close-sheet">Done</button>';
     sheet.innerHTML = html; back.hidden = false;
-    sheetReturnFocus = document.activeElement;
+    sheetReturnFocus = sheetReturnFocus && document.contains(sheetReturnFocus) ? sheetReturnFocus : document.activeElement;
     attachSheetDrag();
     var first = sheet.querySelector('button.nav-item, button.btn');
     if (first) first.focus(); else sheet.focus();
@@ -2127,6 +2160,7 @@
     if (back) { back.style.opacity = ''; back.style.transition = ''; back.hidden = true; }
     if (sheetReturnFocus && document.contains(sheetReturnFocus)) { try { sheetReturnFocus.focus(); } catch (e) {} }
     sheetReturnFocus = null;
+    if (state.view === 'home' && window.scrollY > 100) { var cp = $('#prompt'); if (cp) { try { cp.scrollIntoView({ block: 'center', behavior: 'instant', inline: 'nearest' }); cp.focus({ preventScroll: true }); } catch (e) { try { cp.focus({ preventScroll: true }); } catch (err) {} } } }
   }
   /* Drag the handle to dismiss: 1:1 tracking with pointer capture, rubber-band
      resistance upward, and a velocity-projected release (flick down dismisses,
@@ -2205,7 +2239,8 @@
     var el = $('#view-title'); if (el) el.style.display = '';
   }
   function renderTopbar() {
-    $('#view-title').textContent = viewTitle();
+    $('#topbar-title').textContent = viewTitle();
+    $('#view-title').title = viewTitle();
     updateBadgeUI();
     var fl = $('#btn-filter'), vl = $('#btn-view');
     if (fl) fl.style.display = (state.view === 'generations' || state.view === 'favorites' || state.view === 'hook-formats' || state.view === 'projects') ? '' : 'none';
@@ -2391,6 +2426,7 @@
 
   function renderHomeView() {
     var view = $('#view');
+    var focusedId = document.activeElement && view.contains(document.activeElement) ? document.activeElement.id : '';
     view.innerHTML = renderHome();
     renderComposerDynamic();
     var ideas = $('#idea-row');
@@ -2399,11 +2435,12 @@
     }
     var recent = $('#home-recent');
     if (recent) {
-      var list = (state.assets || []).slice(0, 8);
+      var list = (state.assets || []).filter(function (a) { return ['image','video','render'].indexOf(assetKind(a)) >= 0; }).slice(0, 8);
       recent.innerHTML = list.length
         ? '<div class="home-recent-head"><h3 class="section-label" style="margin:0">Recent</h3><button type="button" class="btn sm ghost" data-nav="generations">View all ' + icon('arrowRight', 13) + '</button></div><div class="grid">' + list.map(function (a, i) { return genCardHtml(a, i, false); }).join('') + '</div>'
         : '';
     }
+    if (focusedId) { var refocus = document.getElementById(focusedId); if (refocus && typeof refocus.focus === 'function' && !refocus.disabled) { try { refocus.focus({preventScroll:true}); } catch(e) {} } }
   }
   function openSetupPopover(key, owner) {
     var map = { film: { label: 'Film setup', opts: FILM_OPTS, hint: 'Overall look and production style' }, camera: { label: 'Camera move', opts: CAMERA_OPTS, hint: 'How the virtual camera moves' }, palette: { label: 'Color palette', opts: PALETTE_OPTS, hint: 'Mood and grade of the colours' }, lighting: { label: 'Lighting', opts: LIGHT_OPTS, hint: 'Where the light comes from' } };
@@ -2673,7 +2710,7 @@
     var url = mediaUrl(a.path);
     return url ? '<img loading="lazy" decoding="async" src="' + esc(url) + '" alt="' + esc(str(a.prompt) || 'Generation') + '" onerror="this.style.display=\'none\';this.parentNode.insertAdjacentHTML(\'beforeend\',\'<span style=&quot;position:absolute;z-index:1;font-size:12px;color:var(--dim)&quot;>Preview unavailable</span>\')"/>' : '';
   }
-  function genCardHtml(a, i, layout) {
+  function genCardHtml(a, i, layout, showOverview) {
     var k = assetKind(a);
     var prompt = str(a.prompt); var model = str(a.model);
     var fav = isFav(a.id);
@@ -2688,9 +2725,9 @@
     var durVal = (function () { var m = assetMeta(a); return m.duration || m.seconds || ''; })();
     var durText = durVal ? ((+durVal >= 60) ? (Math.floor(durVal / 60) + ':' + String(Math.round(durVal % 60)).padStart(2, '0')) : (Math.round(+durVal) + 's')) : '';
     var subParts = [shortModel(model) || model || 'troupe', dateStr(a.created_at)].filter(Boolean);
-    return '<div class="card hoverable gen-card' + (genSelect.ids.has(a.id) ? ' sel' : '') + '" data-asset="' + esc(a.id) + '" role="button" tabindex="0" aria-label="Open ' + esc(prompt || 'generation') + '">' +
+      return '<div class="card hoverable gen-card' + (genSelect.ids.has(a.id) ? ' sel' : '') + '" data-asset="' + esc(a.id) + '" role="button" tabindex="0" aria-label="Open ' + esc(prompt || 'generation') + '" data-menu-label="' + esc(shortModel(model) || model || 'troupe') + ' · ' + esc(dateStr(a.created_at)) + '">' +
       '<div class="gen-thumb kind-' + esc(k.toLowerCase()) + '"><span class="gen-check">' + icon('check', 14) + '</span>' + kindVisual(a) +
-        '<div class="gen-overlay"><div class="prompt-line clamp2">' + esc(prompt || 'No prompt recorded') + '</div><div class="gen-sub">' + subParts.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' +
+        (showOverview ? '' : '<div class="gen-overlay"><div class="prompt-line clamp2">' + esc(prompt || 'No prompt recorded') + '</div><div class="gen-sub">' + subParts.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>') +
         (durText && (k === 'video' || k === 'render') ? '<span class="dur-chip">' + icon('play', 10) + esc(durText) + '</span>' : '') +
         '<button type="button" class="gen-fav' + (fav ? ' fav' : '') + '" data-card-menu="' + esc(a.id) + '" title="More actions" aria-label="More actions for this generation">' + icon('moreH', 16) + '</button>' +
       '</div></div>';
@@ -2803,7 +2840,7 @@
     html += '<div class="toolbar"><div class="pills" role="tablist" aria-label="Filter by kind">' + pills.map(function (p) { return '<button type="button" role="tab" aria-selected="' + (f === p[0]) + '" class="tab-pill' + (f === p[0] ? ' on' : '') + '" data-genfilter="' + p[0] + '">' + p[1] + ' <span class="n">' + (counts[p[0]] || 0) + '</span></button>'; }).join('') + '</div><div class="search">' + icon('filter', 14) + '<input class="input" id="gen-query" placeholder="Search prompts or models" value="' + esc(state.genQuery) + '" aria-label="Search generations" /></div><span class="grow"></span><span class="dim" style="font-size:12px">' + list.length + ' item' + (list.length === 1 ? '' : 's') + '</span></div>';
     if (!list.length) {
       if (favOnly && !favs.length) html += '<div class="empty"><div class="glyph">' + icon('star', 22) + '</div><h3>No favorites yet</h3><p>Star a generation in Generations and it will show up here for quick access.</p><div class="actions">' + btnHtml('Browse generations', 'primary', 'data-goto="generations"', 'images') + '</div></div>';
-      else if (q || (f !== 'all')) html += '<div class="empty"><div class="glyph">' + icon('filter', 22) + '</div><h3>Nothing matches that filter</h3><p>Try another kind or clear the search.</p><div class="actions">' + btnHtml('Clear filters', 'primary', 'data-action="clear-gen-filters")', 'x') + '</div></div>';
+      else if (q || (f !== 'all')) html += '<div class="empty"><div class="glyph">' + icon('filter', 22) + '</div><h3>Nothing matches that filter</h3><p>Try another kind or clear the search.</p><div class="actions">' + btnHtml('Clear filters', 'primary', 'data-action="clear-gen-filters"', 'x') + '</div></div>';
       else html += '<div class="empty"><div class="glyph">' + icon('images', 22) + '</div><h3>Nothing generated yet</h3><p>Describe a scene, character or mood on the Home page and troupe will bring it to life. Finished images, videos and renders are collected here.</p><div class="actions">' + btnHtml('Create your first generation', 'primary', 'data-goto="home"', 'sparkles') + '</div></div>';
     } else {
       html += '<div class="grid ' + (state.genLayout === 'list' ? '' : 'g3') + '" id="gen-grid" style="' + (state.genLayout === 'list' ? 'gap:10px' : '') + '">' + list.map(function (a, i) { return genCardHtml(a, i, state.genLayout); }).join('') + '</div>';
@@ -2836,7 +2873,7 @@
   }
 
   /* Publish/schedule one file to connected accounts. One dialog, one approval. */
-  async function openPublishDialog(opts) {
+  async function openPublishDialog(opts, returnFocus) {
     opts = opts || {};
     var accounts = [], platforms = [];
     try { var ar = await invoke('social.accounts', {}); if (ar.outcome) accounts = arr(ar.outcome.data.accounts); } catch (e) {}
@@ -2846,15 +2883,15 @@
     platforms.forEach(function (pf) { if (pf.configured && !accounts.some(function (a) { return a.platform === pf.platform; })) options.push({ id: null, platform: pf.platform, label: pf.platform + ' (environment token)' }); });
     var body = '';
     if (!options.length) {
-      body = '<p class="muted">No social account is connected yet. Connect TikTok, YouTube or Instagram in Providers, paste a token once and posting works from here.</p>';
+        body = '<p class="muted">No social account is connected yet. Connect TikTok, YouTube or Instagram in Social accounts, paste a token once and posting works from here.</p>';
     } else {
       body += '<div class="field"><label>Images <span class="hint">add more for a carousel (Instagram & Bluesky)</span></label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span id="pub-thumbs" style="display:flex;gap:8px;flex-wrap:wrap"></span><button type="button" class="btn sm" id="pub-add-files">' + icon('plus', 13) + '<span class="lbl">Add images</span></button><input type="file" id="pub-file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></div></div>';
-      body += '<div class="field"><label for="pub-caption">Caption</label><textarea class="textarea" id="pub-caption" rows="3">' + esc(opts.caption || '') + '</textarea><p class="form-note">Posted as-is; the AI label is already in the caption when disclosure is on.</p></div>';
+      body += '<div class="field"><label for="pub-caption">Caption</label><textarea class="textarea" id="pub-caption" rows="3">' + esc(opts.caption || '') + '</textarea><p class="form-note">Posted as entered. The AI label is included when disclosure is on.</p></div>';
       body += '<div class="field"><label>Post to</label><div style="display:flex;flex-direction:column;gap:8px">' + options.map(function (o, i) {
-        return '<label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" class="pub-acct" value="' + i + '" checked> <span>' + esc(o.label) + '</span> <span class="dim" style="text-transform:capitalize">' + esc(o.platform) + '</span></label>';
+        return '<label class="social-choice"><input type="checkbox" class="pub-acct" value="' + i + '" checked>' + socialPlatformIcon(o.platform) + '<span>' + esc(o.label) + '</span> <span class="platform">' + esc(socialPlatformName(o.platform)) + '</span></label>';
       }).join('') + '</div></div>';
       body += '<div class="field-row"><div class="field"><label for="pub-vis">Visibility</label><select class="select" id="pub-vis"><option value="public">Public</option><option value="private">Private</option><option value="friends">Friends (TikTok)</option><option value="unlisted">Unlisted (YouTube)</option></select></div>' +
-        '<div class="field"><label><input type="checkbox" id="pub-sched"> Schedule for later</label><input class="input" id="pub-when" type="datetime-local" disabled></div></div>';
+        '<div class="field"><label><input type="checkbox" id="pub-sched"> Schedule for later</label><input class="input" id="pub-when" type="datetime-local" aria-label="First post time" disabled></div></div>';
       body += '<p class="form-note">' + icon('lock', 12) + ' Approving runs exactly these posts. Instagram also needs its video at a public link, troupe will tell you if that is missing.</p>';
     }
     var entry = openModal({
@@ -2918,6 +2955,9 @@
         });
       }
     });
+    if (returnFocus && entry && modalStack.length) {
+      entry.close = function (result) { var i = modalStack.indexOf(entry); if (i < 0) return; modalStack.splice(i, 1); entry.backdrop.remove(); if (entry.onClose) { try { entry.onClose(result); } catch (e) {} } if (document.contains(returnFocus)) returnFocus.focus({preventScroll:true}); };
+    }
     return entry;
   }
 
@@ -2974,10 +3014,10 @@
     platforms.forEach(function (pf) { if (pf.configured && !accounts.some(function (a) { return a.platform === pf.platform; })) options.push({ id: null, platform: pf.platform, label: pf.platform + ' (environment token)' }); });
     var body = '<p class="muted">' + chosen.length + ' posts will be queued, each item posts to the accounts you tick, in order.</p>';
     if (!options.length) {
-      body += '<p class="muted">No social account is connected yet. Connect one in Providers first.</p>';
+      body += '<p class="muted">No social account is connected yet. Connect one in Social accounts first.</p>';
     } else {
       body += '<div class="field"><label>Post to</label><div style="display:flex;flex-direction:column;gap:8px">' + options.map(function (o) {
-        return '<label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" class="bulk-acct" value="' + esc(o.id || '') + '" data-platform="' + esc(o.platform) + '" checked> <span>' + esc(o.label) + '</span> <span class="dim" style="text-transform:capitalize">' + esc(o.platform) + '</span></label>';
+        return '<label class="social-choice"><input type="checkbox" class="bulk-acct" value="' + esc(o.id || '') + '" data-platform="' + esc(o.platform) + '" checked>' + socialPlatformIcon(o.platform) + '<span>' + esc(o.label) + '</span> <span class="platform">' + esc(socialPlatformName(o.platform)) + '</span></label>';
       }).join('') + '</div></div>';
       body += '<div class="field-row"><div class="field"><label for="bulk-when">First post</label><input class="input" id="bulk-when" type="datetime-local"></div>' +
         '<div class="field"><label for="bulk-step">Then space by</label><select class="select" id="bulk-step"><option value="0">All at once</option><option value="3600">1 hour</option><option value="21600">6 hours</option><option value="86400">1 day</option></select></div></div>';
@@ -2988,7 +3028,7 @@
       footer: '<span class="left"></span>' + btnHtml('Cancel', 'ghost', 'data-close') + (options.length ? btnHtml('Schedule batch', 'primary', 'data-bulk-confirm="1"', 'send') : btnHtml('Connect accounts', 'primary', 'data-pub-providers="1"', 'plus')),
       onMount: function (el, entry2) {
         var pv = el.querySelector('[data-pub-providers]');
-        if (pv) pv.addEventListener('click', function () { entry2.close(); go('providers'); });
+        if (pv) pv.addEventListener('click', function () { entry2.close(); go('social-accounts'); });
         var goBtn = el.querySelector('[data-bulk-confirm]');
         if (goBtn) goBtn.addEventListener('click', async function () {
           var sel = Array.prototype.slice.call(el.querySelectorAll('.bulk-acct:checked')).map(function (c) { return { platform: c.getAttribute('data-platform'), account_id: c.value || null, visibility: 'public' }; });
@@ -3068,7 +3108,7 @@
       var it = items[+b.getAttribute('data-mi')];
       closePopover();
       if (anchor.isConnected) anchor.focus({ preventScroll: true });
-      if (it && it.onClick) it.onClick();
+      if (it && it.onClick) it.onClick(anchor);
     });
     pop.addEventListener('mousemove', function (e) { var b = e.target.closest('.menu-item'); if (b) focusItem(b); });
     // Desktop keyboard users land on the first item (Radix menu behaviour); touch is left alone.
@@ -3083,10 +3123,10 @@
     b.click(); b.remove();
   }
 
-  function cardMenuItems(a) {
+  function cardMenuItems(a, keepOpen) {
     var k = assetKind(a); var url = mediaUrl(a.path); var nowFav = isFav(a.id);
-    var items = [{ label: nowFav ? 'Remove from Favorites' : 'Add to Favorites', icon: 'star', checked: nowFav, onClick: function () { var on = toggleFav(a.id); toast('ok', on ? 'Added to favorites' : 'Removed from favorites', '', 1600); renderGenerations(state.view === 'favorites'); } }];
-    if (k === 'video' || k === 'render' || k === 'image') items.push({ label: 'Publish…', icon: 'send', onClick: function () { openPublishDialog({ file: a.path, run: a.run_id || null, caption: str(a.prompt || '') }); } });
+    var items = [{ label: nowFav ? 'Remove from Favorites' : 'Add to Favorites', icon: 'star', checked: nowFav, onClick: function () { var on = toggleFav(a.id); toast('ok', on ? 'Added to favorites' : 'Removed from favorites', '', 1600); if (keepOpen) { var btn = document.querySelector('[data-card-menu="' + a.id + '"]'); if (btn) openActionMenu(btn, cardMenuItems(a, true)); } else if (state.view === 'generations' || state.view === 'favorites') renderGenerations(state.view === 'favorites'); } }];
+    if (k === 'video' || k === 'render' || k === 'image') items.push({ label: 'Publish…', icon: 'send', onClick: function (button) { openPublishDialog({ file: a.path, run: a.run_id || null, caption: str(a.prompt || '') }, button); } });
     items.push({ label: 'Share…', icon: 'share2', onClick: function () { shareAsset(a, url); } });
     items.push({ label: 'Download', icon: 'download', onClick: function () { var l = document.createElement('a'); l.href = url; l.download = (str(a.path) || 'file').split(/[\\/]/).pop(); document.body.appendChild(l); l.click(); l.remove(); } });
     if (a.prompt) items.push({ label: 'Copy prompt', icon: 'copy', onClick: function () { copyText(str(a.prompt), 'Prompt'); } });
@@ -3302,15 +3342,18 @@
      Assets, or paste links. Uploads are stored in Assets and their media URLs
      go in the list word for word. */
   var REF_FIELD = function (id, text, hint, placeholder) {
+    var labelId = id + '-label';
     return '<div class="field"><label for="' + id + '">Reference photos<span class="hint">' + esc(hint || 'used for identity') + '</span></label>' +
       '<div class="ref-tray" id="' + id + '-tray"></div>' +
-      '<div class="ref-actions">' + btnHtml('Upload photos', '', 'data-ref-upload="' + id + '"', 'plus') + btnHtml('Pick from Assets', '', 'data-ref-pick="' + id + '"', 'images') + '</div>' +
+      '<div class="ref-actions">' + btnHtml('Upload photos', '', 'aria-describedby="' + labelId + '" data-ref-upload="' + id + '"', 'plus') + btnHtml('Pick from Assets', '', 'data-ref-pick="' + id + '"', 'images') + '</div>' +
       '<input type="file" id="' + id + '-file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden />' +
-      '<textarea class="textarea" id="' + id + '" rows="3" placeholder="' + esc(placeholder || 'or paste image links, one per line') + '">' + esc(text || '') + '</textarea></div>';
+      '<textarea class="textarea" id="' + id + '" rows="3" aria-labelledby="' + labelId + '" placeholder="' + esc(placeholder || 'or paste image links, one per line') + '"></textarea></div>';
   };
   function renderRefTray(id) {
     var tray = document.getElementById(id + '-tray'); var ta = document.getElementById(id);
     if (!tray || !ta) return;
+    ta.value = ta.textContent;
+    var action = ta.closest('.field').querySelector('[data-ref-upload]'); if (action) action.id = id + '-label';
     var refs = ta.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
     tray.innerHTML = refs.length ? refs.map(function (u, i) { return '<span class="ref-thumb" title="' + esc(u.slice(0, 80)) + '"><img src="' + esc(refSrc(u)) + '" alt="" onerror="this.parentNode.classList.add(\'bad\')" /><button type="button" class="ref-x" data-ref-remove="' + esc(id) + '" data-ref-i="' + i + '" aria-label="Remove photo">' + icon('x', 10) + '</button></span>'; }).join('') : '<span class="ref-empty">No photos yet. Clear face, 3/4 and profile photos work best.</span>';
   }
@@ -3356,7 +3399,7 @@
     openModal({
       title: editing ? 'Edit character' : 'New character', subtitle: editing ? 'Update the photos, voice and tone.' : 'Build a reusable character for your troupe.', size: 'lg', html: html,
       footer: btnHtml('Cancel', 'ghost', 'data-close') + btnHtml(editing ? 'Save changes' : 'Create character', 'primary', 'data-save-persona="' + esc(editing ? str(p.id) : '') + '"', 'check'),
-      onMount: function (el, entry) { bindRefField('ef-refs'); var ni = el.querySelector('#ef-name'); var sl = el.querySelector('#ef-slug'); if (editing && sl) sl.textContent = str(p.id); if (ni) ni.addEventListener('input', function () { if (!editing && sl) sl.textContent = slugify(ni.value); }); }
+      onMount: function (el, entry) { bindRefField('ef-refs'); var ni = el.querySelector('#ef-name'); var sl = el.querySelector('#ef-slug'); if (sl) sl.textContent = editing ? str(p.id) : ''; if (ni) ni.addEventListener('input', function () { if (!editing && sl) sl.textContent = slugify(ni.value); }); }
     });
   }
   function readPersonaForm() {
@@ -3374,6 +3417,13 @@
   function personaArgs(id, d, keepId) {
     var args = { id: id || slugify(d.name), name: d.name, handle: d.handle || '@' + slugify(d.name), status: 'active', identity: { reference_images: d.refs || [] }, voice: { model: 'elevenlabs/eleven-v3', voice: d.voice || '' }, brand_kit: { tone: d.tone || '', palette: d.palette || [] } };
     if (d.handle && d.handle.charAt(0) !== '@') args.handle = '@' + d.handle;
+    var existing = state.personas.filter(function (p) { return str(p.id) === id; })[0];
+    if (existing && (existing.voice || existing.identity || existing.brand_kit || existing.meta)) {
+      args.voice = Object.assign({}, existing.voice || {}, args.voice);
+      args.brand_kit = Object.assign({}, existing.brand_kit || {}, args.brand_kit);
+      args.identity = Object.assign({}, existing.identity || {}, args.identity);
+      if (existing.meta) args.meta = existing.meta;
+    }
     return args;
   }
   async function savePersona(editId, btnEl, extra) {
@@ -3382,11 +3432,9 @@
     if (!editId) {
       var existing = state.personas.filter(function (x) { return str(x.id) === id; })[0];
       if (existing && !(extra && extra.okExisting)) {
-        var nameEl = $('#ef-name'), slugEl = $('#ef-slug');
-        var args0 = personaArgs(id, d);
-        var r0 = await invoke('persona.set', args0);
-        if (approvalTokenOf(r0)) { toast('info', 'Existing element', 'An element named "' + id + '" already exists, save will update it.', 2500); }
-        else { toast('info', 'Saving…', 'An element with id "' + id + '" already exists; it will be updated.', 2000); }
+        toast('info', 'Existing character', 'This name is already in use. Edit that character or choose another name.', 3500);
+        var ne = $('#ef-name'); if (ne) ne.focus();
+        return null;
       }
     }
     var args = personaArgs(id, d);
@@ -3399,7 +3447,7 @@
         toast('ok', editId ? 'Element updated' : 'Element saved', d.name + ' is ready to cast.', 2600);
         if (state.view === 'elements') renderElements();
         var top = modalStack[modalStack.length - 1];
-        if (top && !top.closed) top.close();
+        if (top && !top.closed && top.el.contains(btnEl)) top.close();
         return r.outcome.data || args;
       }
       var res = await handleInvokeResult(r, { successTitle: 'Element saved' });
@@ -3741,6 +3789,7 @@
       toast('info', 'Approval required', 'Review the plan to start production.', 2600);
       var dec = await showApproval(r, { title: 'Approval required', afterNote: key === 'ugc-reel' || key === 'marketing' ? 'After approval the reel is produced and its result appears on the right.' : 'After approval the reel is produced and its result appears on the right.' });
       if (!dec || !dec.approved) { if (key) { var prev = sGet('out_' + key); if (!prev || prev.indexOf('Producing your') >= 0) setStudioResult(key, resultEmptyHtml('film', 'Reel', 'Nothing was produced, the plan was cancelled.')); } refreshDataSilently(); return; }
+      if (dec.cancelled) { taskFinish(taskId, 'failed', 'cancelled'); return; }
       var out = dec.outcome;
       if (!out) {
         // The server may return the outcome as {summary, data} or under a slightly different key after approval; be liberal.
@@ -3760,13 +3809,12 @@
         else if (key) setStudioResult(key, resultEmptyHtml('film', 'Reel approved', 'The server accepted the approval but returned no outcome to this page. Check Generations for new assets.'));
       }
       refreshDataSilently();
-      return;
     }
     if (r.outcome) {
       // token-less interactive approval: the invoke itself returned the outcome
       var got = await handleInvokeResult(r, { successTitle: 'Reel ready for review' });
       if (got.error) { studioFail(key, new Error(got.error)); toast('err', 'Reel production failed', got.error); return; }
-      if (got.outcome) { finishReelTask(taskId, got.outcome); showStudioReelOutcome(key, got.outcome); refreshDataSilently(); return; }
+      if (got.outcome) { finishReelTask(taskId, got.outcome); showStudioReelOutcome(key, got); refreshDataSilently(); return; }
       if (got.cancelled) { if (key) setStudioResult(key, resultEmptyHtml('film', 'Reel', 'Nothing was produced, the plan was cancelled.')); refreshDataSilently(); return; }
     }
     if (r.ok === false && r.error) { studioFail(key, new Error(str(r.error.message))); toast('err', 'Reel production failed', str(r.error.message)); }
@@ -3797,7 +3845,7 @@
     if (files.length) html += filesHtml(files);
     html += reelPartsHtml(data, 'reel');
     var actions = '';
-    if (data.run_id && !str(data.run_role)) {
+    if (data.run_id && (!str(data.run_role) || files.length)) {
       actions += btnHtml('Render reel', 'primary', 'data-render-reel="' + esc(str(data.run_id)) + '"', 'clapper');
       var dlPath = files.some(function (x) { return x.kind === 'video'; }) ? str(files.filter(function (x) { return x.kind === 'video'; })[0].path) : '';
       actions += btnHtml('', 'icon', 'data-reel-menu="' + esc(str(data.run_id)) + '" data-platform="' + esc(str(data.platform) || 'tiktok') + '" data-dl="' + esc(dlPath) + '" aria-label="More actions for this reel" title="More actions"', 'moreH');
@@ -3890,7 +3938,7 @@
     try {
       var r = await invoke('media.image', args);
       var resu = await handleInvokeResult(r, { successTitle: 'Character sheet ready', errorTitle: 'Generation failed' });
-      if (resu.cancelled) { setStudioResult(key, resultEmptyHtml('user', 'Character sheet', 'Nothing was generated, the plan was cancelled.')); return; }
+      if (resu.cancelled) { setStudioResult(key, resultEmptyHtml('user', 'Character sheet', 'Nothing was generated, the plan was cancelled.')); refreshBadge(); return; }
       if (resu.error) { studioFail(key, new Error(resu.error)); return; }
       if (resu.outcome) { showInfluencerOutcome(resu.outcome, brief); refreshDataSilently(); }
     } catch (e) { studioFail(key, e); toast('err', 'Generation failed', e.message || String(e)); }
@@ -3954,7 +4002,7 @@
       '<div class="media-field" data-media-field="' + id + '">' +
         '<div class="media-preview' + (value ? ' has' : '') + '" data-media-preview="' + id + '">' + (src ? '<img src="' + esc(src) + '" alt="" />' : icon('image', 22)) + '</div>' +
         '<div class="media-controls">' +
-          '<div class="media-actions">' + btnHtml('Choose image', '', 'data-media-pick="' + id + '"', 'images') + btnHtml('Upload', '', 'data-media-upload="' + id + '"', 'plus') + '</div>' +
+          '<div class="media-actions">' + btnHtml('Choose image', '', 'aria-label="Choose ' + esc(label || 'image') + '" data-media-pick="' + id + '"', 'images') + btnHtml('Upload', '', 'aria-label="Upload ' + esc(label || 'image') + '" data-media-upload="' + id + '"', 'plus') + '</div>' +
           '<input class="input media-url" id="' + id + '" value="' + v + '" placeholder="or paste an image link…" autocomplete="off" />' +
           '<input type="file" class="media-file" id="' + id + '-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />' +
           '<div class="media-status" data-media-status="' + id + '"></div>' +
@@ -4084,12 +4132,12 @@
   /* ---------- 18.6 Soul ID ---------- */
   function studioSoul() {
     var v = studioCtx.values || {};
-    var form = '<form autocomplete="off"><div class="notice gray">' + icon('id', 15) + '<div><b>Reference-based identity.</b> On troupe a Soul ID is a persona: 5–20 reference photos are attached whenever that identity is used in an image, video or reel. It is not a trained model, the references steer the generator.</div></div>' +
+    var form = '<form autocomplete="off"><div class="notice gray">' + icon('id', 15) + '<div><b>Reference-based identity.</b> Saves the character and photos into Characters. Images, videos and reels can then use those photos. No model training is performed.</div></div>' +
       '<div class="field-row">' + field('Name', inputEl('soul-name', 'placeholder="e.g. Jordan" value="' + esc(v.soul_name || '') + '"')) + field('Handle', inputEl('soul-handle', 'placeholder="@jordan" value="' + esc(v.soul_handle || '') + '"'), 'optional') + '</div>' +
       REF_FIELD('soul-refs', v.soul_refs || '', '5–20 recommended · upload, pick, or paste links', 'https://…/front.jpg&#10;https://…/left-3q.jpg&#10;https://…/smile.jpg') + '<div class="form-note" id="soul-count"></div>' +
       '<div class="field-row">' + field('Voice id', inputEl('soul-voice', 'placeholder="optional" value="' + esc(v.soul_voice || '') + '"')) + field('Tone', inputEl('soul-tone', 'placeholder="warm, confident" value="' + esc(v.soul_tone || '') + '"')) + '</div>' +
-      '<div class="form-actions">' + btnHtml('Train identity', 'primary', 'data-soul-go="1"', 'wand') + '<span class="form-note">Creates (or updates) an element with these references and an active status.</span></div></form>';
-    return { head: studioHead('soul-id'), html: studioLayout('soul-id', { form: form, emptyIcon: 'id', emptyTitle: 'Train your identity', emptyText: 'Add 5–20 clear photos of the same person. Once saved, cast this identity in any studio.' }), mount: function (el) {
+      '<div class="form-actions">' + btnHtml('Save identity', 'primary', 'data-soul-go="1"', 'wand') + '<span class="form-note">Creates or updates the character in Characters.</span></div></form>';
+    return { head: studioHead('soul-id'), html: studioLayout('soul-id', { form: form, emptyIcon: 'id', emptyTitle: 'Save a reusable identity', emptyText: 'Add clear photos of the same person. Save them as a character to reuse the identity across studios.' }), mount: function (el) {
       bindRefField('soul-refs');
       var ta = el.querySelector('#soul-refs'), c = el.querySelector('#soul-count');
       function upd() { var n = ta.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean).length; c.innerHTML = n + ' reference' + (n === 1 ? '' : 's') + ' · ' + (n < 5 ? '<span class="accent">add ' + (5 - n) + ' more for a stronger identity (5–20 recommended)</span>' : n > 20 ? '<span class="accent">more than 20, the first 20 are suggested</span>' : '<span class="green">good coverage</span>'); }
@@ -4137,7 +4185,7 @@
     try {
       var r = await invoke('audio.generate', { prompt: prompt, kind: kind });
       var res = await handleInvokeResult(r, { successTitle: 'Audio ready', errorTitle: 'Audio generation failed' });
-      if (res.cancelled) { setStudioResult(key, resultEmptyHtml('music', 'Audio', 'Nothing was generated, the plan was cancelled.')); return; }
+      if (res.cancelled) { setStudioResult(key, resultEmptyHtml('music', 'Audio', 'Nothing was generated, the plan was cancelled.')); refreshBadge(); return; }
       if (res.error) { studioFail(key, new Error(res.error)); return; }
       if (res.outcome) { renderGenericOutcome(key, 'audio.generate', res.outcome, { cap: 'audio.generate' }); refreshDataSilently(); }
     } catch (e) { studioFail(key, e); toast('err', 'Audio generation failed', e.message || String(e)); }
@@ -4279,10 +4327,9 @@
     try {
       var adsArgs = { persona: persona, product: brand + ', ' + product, brief: brief, count: count, mode: 'video', platform: 'tiktok' }; var adsModel = pickedModel('ads-model'); if (adsModel) { adsArgs.video_model = adsModel; studioCtx.values = Object.assign({}, studioCtx.values, { ads_model: adsModel }); }
       var r = await invoke('studio.hooks', adsArgs);
-      var res = await handleInvokeResult(r, { successTitle: 'Ad variants ready', errorTitle: 'Ad variants failed' });
-      if (res.cancelled) { setStudioResult(key, resultEmptyHtml('target', 'Ad variants', 'Nothing was produced, the plan was cancelled.')); return; }
-      if (res.error) { studioFail(key, new Error(res.error)); return; }
-      if (res.outcome) renderAdsOutcome(res.outcome, brand);
+      if (r.outcome) renderAdsOutcome(r.outcome, brand);
+      else if (r.cancelled) setStudioResult(key, resultEmptyHtml('target', 'Ad variants', 'Nothing was produced, the plan was cancelled.'));
+      else { var res = await handleInvokeResult(r, { successTitle: 'Ad variants ready', errorTitle: 'Ad variants failed' }); if (res.error) studioFail(key, new Error(res.error)); else if (res.outcome) renderAdsOutcome(res.outcome, brand); }
     } catch (e) { studioFail(key, e); toast('err', 'Ad variants failed', e.message || String(e)); }
     finally { studioCtx.pending.ads = false; setBusy(btn, false, old); refreshBadge(); refreshDataSilently(); }
   }
@@ -4301,6 +4348,7 @@
     if (data.next_step) html += '<div class="form-note">' + icon('info', 12) + ' ' + esc(str(data.next_step)) + '</div>';
     html += '</div>';
     setStudioResult('ads-studio', html);
+    studioCtx.adEntries = variants.map(function (v) { v = obj(v); return { run_id: str(v.run_id), platform: str(v.platform || data.platform || 'tiktok'), hook: str(v.hook) }; });
   }
 
   /* ---------- 18.13 Faceless ---------- */
@@ -4378,6 +4426,7 @@
   }
   function showReel(runId) {
     var run = state.runs.filter(function (r) { return str(r.id) === runId; })[0];
+    if (!run && !state.runsLoading) { state.runsLoading = true; loadRunsCache().then(function () { state.runsLoading = false; if (state.runs.some(function (r) { return str(r.id) === runId; }) && modalStack.length && modalStack[modalStack.length - 1].el.querySelector('.modal-head h3').textContent === 'Reel') { modalStack[modalStack.length - 1].close(); showReel(runId); } }); }
     var assets = state.assets.filter(function (a) { return str(a.run_id) === runId; });
     var data = { run_id: runId, run_role: 'reel', platform: str(run && run.meta && run.meta.platform) || 'tiktok' };
     var files = assets.map(function (a) { return { path: a.path, kind: assetKind(a), caption: '' }; }).filter(function (f) { return f.path && f.kind !== 'caption'; });
@@ -4489,7 +4538,7 @@
     try { var r = await get('/api/projects'); state.projects = arr(r.projects); state.projectsLoaded = true; } catch (e) { view.innerHTML = errorState('Could not load projects', e); return; }
     var ps = state.projects;
     var html = '<div class="view-inner"><div class="page-head"><div><h2>Projects</h2><p>Campaigns, series and microdramas. Plan episodes → scenes → shots, then produce them with troupe.</p></div>' + btnHtml('New project', 'primary', 'data-action="new-project"', 'plus') + '</div>';
-    if (!ps.length) html += '<div class="empty"><div class="glyph">' + icon('folder', 24) + '</div><h3>Start your first production</h3><p>A project holds a brief and its structure: episodes, scenes and shots. Plan a microdrama, then let troupe generate each episode as a vertical video.</p><div class="actions">' + btnHtml('New project', 'primary', 'data-action="new-project"', 'plus') + '</div></div>';
+    if (!ps.length) html += '<div class="empty"><div class="glyph">' + icon('folder', 24) + '</div><h3>Start your first production</h3><p>A project holds a brief and its structure: episodes, scenes and shots. Plan a microdrama, then let troupe generate each episode as a vertical video.</p></div>';
     else html += '<div class="grid g3 proj-grid" style="' + (state.projLayout === 'list' ? 'grid-template-columns:1fr;' : '') + '">' + ps.map(function (p) {
       var kind = str(p.kind) || 'ugc'; var kl = (PROJECT_KINDS.filter(function (k) { return k[0] === kind; })[0] || [kind, kind])[1];
       return '<button type="button" class="card hoverable proj-card" data-project="' + esc(str(p.id)) + '"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="pill yellow">' + esc(kl) + '</span><span class="' + projectStateClass(p.state) + '">' + esc(str(p.state) || 'draft') + '</span></div><h4>' + esc(str(p.title) || 'Untitled project') + '</h4><div class="brief clamp3">' + esc(str(p.brief) || 'No brief yet.') + '</div><div class="foot"><span>Updated ' + esc(dateStr(p.updated_at || p.created_at)) + '</span><span style="display:inline-flex;align-items:center;gap:4px;color:var(--muted)">Open ' + icon('chevRight', 13) + '</span></div></button>';
@@ -4745,37 +4794,54 @@
   function providerLink(href, label, ic) {
     return '<a class="btn sm" href="' + esc(href) + '" target="_blank" rel="noopener" style="text-decoration:none">' + icon(ic || 'arrowRight', 13) + esc(label) + '</a>';
   }
+  function socialPlatformName(platform) {
+    return ({ tiktok: 'TikTok', youtube: 'YouTube', shorts: 'YouTube', instagram: 'Instagram', reels: 'Instagram' })[platform] || platform;
+  }
+  function socialPlatformIcon(platform) {
+    var name = ({ tiktok: 'tiktok', youtube: 'youtube', shorts: 'youtube', instagram: 'instagram', reels: 'instagram' })[platform];
+    return name ? '<span class="brand-mark ' + name + '" aria-hidden="true"><img src="/social/' + name + (name === 'youtube' ? '.svg' : '.png') + '" alt="" width="22" height="22"></span>' : '';
+  }
   function socialAccountsSection(soc) {
     var html = '';
-    [['tiktok', 'TikTok', 'Your TikTok access token'], ['youtube', 'YouTube', 'Your YouTube Data API token'], ['instagram', 'Instagram', 'Your Graph API token'], ['bluesky', 'Bluesky', 'Your Bluesky app password']].forEach(function (sp) {
+    [['tiktok', 'TikTok', 'Your TikTok access token'], ['youtube', 'YouTube', 'Your YouTube Data API token'], ['instagram', 'Instagram', 'Your Graph API token']].forEach(function (sp) {
       var pf = (soc.platforms || []).filter(function (x) { return x.platform === sp[0]; })[0] || {};
       var mine = (soc.accounts || []).filter(function (x) { return x.platform === sp[0]; });
       html += '<section class="card pad" style="margin-bottom:12px">';
-      html += '<div class="provider-head"><div class="provider-title"><span class="provider-dot ' + (pf.configured ? 'on' : '') + '"></span><h3>' + esc(sp[1]) + '</h3>' + (pf.configured ? '<span class="pill green">Connected</span>' : '<span class="pill">Not connected</span>') + '</div></div>';
+      html += '<div class="provider-head"><div class="provider-title">' + socialPlatformIcon(sp[0]) + '<h3>' + esc(sp[1]) + '</h3>' + (pf.configured ? '<span class="pill green">Connected</span>' : '<span class="pill">Not connected</span>') + '</div></div>';
       mine.forEach(function (a) {
         html += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><b style="font-size:13.5px">' + esc(a.label) + '</b><span class="mono dim" style="font-size:12px">' + esc(a.token_hint || '') + '</span>' + (a.user_id ? '<span class="dim" style="font-size:12px">user ' + esc(a.user_id) + '</span>' : '') + '<span class="grow"></span>' + btnHtml('Disconnect', 'sm', 'data-social-disconnect="' + esc(str(a.id)) + '"', 'x') + '</div>';
       });
-      if (pf.configured && !mine.length) html += '<p class="form-note" style="margin-top:10px">Connected by environment token.</p>';
-      html += '<div class="provider-field" style="margin-top:12px"><label for="soc-label-' + sp[0] + '">Label <span class="hint">optional, to tell accounts apart</span></label><input class="input" id="soc-label-' + sp[0] + '" placeholder="e.g. Main account"></div>';
+      if (pf.configured && !mine.length) html += '<p class="form-note">Connected by environment token.</p>';
+      html += '<div class="social-form">';
+      html += '<div class="provider-field"><label for="soc-label-' + sp[0] + '">Label <span class="hint">optional, to tell accounts apart</span></label><input class="input" id="soc-label-' + sp[0] + '" placeholder="e.g. Main account" autocomplete="off"></div>';
       html += '<div class="provider-field"><label for="soc-token-' + sp[0] + '">' + esc(sp[2]) + '</label><div class="provider-key-row"><input class="input" id="soc-token-' + sp[0] + '" type="password" autocomplete="off" placeholder="paste token">' +
-        ((sp[0] === 'instagram' || sp[0] === 'bluesky') ? '<input class="input" id="soc-user-' + sp[0] + '" placeholder="' + (sp[0] === 'bluesky' ? 'Handle e.g. you.bsky.social' : 'IG user id') + '" aria-label="' + (sp[0] === 'bluesky' ? 'Bluesky handle' : 'Instagram user id') + '" style="max-width:220px">' : '') +
+        (sp[0] === 'instagram' ? '<input class="input" id="soc-user-instagram" placeholder="IG user id" aria-label="Instagram user id" autocomplete="off" style="max-width:220px">' : '') +
         btnHtml('Connect', 'primary', 'data-social-connect="' + sp[0] + '"', 'plus') + '</div></div>';
+      html += '</div>';
       html += '</section>';
     });
 
     return html;
   }
 
+  var socialLoadRun = 0;
   async function renderSocialAccounts() {
     var view = $('#view');
-    view.innerHTML = '<div class="view-inner"><div class="loader"><span class="spin"></span>Loading social accounts…</div></div>';
-    var soc = { platforms: [], accounts: [] };
-    try { var ar = await invoke('social.accounts', {}); if (ar.outcome) soc.accounts = arr(ar.outcome.data.accounts); } catch (e) {}
-    try { var sr = await invoke('social.status', {}); if (sr.outcome) soc.platforms = arr(sr.outcome.data.platforms); } catch (e) {}
-    view.innerHTML = '<div class="view-inner">' +
-      '<div class="page-head"><div><h2>Social accounts</h2><p>Connect TikTok, YouTube, Instagram and Bluesky once, then publish or schedule from any reel or asset. Tokens live in an owner-only file on this computer and are never shown again. Environment tokens (TIKTOK_ACCESS_TOKEN, YOUTUBE_ACCESS_TOKEN, IG_ACCESS_TOKEN + IG_USER_ID, BLUESKY_HANDLE + BLUESKY_APP_PASSWORD) also work.</p></div></div>' +
-      socialAccountsSection(soc) +
-      '</div>';
+    var loadRun = ++socialLoadRun;
+    view.replaceChildren(Object.assign(document.createElement('div'), {className:'view-inner'}));
+    view.firstChild.innerHTML = '<div class="loader"><span class="spin"></span>Loading social accounts…</div>';
+    var soc = { platforms: [], accounts: [] }, failure = null;
+    try {
+      var responses = await Promise.all([invoke('social.accounts', {}), invoke('social.status', {})]);
+      if (!responses[0].outcome || !responses[1].outcome) throw new Error('Could not load your connected accounts. Try again.');
+      soc.accounts = arr(responses[0].outcome.data.accounts);
+      soc.platforms = arr(responses[1].outcome.data.platforms);
+      if (!soc.platforms.length) throw new Error('The server did not return any publishing platforms.');
+    } catch (e) { failure = e; }
+    if (loadRun !== socialLoadRun) return;
+    if (failure) { view.innerHTML = errorState('Could not load social accounts', failure); return; }
+    view.firstChild.innerHTML = '<div class="page-head"><div><h2>Social accounts</h2><p>Connect TikTok, YouTube or Instagram once, then publish or schedule from any reel or asset. Tokens live in an owner-only file on this computer and are only shown masked. Environment tokens (TIKTOK_ACCESS_TOKEN, YOUTUBE_ACCESS_TOKEN, IG_ACCESS_TOKEN + IG_USER_ID) also work.</p></div></div>' +
+      socialAccountsSection(soc);
   }
 
   async function renderProviders() {
@@ -4811,7 +4877,7 @@
     });
     html += '</div>';
 
-    html += '<div class="card pad" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:26px"><div class="grow"><h3 style="margin:0 0 4px">Social accounts</h3><p class="form-note" style="margin:0">Connect TikTok, YouTube, Instagram and Bluesky, then publish or schedule from any reel or asset.</p></div>' + btnHtml('Manage accounts', 'primary', 'data-nav="social-accounts"', 'share2') + '</div>';
+    html += '<div class="card pad" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:26px"><div class="grow"><h3 style="margin:0 0 4px">Social accounts</h3><p class="form-note" style="margin:0">Connect TikTok, YouTube or Instagram, then publish or schedule from any reel or asset.</p></div>' + btnHtml('Manage accounts', 'primary', 'data-nav="social-accounts"', 'share2') + '</div>';
     // ---- model assignments ----
     var anyKey = (st.providers || []).some(function (pv) { return pv.configured; });
     html += '<div class="section-head"><div><h3>Which model does which work</h3><p>' + (anyKey ? 'Each kind of work uses the model you pick here. Choose from the list or paste a model name from the provider.' : 'Add an OpenRouter key above, then choose the model for each kind of work here. You can save model names now and they apply once the key is in.') + '</p></div></div>';
@@ -5057,7 +5123,7 @@
     if (t.closest('#btn-approvals')) { refreshBadge(); openApprovalsModal(); return; }
     if (t.closest('#btn-refresh')) { globalRefresh(); return; }
     if (t.closest('[data-action="account"]')) { openAccountPopover(); return; }
-    if (t.closest('#btn-filter')) { if (state.view === 'generations' || state.view === 'favorites') { state.genFilter = state.genFilter === 'all' ? 'videos' : 'all'; renderGenerations(state.view === 'favorites'); renderTopbar(); toast('info', 'Filter: ' + (state.genFilter === 'all' ? 'All' : 'Videos'), 'Use the pills below the heading to pick a kind.', 2200); } else if (state.view === 'hook-formats') { var qi = $('#hooks-query'); if (qi) qi.focus(); else toast('info', 'Search formats', 'Use the search box above the format cards.', 2200); } else if (state.view === 'projects') { var pfs = $('#projects-filter'); if (pfs) pfs.focus(); } return; }
+    if (t.closest('#btn-filter')) { if (state.view === 'generations' || state.view === 'favorites') { var kinds = ['all','images','videos','audio','renders']; state.genFilter = kinds[(kinds.indexOf(state.genFilter)+1)%kinds.length]; renderGenerations(state.view === 'favorites'); renderTopbar(); } else if (state.view === 'hook-formats') { var qi = $('#hooks-query'); if (qi) { qi.focus(); qi.scrollIntoView({ block: 'center' }); } else toast('info', 'Search formats', 'Use the search box above the format cards.', 2200); } else if (state.view === 'projects') { var pfs = $('#projects-filter'); if (pfs) { pfs.focus(); pfs.scrollIntoView({ block: 'center' }); } } return; }
     if (t.closest('#btn-view')) {
       if (state.view === 'generations' || state.view === 'favorites') { state.genLayout = state.genLayout === 'grid' ? 'list' : 'grid'; try { localStorage.setItem('troupe.layout', state.genLayout); } catch (e) {} renderGenerations(state.view === 'favorites'); }
       else if (state.view === 'hook-formats') { state.hooksLayout = (state.hooksLayout || 'grid') === 'grid' ? 'list' : 'grid'; var hg = $('.hook-grid'); if (hg) hg.style.gridTemplateColumns = state.hooksLayout === 'list' ? '1fr' : ''; }
@@ -5070,7 +5136,7 @@
     if (cardMenuBtn) {
       e.stopPropagation();
       var ca = (state.assets || []).filter(function (x) { return str(x.id) === cardMenuBtn.getAttribute('data-card-menu'); })[0];
-      if (ca) openActionMenu(cardMenuBtn, cardMenuItems(ca));
+      if (ca) openActionMenu(cardMenuBtn, cardMenuItems(ca, !!cardMenuBtn.closest('#home-recent, #gen-grid')));
       return;
     }
     if (genSelect.on) {
@@ -5104,11 +5170,11 @@
       var token = tokEl ? tokEl.value.trim() : '';
       if (!token) { toast('err', 'Token required', 'Paste the access token first.'); if (tokEl) tokEl.focus(); return; }
       var cargs = { platform: pf, label: val('soc-label-' + pf) || null, access_token: token };
-      if (pf === 'instagram' || pf === 'bluesky') cargs.user_id = val('soc-user-' + pf) || null;
+      if (pf === 'instagram') cargs.user_id = val('soc-user-' + pf) || null;
       setBusy(socConn, true, 'Connecting…');
       invoke('social.connect', cargs).then(function (r) { return handleInvokeResult(r, { capability: 'social.connect', args: cargs, successTitle: 'Account connected' }); }).then(function (res) {
         setBusy(socConn, false, 'Connect');
-        if (res && res.outcome) { if (state.view === 'social-accounts') renderSocialAccounts(); else renderProviders(); }
+        if (res && res.outcome) { if (state.view === 'social-accounts') renderSocialAccounts(); else if (state.view === 'providers') renderProviders(); }
         else if (res && res.error) toast('err', 'Could not connect', res.error);
       }).catch(function (e) { setBusy(socConn, false, 'Connect'); toast('err', 'Could not connect', e.message || String(e)); });
       return;
@@ -5119,7 +5185,7 @@
       setBusy(socDisc, true, 'Disconnecting…');
       invoke('social.disconnect', dargs, { key: newIdemKey() }).then(function (r) { return handleInvokeResult(r, { capability: 'social.disconnect', args: dargs, successTitle: 'Account disconnected' }); }).then(function (res) {
         setBusy(socDisc, false, 'Disconnect');
-        if (res && res.outcome) { if (state.view === 'social-accounts') renderSocialAccounts(); else renderProviders(); }
+        if (res && res.outcome) { if (state.view === 'social-accounts') renderSocialAccounts(); else if (state.view === 'providers') renderProviders(); }
         else if (res && res.error) toast('err', 'Could not disconnect', res.error);
       }).catch(function (e) { setBusy(socDisc, false, 'Disconnect'); toast('err', 'Could not disconnect', e.message || String(e)); });
       return;
@@ -5272,7 +5338,7 @@
       e.stopPropagation();
       var adsId = adsMenuBtn.getAttribute('data-ads-menu');
       openActionMenu(adsMenuBtn, [
-        { label: 'Publish…', icon: 'send', onClick: function () { syntheticClickNear(adsMenuBtn, { 'data-publish-reel': adsId, 'data-platform': 'tiktok' }); } },
+        { label: 'Publish…', icon: 'send', onClick: function () { var a = (studioCtx.adEntries || []).filter(function (v) { return v.run_id === adsId; })[0] || {}; syntheticClickNear(adsMenuBtn, { 'data-publish-reel': adsId, 'data-platform': a.platform || 'tiktok' }); } },
         { label: 'Copy hook', icon: 'copy', onClick: function () { copyText(adsMenuBtn.getAttribute('data-hook') || '', 'Hook'); } }
       ]);
       return;

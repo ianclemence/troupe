@@ -183,7 +183,7 @@ fn retrying_a_failed_post_reruns_it_and_records_the_new_failure_local() {
 }
 
 #[test]
-fn stats_with_no_posted_rows_is_empty_and_bluesky_connects() {
+fn stats_are_empty_and_only_three_publishing_platforms_are_supported() {
     std::env::remove_var("BLUESKY_APP_PASSWORD");
     std::env::remove_var("BLUESKY_HANDLE");
     let reg = registry();
@@ -192,14 +192,23 @@ fn stats_with_no_posted_rows_is_empty_and_bluesky_connects() {
     let st = call(&reg, &c, "social.stats", json!({}));
     assert_eq!(st["posts"].as_array().unwrap().len(), 0);
 
-    let out = call(&reg, &c, "social.connect", json!({"platform": "bluesky", "label": "alice.bsky.social", "access_token": "app-pass-1234", "user_id": "alice.bsky.social"}));
-    assert_eq!(out["account"]["platform"], "bluesky");
-    assert_eq!(out["account"]["user_id"], "alice.bsky.social");
-    assert!(!serde_json::to_string(&out).unwrap().contains("app-pass-1234"));
+    // Previously connected credentials must not appear or enable publishing.
+    std::env::set_var("BLUESKY_APP_PASSWORD", "legacy-placeholder");
+    std::env::set_var("BLUESKY_HANDLE", "legacy.example");
+    std::fs::write(dir.path().join("social.env"), "BLUESKY_1_TOKEN=legacy-placeholder\nBLUESKY_1_LABEL=Old account\nBLUESKY_1_USERID=legacy.example\n").unwrap();
     let status = call(&reg, &c, "social.status", json!({}));
-    let bs = status["platforms"].as_array().unwrap().iter().find(|p| p["platform"] == "bluesky").unwrap();
-    assert_eq!(bs["configured"], true, "{status}");
-    assert_eq!(troupe_persona::social::normalize_visibility("bluesky", "public").unwrap(), "public");
+    let platforms: Vec<_> = status["platforms"].as_array().unwrap().iter().map(|p| p["platform"].as_str().unwrap()).collect();
+    assert_eq!(platforms, ["tiktok", "youtube", "instagram"]);
+    assert_eq!(call(&reg, &c, "social.accounts", json!({}))["accounts"].as_array().unwrap().len(), 0);
+    let err = reg.dispatch(&c, &InvokeRequest::new("social.connect").args(json!({"platform": "bluesky", "access_token": "legacy-placeholder"})), Approval::NotRequired).unwrap_err();
+    assert_eq!(err.code(), "invalid_request");
+    std::env::remove_var("BLUESKY_APP_PASSWORD");
+    std::env::remove_var("BLUESKY_HANDLE");
+    let yt = call(&reg, &c, "social.connect", json!({"platform": "youtube", "access_token": "yt_token_abcdef0123"}));
+    assert_eq!(yt["account"]["platform"], "youtube");
+    let err = reg.dispatch(&c, &InvokeRequest::new("social.connect").args(json!({"platform": "bluesky", "access_token": "legacy-placeholder"})), Approval::NotRequired).unwrap_err();
+    assert_eq!(err.code(), "invalid_request");
+    assert!(std::fs::read_to_string(dir.path().join("social.env")).unwrap().contains("YOUTUBE_1_TOKEN="), "unsupported connects must not overwrite credentials");
 }
 
 #[test]
@@ -266,12 +275,12 @@ fn carousel_on_a_video_platform_fails_cleanly_without_a_network_call() {
     let results = out["results"].as_array().unwrap();
     assert_eq!(results[0]["posted"], false);
     assert!(results[0]["detail"].as_str().unwrap().contains("carousel"), "{results:?}");
-    // And a Bluesky carousel against a gone account fails locally too.
+    // Instagram is the only carousel platform, and a missing account fails locally.
     let out2 = reg
         .dispatch(
             &c,
             &InvokeRequest::new("social.post")
-                .args(json!({"files": [a.to_string_lossy(), b.to_string_lossy()], "caption": "two", "accounts": [{"platform": "bluesky", "account_id": "bluesky:9"}]}))
+                .args(json!({"files": [a.to_string_lossy(), b.to_string_lossy()], "caption": "two", "accounts": [{"platform": "instagram", "account_id": "instagram:9"}]}))
                 .idempotency_key("car-2"),
             Approval::Granted,
         )
@@ -279,8 +288,34 @@ fn carousel_on_a_video_platform_fails_cleanly_without_a_network_call() {
         .outcome
         .unwrap()
         .data;
+    let detail = out2["results"][0]["detail"].as_str().unwrap();
     assert_eq!(out2["results"][0]["posted"], false);
-    assert!(out2["results"][0]["detail"].as_str().unwrap().contains("no connected"), "{out2:?}");
+    assert!(detail.contains("no connected instagram") && !detail.contains("not supported"), "{out2:?}");
+
+    let out3 = reg.dispatch(
+        &c,
+        &InvokeRequest::new("social.post")
+            .args(json!({"file": a.to_string_lossy(), "caption": "two", "platform": "bluesky", "account_id": "bluesky:1"}))
+            .idempotency_key("car-3"),
+        Approval::Granted,
+    ).unwrap().outcome.unwrap().data;
+    assert_eq!(out3["results"][0]["posted"], false);
+    assert!(out3["results"][0]["detail"].as_str().unwrap().contains("not supported"), "{out3:?}");
+    c.store.upsert_scheduled_post(&json!({
+        "id": "post_legacy", "platform": "bluesky", "account_id": "bluesky:1", "account_label": "Old account",
+        "file": "/nonexistent/clip.mp4", "caption": "x", "visibility": "public",
+        "publish_at": "2000-01-01T00:00:00Z", "status": "scheduled",
+    })).unwrap();
+    let ticked = call(&reg, &c, "social.tick", json!({}));
+    assert_eq!(ticked["ran"][0]["status"], "failed");
+    assert_eq!(ticked["ran"][0]["platform"], "bluesky", "history keeps the original platform name");
+    assert!(ticked["ran"][0]["error"].as_str().unwrap().contains("not supported"), "{ticked:?}");
+    let stats = call(&reg, &c, "social.stats", json!({}));
+    // Existing records are preserved, but only posted content is included in stats.
+    assert_eq!(stats["posts"].as_array().unwrap().len(), 0);
+    assert_eq!(c.store.get_scheduled_post("post_legacy").unwrap().unwrap()["platform"], "bluesky");
+    let records = c.store.list_scheduled_posts(100).unwrap();
+    assert!(records.iter().any(|p| p["id"] == "post_legacy"), "existing post records stay in history");
 }
 
 

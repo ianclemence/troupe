@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.8] - 2026-12-28
+
+### Changed
+
+- **Social accounts:** Separate the account label and token fields across TikTok,
+  YouTube and Instagram. Show each platform's published mark. Remove Bluesky from
+  account setup, publishing, scheduling, credentials and documentation. Existing
+  account credentials and post records remain on disk but no longer appear in the app.
+- **Phone navigation:** Keep the current page title visible, make the active section
+  easy to find in More, and keep the Tools sheet reopenable. Return focus to the
+  page when the menu closes.
+- **Forms and dialogs:** Reconnect field labels, widen inputs in two-column forms,
+  and keep tall textareas on their own row. Preserve character details while editing
+  and check name conflicts before saving. Use clear save wording for reference photos.
+
+### Fixed
+
+- **Media cards:** Removing an item from Favorites no longer replaces the gallery
+  with its empty state. Actions work in filtered galleries, and the details view
+  returns to the card it came from. Home thumbnails keep their aspect ratio and hide
+  prompts on touch screens.
+- **Assets and studio results:** Keep the illustrated Publish and Open generation
+  actions on rendered reels and ad variants. Publishing from the overflow menu uses
+  the chosen platform. Ad options read correctly and the picker uses the selected tab.
+
 ## [0.1.7] - 2026-12-28
 
 Home and navigation redesign for the web and desktop apps.
@@ -25,8 +50,8 @@ Cards, menus, and the mobile guide, a craft pass modelled on shadcn/ui and the L
 
 - **Dropdown actions everywhere (shadcn-style).** Media cards, the asset viewer,
   character cards, the project header, and reel results now show one primary action
-  plus a single "•••" overflow menu (Favorite, Publish, Share, Download, Copy prompt,
-  Open, Delete…) instead of a pile of buttons. Menus open from their trigger
+  plus a single "â€¢â€¢â€¢" overflow menu (Favorite, Publish, Share, Download, Copy prompt,
+  Open, Deleteâ€¦) instead of a pile of buttons. Menus open from their trigger
   (180ms ease-out), close on outside click / Esc / scroll, support arrow-key
   navigation with focus return to the trigger, and check-mark the Favorites toggle.
 - **Mobile guide drawer.** On phones and tablets the docs navigation becomes a
@@ -61,7 +86,7 @@ Cards, menus, and the mobile guide, a craft pass modelled on shadcn/ui and the L
   model roles, the five design skills, and the hard rules above.
 - **Guide logo centred.** The docs header logo sat 13.5px high (a leftover sidebar
   margin on the header brand); it is now vertically centred in the header at every
-  size. Sidebar group labels ("Getting started", "Publishing"…) are small dim
+  size. Sidebar group labels ("Getting started", "Publishing"â€¦) are small dim
   uppercase headings, visually distinct from the brighter links beneath them.
 
 ## [0.1.5] - 2026-12-24
@@ -235,7 +260,7 @@ registry.
   dedicated models.
 - **Projects, series and microdramas.** `project.create` / `get` / `list` / `update` /
   `delete`, `episode.add` / `list`, `scene.add` / `list`, `shot.add`, and the pipeline
-  `series.plan` → `episode.produce` / `series.produce`, then `episode.render`: polls shot jobs,
+  `series.plan` â†’ `episode.produce` / `series.produce`, then `episode.render`: polls shot jobs,
   joins the shots into one vertical `.mp4` and muxes the episode's dialogue voiceover.
 - **Editing and finishing tools (`troupe-edit`).** Pure-Rust captions (`captions.*`), grade
   presets, trim/concat/probe/speed, image adjust/crop/resize/transform, and the finishing set:

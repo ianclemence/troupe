@@ -52,13 +52,21 @@ fn env_prefix(platform: &str) -> Option<&'static str> {
         "tiktok" => Some("TIKTOK"),
         "youtube" | "shorts" => Some("YOUTUBE"),
         "instagram" | "reels" => Some("INSTAGRAM"),
-        "bluesky" => Some("BLUESKY"),
         _ => None,
     }
 }
 
 fn social_env_path(ctx: &Ctx) -> PathBuf {
     ctx.paths.root.join("social.env")
+}
+
+fn publishing_platform(platform: &str) -> &'static str {
+    match platform.trim().to_lowercase().as_str() {
+        "tiktok" => "tiktok",
+        "youtube" | "shorts" => "youtube",
+        "instagram" | "reels" => "instagram",
+        _ => "",
+    }
 }
 
 fn parse_env_file(text: &str) -> Vec<(String, String)> {
@@ -77,7 +85,7 @@ pub fn read_accounts(ctx: &Ctx) -> Vec<Account> {
     let Ok(text) = std::fs::read_to_string(social_env_path(ctx)) else { return Vec::new() };
     let kv: std::collections::HashMap<String, String> = parse_env_file(&text).into_iter().collect();
     let mut out = Vec::new();
-    for platform in ["tiktok", "youtube", "instagram", "bluesky"] {
+    for platform in ["tiktok", "youtube", "instagram"] {
         let Some(prefix) = env_prefix(platform) else { continue };
         for slot in 1..=16 {
             let token = kv.get(&format!("{prefix}_{slot}_TOKEN")).cloned().unwrap_or_default();
@@ -103,7 +111,6 @@ fn default_label(platform: &str) -> String {
         "tiktok" => "TikTok account".into(),
         "youtube" => "YouTube account".into(),
         "instagram" => "Instagram account".into(),
-        "bluesky" => "Bluesky account".into(),
         other => format!("{other} account"),
     }
 }
@@ -162,7 +169,6 @@ fn primary_env_var(platform: &str) -> Option<&'static str> {
         "tiktok" => Some("TIKTOK_ACCESS_TOKEN"),
         "youtube" | "shorts" => Some("YOUTUBE_ACCESS_TOKEN"),
         "instagram" | "reels" => Some("IG_ACCESS_TOKEN"),
-        "bluesky" => Some("BLUESKY_APP_PASSWORD"),
         _ => None,
     }
 }
@@ -182,8 +188,6 @@ fn resolve_credential(ctx: &Ctx, platform: &str, account_id: Option<&str>) -> st
             if !v.trim().is_empty() {
                 let user_id = if platform == "instagram" || platform == "reels" {
                     std::env::var("IG_USER_ID").unwrap_or_default()
-                } else if platform == "bluesky" {
-                    std::env::var("BLUESKY_HANDLE").unwrap_or_default()
                 } else {
                     String::new()
                 };
@@ -221,13 +225,12 @@ pub fn required_vars(platform: &str) -> &'static [&'static str] {
         "tiktok" => &["TIKTOK_ACCESS_TOKEN"],
         "youtube" | "shorts" => &["YOUTUBE_ACCESS_TOKEN"],
         "instagram" | "reels" => &["IG_ACCESS_TOKEN", "IG_USER_ID"],
-        "bluesky" => &["BLUESKY_HANDLE", "BLUESKY_APP_PASSWORD"],
         _ => &[],
     }
 }
 
 pub fn status() -> Vec<PlatformStatus> {
-    ["tiktok", "youtube", "instagram", "bluesky"]
+    ["tiktok", "youtube", "instagram"]
         .iter()
         .map(|p| {
             let missing: Vec<String> = required_vars(p)
@@ -244,7 +247,7 @@ pub fn status() -> Vec<PlatformStatus> {
 /// or a stored account covers every required piece.
 pub fn status_for(ctx: &Ctx) -> Vec<PlatformStatus> {
     let accounts = read_accounts(ctx);
-    ["tiktok", "youtube", "instagram", "bluesky"]
+    ["tiktok", "youtube", "instagram"]
         .iter()
         .map(|p| {
             let mine: Vec<&Account> = accounts.iter().filter(|a| a.platform == *p).collect();
@@ -253,12 +256,11 @@ pub fn status_for(ctx: &Ctx) -> Vec<PlatformStatus> {
             if !has_token {
                 missing.push(primary_env_var(p).unwrap_or("ACCESS_TOKEN").to_string());
             }
-            if *p == "instagram" || *p == "bluesky" {
-                let (env_name, label) = if *p == "bluesky" { ("BLUESKY_HANDLE", "BLUESKY_HANDLE") } else { ("IG_USER_ID", "IG_USER_ID") };
-                let has_user = std::env::var(env_name).map(|v| !v.trim().is_empty()).unwrap_or(false)
+            if *p == "instagram" {
+                let has_user = std::env::var("IG_USER_ID").map(|v| !v.trim().is_empty()).unwrap_or(false)
                     || mine.iter().any(|a| !a.user_id.is_empty());
                 if !has_user {
-                    missing.push(label.into());
+                    missing.push("IG_USER_ID".into());
                 }
             }
             PlatformStatus {
@@ -300,7 +302,6 @@ pub fn post(ctx: &Ctx, platform: &str, file: &str, caption: &str, account_id: Op
             "youtube" | "shorts" => post_youtube(ctx, &token, file, caption, &visibility),
             "tiktok" => post_tiktok(ctx, &token, file, caption, &visibility),
             "instagram" | "reels" => post_instagram(ctx, &token, &user_id, file, caption),
-            "bluesky" => post_bluesky(ctx, &token, &user_id, file, caption),
             other => Ok(PostResult {
                 platform: other.to_string(),
                 posted: false,
@@ -420,77 +421,6 @@ fn post_tiktok(ctx: &Ctx, access: &str, file: &str, caption: &str, visibility: &
         posted: true,
         detail: format!("uploaded via TikTok Content Posting API (privacy: {privacy})"),
         post_id: Some(publish_id),
-        post_url,
-    })
-}
-
-/// Bluesky via AT Protocol: createSession -> uploadBlob -> createRecord with a video embed.
-/// The stored credential is an app password; `user_id` carries the handle.
-fn post_bluesky(ctx: &Ctx, password: &str, handle: &str, file: &str, caption: &str) -> Result<PostResult> {
-    if handle.is_empty() {
-        return Ok(PostResult {
-            platform: "bluesky".into(),
-            posted: false,
-            detail: "Bluesky needs the account handle: set BLUESKY_HANDLE or add it when connecting in Providers".into(),
-            post_id: None,
-            post_url: None,
-        });
-    }
-    let bytes = read_file(file)?;
-    let (_, session) = ctx
-        .http
-        .post_json(
-            "https://bsky.social/xrpc/com.atproto.server.createSession",
-            None,
-            &json!({"identifier": handle, "password": password}),
-        )
-        .map_err(TroupeError::provider)?;
-    let access = session.get("accessJwt").and_then(Value::as_str).unwrap_or("").to_string();
-    let did = session.get("did").and_then(Value::as_str).unwrap_or("").to_string();
-    if access.is_empty() || did.is_empty() {
-        return Err(TroupeError::provider(format!("Bluesky session response had no accessJwt/did: {session}")));
-    }
-    let (_, uploaded) = ctx
-        .http
-        .post_raw(
-            "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
-            Some(&access),
-            &bytes,
-            "video/mp4",
-        )
-        .map_err(TroupeError::provider)?;
-    let blob = uploaded.get("blob").cloned().unwrap_or(Value::Null);
-    let text: String = caption.chars().take(300).collect();
-    let created = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-    let (_, rec) = ctx
-        .http
-        .post_json(
-            "https://bsky.social/xrpc/com.atproto.repo.createRecord",
-            Some(&access),
-            &json!({
-                "repo": did,
-                "collection": "app.bsky.feed.post",
-                "record": {
-                    "$type": "app.bsky.feed.post",
-                    "text": text,
-                    "createdAt": created,
-                    "embed": {"$type": "app.bsky.video", "video": blob, "aspectRatio": {"width": 9, "height": 16}, "altText": caption},
-                },
-            }),
-        )
-        .map_err(TroupeError::provider)?;
-    let uri = rec.get("uri").and_then(Value::as_str).unwrap_or("").to_string();
-    let rkey = uri.rsplit('/').next().unwrap_or("").to_string();
-    let post_url = if rkey.is_empty() || handle.is_empty() {
-        None
-    } else {
-        Some(format!("https://bsky.app/profile/{handle}/post/{rkey}"))
-    };
-    Ok(PostResult {
-        platform: "bluesky".into(),
-        posted: true,
-        detail: "posted to Bluesky via AT Protocol".into(),
-        post_id: Some(uri.clone()),
         post_url,
     })
 }
@@ -673,7 +603,7 @@ pub struct PostTarget {
 pub struct PostArgs {
     /// Local video file path to post. Required when `run` is absent.
     pub file: Option<String>,
-    /// Several files for a carousel post (Instagram/Bluesky images). Overrides `file`.
+    /// Several files for an Instagram carousel post. Overrides `file`.
     pub files: Option<Vec<String>>,
     /// Reel run id: the rendered file and stored caption are used.
     pub run: Option<String>,
@@ -780,7 +710,16 @@ fn resolve_item(ctx: &Ctx, file: &Option<String>, run: &Option<String>, caption:
 /// carousel implementations (or fail cleanly) before any network call.
 fn post_target(ctx: &Ctx, platform: &str, account_id: Option<&str>, files: &[String], caption: &str, visibility: &str) -> Result<PostResult> {
     let platform = platform.to_lowercase();
-    if files.len() > 1 && !matches!(platform.as_str(), "instagram" | "reels" | "bluesky") {
+    if publishing_platform(&platform).is_empty() {
+        return Ok(PostResult {
+            platform,
+            posted: false,
+            detail: "publishing is not supported for this platform".into(),
+            post_id: None,
+            post_url: None,
+        });
+    }
+    if files.len() > 1 && !matches!(platform.as_str(), "instagram" | "reels") {
         return Ok(PostResult {
             platform: platform.clone(),
             posted: false,
@@ -797,11 +736,7 @@ fn post_target(ctx: &Ctx, platform: &str, account_id: Option<&str>, files: &[Str
                 return Ok(PostResult { platform: platform.clone(), posted: false, detail, post_id: None, post_url: None });
             }
         };
-        return if platform == "bluesky" {
-            post_bluesky_carousel(ctx, &token, &user_id, files, caption)
-        } else {
-            post_instagram_carousel(ctx, &token, &user_id, files, caption)
-        };
+        return post_instagram_carousel(ctx, &token, &user_id, files, caption);
     }
     post(ctx, &platform, &files[0], caption, account_id, visibility)
 }
@@ -919,90 +854,6 @@ fn post_instagram_carousel(ctx: &Ctx, access: &str, user: &str, files: &[String]
     })
 }
 
-fn post_bluesky_carousel(ctx: &Ctx, password: &str, handle: &str, files: &[String], caption: &str) -> Result<PostResult> {
-    if handle.is_empty() {
-        return Ok(PostResult {
-            platform: "bluesky".into(),
-            posted: false,
-            detail: "Bluesky needs the account handle: set BLUESKY_HANDLE or add it when connecting in Providers".into(),
-            post_id: None,
-            post_url: None,
-        });
-    }
-    if files.len() > 4 {
-        return Ok(PostResult {
-            platform: "bluesky".into(),
-            posted: false,
-            detail: format!("Bluesky carousels hold at most 4 images, got {}", files.len()),
-            post_id: None,
-            post_url: None,
-        });
-    }
-    let (_, session) = ctx
-        .http
-        .post_json(
-            "https://bsky.social/xrpc/com.atproto.server.createSession",
-            None,
-            &json!({"identifier": handle, "password": password}),
-        )
-        .map_err(TroupeError::provider)?;
-    let access = session.get("accessJwt").and_then(Value::as_str).unwrap_or("").to_string();
-    let did = session.get("did").and_then(Value::as_str).unwrap_or("").to_string();
-    if access.is_empty() || did.is_empty() {
-        return Err(TroupeError::provider(format!("Bluesky session response had no accessJwt/did: {session}")));
-    }
-    let mut images: Vec<Value> = Vec::new();
-    for f in files {
-        let mime = match f.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).as_deref() {
-            Some("png") => "image/png",
-            Some("webp") => "image/webp",
-            Some("gif") => "image/gif",
-            Some("jpg") | Some("jpeg") => "image/jpeg",
-            _ => {
-                return Ok(PostResult {
-                    platform: "bluesky".into(),
-                    posted: false,
-                    detail: format!("Bluesky carousels take images (png/jpg/webp/gif); `{f}` is not one"),
-                    post_id: None,
-                    post_url: None,
-                });
-            }
-        };
-        let bytes = read_file(f)?;
-        let (_, uploaded) = ctx.http.post_raw("https://bsky.social/xrpc/com.atproto.repo.uploadBlob", Some(&access), &bytes, mime).map_err(TroupeError::provider)?;
-        let blob = uploaded.get("blob").cloned().unwrap_or(Value::Null);
-        images.push(json!({"alt": caption, "image": blob}));
-    }
-    let text: String = caption.chars().take(300).collect();
-    let created_at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-    let (_, rec) = ctx
-        .http
-        .post_json(
-            "https://bsky.social/xrpc/com.atproto.repo.createRecord",
-            Some(&access),
-            &json!({
-                "repo": did,
-                "collection": "app.bsky.feed.post",
-                "record": {
-                    "$type": "app.bsky.feed.post",
-                    "text": text,
-                    "createdAt": created_at,
-                    "embed": {"$type": "app.bsky.embed.images", "images": images},
-                },
-            }),
-        )
-        .map_err(TroupeError::provider)?;
-    let uri = rec.get("uri").and_then(Value::as_str).unwrap_or("").to_string();
-    let rkey = uri.rsplit('/').next().unwrap_or("").to_string();
-    Ok(PostResult {
-        platform: "bluesky".into(),
-        posted: true,
-        detail: format!("posted a {}-image carousel to Bluesky", files.len()),
-        post_id: Some(uri.clone()),
-        post_url: if rkey.is_empty() { None } else { Some(format!("https://bsky.app/profile/{handle}/post/{rkey}")) },
-    })
-}
-
 fn parse_schedule(when: &str) -> Result<chrono::DateTime<chrono::Utc>> {
     chrono::DateTime::parse_from_rfc3339(when)
         .map(|d| d.with_timezone(&chrono::Utc))
@@ -1049,7 +900,8 @@ use schemars::JsonSchema as _JsonSchemaUnused;
 /// Publish one due/retried scheduled row and record the outcome on it.
 fn publish_due_row(ctx: &Ctx, row: &Value) -> Value {
     let id = row.get("id").and_then(Value::as_str).unwrap_or("").to_string();
-    let platform = row.get("platform").and_then(Value::as_str).unwrap_or("").to_string();
+    let requested = row.get("platform").and_then(Value::as_str).unwrap_or("");
+    let platform = publishing_platform(requested).to_string();
     let label = row.get("account_label").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| platform.clone());
     let files = row_files(row);
     let file = files.first().cloned().unwrap_or_default();
@@ -1058,6 +910,11 @@ fn publish_due_row(ctx: &Ctx, row: &Value) -> Value {
     let account_id = row.get("account_id").and_then(Value::as_str).map(str::to_string);
     let run_id = row.get("run_id").and_then(Value::as_str).map(str::to_string);
     let _ = ctx.store.set_scheduled_post_status(&id, "posting", None, None, None);
+    if platform.is_empty() {
+        let error = format!("publishing is not supported for `{requested}`");
+        let _ = ctx.store.set_scheduled_post_status(&id, "failed", None, None, Some(&error));
+        return json!({"id": id, "platform": requested, "status": "failed", "error": error});
+    }
     match post_target(ctx, &platform, account_id.as_deref(), &files, &caption, &visibility) {
         Ok(result) if result.posted => {
             let _ = ctx.store.set_scheduled_post_status(&id, "posted", result.post_id.as_deref(), result.post_url.as_deref(), None);
@@ -1176,6 +1033,9 @@ pub fn register(registry: &mut Registry) -> Result<()> {
         .handlers(
             |ctx, a| {
                 let (files, _caption, targets) = resolve_post(ctx, a)?;
+                if targets.iter().any(|t| publishing_platform(&t.0).is_empty()) {
+                    return Err(TroupeError::invalid("platform must be tiktok, youtube or instagram"));
+                }
                 let file = files.join(", ");
                 let when = match &a.schedule_at {
                     Some(w) => {
@@ -1202,6 +1062,7 @@ pub fn register(registry: &mut Registry) -> Result<()> {
                 let accounts = read_accounts(ctx);
                 let mut done: Vec<Value> = Vec::new();
                 for (platform, account_id, visibility) in &targets {
+                    let platform = &platform.to_lowercase();
                     let label = account_id
                         .as_ref()
                         .and_then(|id| accounts.iter().find(|x| &x.id == id))
@@ -1361,17 +1222,6 @@ pub fn register(registry: &mut Registry) -> Result<()> {
                                 let _ = ctx.store.set_scheduled_post_stats(&id, views, likes);
                             }
                         }
-                    } else if platform == "bluesky" {
-                        if let Some(uri) = row.get("post_id").and_then(Value::as_str).filter(|u| u.starts_with("at://")) {
-                            // getPostThread carries the exact likeCount; getLikes paginates at 50.
-                            let url = format!("https://public.api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri={}", url_encode(uri));
-                            if let Ok((_, resp)) = ctx.http.get(&url, None) {
-                                let likes = resp.pointer("/thread/post/likeCount").and_then(Value::as_i64).or_else(|| {
-                                    resp.pointer("/thread/post/likeCount").and_then(Value::as_str).and_then(|v| v.parse::<i64>().ok())
-                                });
-                                let _ = ctx.store.set_scheduled_post_stats(&id, None, likes);
-                            }
-                        }
                     }
                     let fresh = ctx.store.get_scheduled_post(&id).ok().flatten().unwrap_or_else(|| row.clone());
                     out.push(json!({"id": id, "platform": platform, "post_id": fresh.get("post_id"), "view_count": fresh.get("view_count"), "like_count": fresh.get("like_count")}));
@@ -1414,8 +1264,12 @@ pub fn register(registry: &mut Registry) -> Result<()> {
                         let list = item.accounts.as_ref().filter(|l| !l.is_empty()).unwrap_or(&a.accounts);
                         let mut v = Vec::new();
                         for t in list {
-                            let vis = normalize_visibility(&t.platform.to_lowercase(), t.visibility.as_deref().unwrap_or("public")).unwrap_or_else(|_| "public".to_string());
-                            v.push((t.platform.to_lowercase(), t.account_id.clone(), vis));
+                            let platform = publishing_platform(&t.platform);
+                            if platform.is_empty() {
+                                return Err(TroupeError::invalid(format!("platform must be tiktok, youtube or instagram, got `{}`", t.platform)));
+                            }
+                            let vis = normalize_visibility(platform, t.visibility.as_deref().unwrap_or("public"))?;
+                            v.push((platform.to_string(), t.account_id.clone(), vis));
                         }
                         v
                     };

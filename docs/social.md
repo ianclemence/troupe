@@ -1,7 +1,7 @@
 # Social accounts & publishing
 
 Troupe creates the work; this page is how it leaves the building. Connect
-TikTok, YouTube, Instagram, or Bluesky once, then publish or schedule any
+TikTok, YouTube, or Instagram once, then publish or schedule any
 reel or asset from the Publish dialog, no env vars, no restart, no
 re-uploading by hand.
 
@@ -17,12 +17,11 @@ shown masked (`tok_fak…7890`). What each platform needs:
 | TikTok | Content Posting API access token | Nothing, file upload works locally |
 | YouTube | Data API v3 access token | Nothing, resumable file upload |
 | Instagram | Graph API access token | IG user id, and the video at a public `https://` URL (see below) |
-| Bluesky | App password (bsky.app → Settings → Privacy and Security → App Passwords) | Your handle, e.g. `you.bsky.social` |
 
 You can connect **several accounts per platform** (up to 16 each), labelled
 so you can tell a main account from a test one. Environment variables
 (`TIKTOK_ACCESS_TOKEN`, `YOUTUBE_ACCESS_TOKEN`, `IG_ACCESS_TOKEN` +
-`IG_USER_ID`, `BLUESKY_HANDLE` + `BLUESKY_APP_PASSWORD`) still work and act
+`IG_USER_ID`) still work and act
 as the default account when no stored account is picked. **Disconnect**
 removes the stored token immediately.
 
@@ -53,7 +52,6 @@ of a single video:
 
 - **Instagram**: child containers + carousel container (needs a public
   `https://` URL per image, see below).
-- **Bluesky**: multi-image embed, up to 4 images.
 - **TikTok / YouTube**: carousels aren’t supported; troupe says so and
   posts nothing rather than half a carousel.
 
@@ -83,9 +81,8 @@ troupe, in three sections.
   under a fresh approval.
 
 Press **Refresh stats** to pull current counts: YouTube views/likes,
-TikTok view/like counts, Instagram reach/likes, and Bluesky likes are
-stored on the post record and shown inline. Bluesky has no public view
-count, so only likes appear there.
+TikTok view/like counts, Instagram reach/likes, and any saved counts are
+shown inline.
 
 ## Bulk scheduling
 

@@ -102,6 +102,9 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/", get(index))
         .route("/guide", get(guide_page))
         .route("/fonts/InterVariable.woff2", get(font_inter))
+        .route("/social/instagram.png", get(social_icon_instagram))
+        .route("/social/tiktok.png", get(social_icon_tiktok))
+        .route("/social/youtube.svg", get(social_icon_youtube))
         .route("/guide-assets/mermaid.min.js", get(mermaid_js))
         .route("/guide/:name", get(guide_doc))
         .route("/api/session", get(api_session))
@@ -272,6 +275,28 @@ async fn font_inter() -> impl IntoResponse {
             (axum::http::header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
         ],
         include_bytes!("../web/fonts/InterVariable.woff2").as_slice(),
+    )
+}
+
+async fn social_icon_instagram() -> impl IntoResponse {
+    static_asset(include_bytes!("../web/social/instagram.png"), "image/png")
+}
+
+async fn social_icon_tiktok() -> impl IntoResponse {
+    static_asset(include_bytes!("../web/social/tiktok.png"), "image/png")
+}
+
+async fn social_icon_youtube() -> impl IntoResponse {
+    static_asset(include_bytes!("../web/social/youtube.svg"), "image/svg+xml")
+}
+
+fn static_asset(bytes: &'static [u8], content_type: &'static str) -> impl IntoResponse {
+    (
+        [
+            (axum::http::header::CONTENT_TYPE, content_type),
+            (axum::http::header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+        ],
+        bytes,
     )
 }
 
