@@ -179,7 +179,7 @@ fn run() -> Result<(), TroupeError> {
         .unwrap_or((1360.0, 860.0, None, None, 1.0));
 
     let event_loop = EventLoop::new();
-    let builder = WindowBuilder::new()
+    let mut builder = WindowBuilder::new()
         .with_title("troupe")
         .with_inner_size(LogicalSize::new(saved_w.max(MIN_W), saved_h.max(MIN_H)))
         .with_min_inner_size(LogicalSize::new(MIN_W, MIN_H));
