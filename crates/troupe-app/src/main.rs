@@ -15,7 +15,6 @@ use std::sync::Arc;
 use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use tao::event::{ElementState, Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoop};
-use tao::window::Icon;
 use tao::keyboard::{KeyCode, ModifiersState};
 use tao::window::WindowBuilder;
 use wry::WebViewBuilder;
@@ -31,6 +30,15 @@ const MIN_H: f64 = 620.0;
 /// ends, so there is no stale lock file to clean up.
 const INSTANCE_PORT: u16 = 43179;
 
+#[cfg(target_os = "windows")]
+fn logical_icon_size(metric: windows::Win32::UI::WindowsAndMessaging::SYSTEM_METRICS_INDEX, dpi: u32) -> i32 {
+    use windows::Win32::UI::WindowsAndMessaging::GetSystemMetrics;
+
+    let logical = unsafe { GetSystemMetrics(metric) }.max(0);
+    let dpi = if dpi == 0 { 96 } else { dpi as i32 };
+    (logical * dpi + 48) / 96
+}
+
 fn main() {
     if let Err(e) = run() {
         eprintln!("troupe-app: {e}");
@@ -38,53 +46,31 @@ fn main() {
     }
 }
 
-/// The window icon: the same zinc rounded square as the web favicon, with a
-/// grey disc and a white play triangle, drawn as RGBA pixels.
-fn app_icon() -> Option<Icon> {
-    const S: i32 = 128;
-    let mut px = vec![0u8; (S * S * 4) as usize];
-    let in_round_rect = |x: i32, y: i32, r: i32| -> bool {
-        if x < 0 || y < 0 || x >= S || y >= S {
-            return false;
-        }
-        // Inside if within the central cross bands, or within a corner circle.
-        let in_band = (x >= r && x < S - r) || (y >= r && y < S - r);
-        if in_band {
-            return true;
-        }
-        let corners = [(r, r), (S - 1 - r, r), (r, S - 1 - r), (S - 1 - r, S - 1 - r)];
-        corners.iter().any(|(cx, cy)| (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r)
+/// Windows loads its window icons from the camera icon embedded in the executable.
+/// Other platforms keep their native window icons.
+#[cfg(target_os = "windows")]
+fn configure_window_icon(builder: WindowBuilder) -> WindowBuilder {
+    use tao::platform::windows::WindowBuilderExtWindows;
+    // Request the icon slot at its real size instead of resampling a single
+    // RGBA bitmap. Tao only sets the small slot for its generic window icon.
+    builder.with_taskbar_icon(None)
+}
+
+#[cfg(target_os = "windows")]
+fn refresh_window_icons(window: &tao::window::Window) {
+    use tao::platform::windows::WindowExtWindows;
+    use windows::Win32::UI::HiDpi::GetDpiForWindow;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SendMessageW, ICON_SMALL, SM_CXICON, SM_CXSMICON, SM_CYICON, SM_CYSMICON, WM_SETICON,
     };
-    let in_circle = |x: i32, y: i32, cx: i32, cy: i32, rad: i32| (x - cx) * (x - cx) + (y - cy) * (y - cy) <= rad * rad;
-    // play triangle: vertices (56,50) (56,78) (80,64), barycentric sign test
-    let in_tri = |x: i32, y: i32| -> bool {
-        let (x1, y1, x2, y2, x3, y3) = (56, 50, 56, 78, 80, 64);
-        let d = (y2 - y3) * (x1 - x3) + (x3 - x2) * (y1 - y3);
-        let a = ((y2 - y3) * (x - x3) + (x3 - x2) * (y - y3)) * d;
-        let b = ((y3 - y1) * (x - x3) + (x1 - x3) * (y - y3)) * d;
-        let c = ((y1 - y2) * (x - x3) + (x2 - x1) * (y - y3)) * d;
-        (a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0)
-    };
-    for y in 0..S {
-        for x in 0..S {
-            let i = ((y * S + x) * 4) as usize;
-            if !in_round_rect(x, y, 28) {
-                continue;
-            }
-            let (r, g, b) = if in_tri(x, y) {
-                (255, 255, 255)
-            } else if in_circle(x, y, 64, 64, 27) {
-                (82, 82, 91)
-            } else {
-                (10, 10, 12)
-            };
-            px[i] = r;
-            px[i + 1] = g;
-            px[i + 2] = b;
-            px[i + 3] = 255;
-        }
+
+    let hwnd = windows::Win32::Foundation::HWND(window.hwnd() as _);
+    let dpi = unsafe { GetDpiForWindow(hwnd) };
+    // Tao sets the small slot only. Clearing it lets Windows choose a matching
+    // icon size at the taskbar's DPI, instead of resampling one RGBA bitmap.
+    if logical_icon_size(SM_CXSMICON, dpi) > 0 && logical_icon_size(SM_CYSMICON, dpi) > 0 {
+        unsafe { SendMessageW(hwnd, WM_SETICON, Some(windows::Win32::Foundation::WPARAM(ICON_SMALL as _)), None) };
     }
-    Icon::from_rgba(px, S as u32, S as u32).ok()
 }
 
 fn window_state_path(root: &std::path::Path) -> PathBuf {
@@ -193,13 +179,12 @@ fn run() -> Result<(), TroupeError> {
         .unwrap_or((1360.0, 860.0, None, None, 1.0));
 
     let event_loop = EventLoop::new();
-    let mut builder = WindowBuilder::new()
+    let builder = WindowBuilder::new()
         .with_title("troupe")
         .with_inner_size(LogicalSize::new(saved_w.max(MIN_W), saved_h.max(MIN_H)))
         .with_min_inner_size(LogicalSize::new(MIN_W, MIN_H));
-    if let Some(icon) = app_icon() {
-        builder = builder.with_window_icon(Some(icon));
-    }
+    #[cfg(target_os = "windows")]
+    let mut builder = configure_window_icon(builder);
     if let (Some(x), Some(y)) = (saved_x, saved_y) {
         builder = builder.with_position(PhysicalPosition::new(x, y));
     }
@@ -243,6 +228,10 @@ fn run() -> Result<(), TroupeError> {
             save_window_state(&root, window.inner_size(), window.outer_position().ok(), zoom);
         };
         match event {
+            #[cfg(target_os = "windows")]
+            Event::WindowEvent { event: WindowEvent::ScaleFactorChanged { .. }, .. } => {
+                refresh_window_icons(&window);
+            }
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 save_window_state(&root, window.inner_size(), last_pos.or_else(|| window.outer_position().ok()), zoom);
                 *control_flow = ControlFlow::Exit;
@@ -307,4 +296,21 @@ fn run() -> Result<(), TroupeError> {
             _ => {}
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn window_icon_dimensions_follow_windows_dpi() {
+        use windows::Win32::UI::WindowsAndMessaging::SM_CXSMICON;
+
+        assert_eq!(logical_icon_size(SM_CXSMICON, 96), 16);
+        assert_eq!(logical_icon_size(SM_CXSMICON, 120), 20);
+        assert_eq!(logical_icon_size(SM_CXSMICON, 144), 24);
+        assert_eq!(logical_icon_size(SM_CXSMICON, 192), 32);
+        assert_eq!(logical_icon_size(SM_CXSMICON, 0), 16);
+    }
 }

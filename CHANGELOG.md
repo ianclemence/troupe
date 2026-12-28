@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.10] - 2026-12-28
+
+### Fixed
+
+- **Windows taskbar icon:** Use the troupe camera mark for the running desktop window.
+  The window now lets Windows load both window icon slots from the executable's
+  icon set, so Windows can pick the proper size for the display instead of using
+  an old, flat disc placeholder.
+
 ## [0.1.9] - 2026-12-28
 
 ### Fixed

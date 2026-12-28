@@ -3112,7 +3112,7 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "troupe-app"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "serde_json",
  "tao",
@@ -3127,12 +3127,13 @@ dependencies = [
  "troupe-projects",
  "troupe-server",
  "troupe-skills",
+ "windows",
  "wry",
 ]
 
 [[package]]
 name = "troupe-browser"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "schemars",
  "serde",
@@ -3144,7 +3145,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-cli"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "chrono",
  "clap",
@@ -3166,7 +3167,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-core"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "base64",
  "chrono",
@@ -3186,7 +3187,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-edit"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "schemars",
  "serde",
@@ -3198,7 +3199,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-mcp"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "base64",
  "schemars",
@@ -3212,7 +3213,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-media"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "axum",
  "base64",
@@ -3237,7 +3238,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-packs"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "base64",
  "chrono",
@@ -3253,7 +3254,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-persona"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "chrono",
  "schemars",
@@ -3267,7 +3268,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-projects"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "chrono",
  "schemars",
@@ -3283,7 +3284,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-server"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "axum",
  "base64",
@@ -3297,7 +3298,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-skills"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "schemars",
  "serde",
@@ -3309,7 +3310,7 @@ dependencies = [
 
 [[package]]
 name = "troupe-tui"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "crossterm",
  "ratatui",
