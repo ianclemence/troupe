@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.7] - 2026-12-28
+
+Home and navigation redesign for the web and desktop apps.
+
+### Changed
+
+- **Home:** Lead with a new scene composer and clear buttons for starting a reel or
+  a project. The four example ideas now show the output type and length they load.
+  The workspace heading, duplicate safety message, and empty recent section are gone.
+  Recent generations appear when there is work to show.
+- **Navigation:** Tighten the desktop sidebar and group the device and Guide links.
+  Providers and Spend follow, while expanded Tools scroll inside the sidebar without
+  covering the footer. The Create entry opens the home composer.
+- **Mobile:** Keep prompt, model, Generate, and image settings usable down to 320px.
+  Choose one, two, four, or six images in image mode, with the count shown in the
+  button and included in the generation request.
+
 ## [0.1.6] - 2026-12-24
 
 Cards, menus, and the mobile guide, a craft pass modelled on shadcn/ui and the Laravel docs.

@@ -170,36 +170,43 @@
   .sub-item { padding-left: 32px !important; }
 
   /* ---------- home (workspace launcher) ---------- */
-  .ws { width: 100%; max-width: 860px; margin: 0 auto; padding: 54px 28px 80px; }
-  .ws-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
-  .ws-sub { color: var(--muted); margin: 6px 0 22px; font-size: 13.5px; }
-  .ws-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 26px; }
-  .ws-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 28px; }
-  .ws-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px; text-align: left; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); transition: border-color .12s, background .12s; }
-  .ws-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
-  .ws-card .ic { width: 32px; height: 32px; border-radius: 8px; background: var(--surface-3); border: 1px solid var(--border); display: grid; place-items: center; color: var(--fg); flex: none; }
-  .ws-card h4 { margin: 0 0 2px; font-size: 13.5px; font-weight: 600; }
-  .ws-card p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
-  .ws-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  .ws-stat { padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); text-align: left; color: inherit; }
-  .ws-stat:hover { border-color: var(--border-strong); }
-  .ws-stat .k { font-size: 11.5px; color: var(--dim); }
-  .ws-stat .v { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .ws { width: 100%; max-width: 888px; margin: 0 auto; padding: clamp(26px, 5vh, 56px) 28px 52px; }
+  .home-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+  .ws-title { font-size: clamp(28px, 3vw, 38px); font-weight: 600; line-height: 1.14; letter-spacing: -0.04em; margin: 0; text-wrap: balance; }
+  .ws-sub { color: var(--muted); margin: 10px 0 0; font-size: 14.5px; line-height: 1.55; max-width: 47ch; }
+  .ws-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: none; }
+  .ws-action { min-height: 66px; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 14px; text-align: left; border: 1px solid var(--border-strong); background: var(--surface); transition: background .15s var(--ease-out), border-color .15s var(--ease-out), transform .12s var(--ease-out); }
+  .ws-action .ic { display: grid; place-items: center; width: 38px; height: 38px; background: var(--surface-3); border-radius: 10px; }
+  .ws-action .lbl { font-size: 13px; line-height: 1.3; font-weight: 600; white-space: nowrap; }
+  .ws-action small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.4; margin-top: 2px; }
+  .ws-action.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .ws-action.primary .ic { background: var(--on-primary); color: var(--primary); }
+  .ws-action.primary small { color: #3f3f46; }
+  .ws-action:active { transform: scale(.98); }
+  .home-ideas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .home-idea { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 58px; padding: 9px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; text-align: left; transition: background .15s var(--ease-out), border-color .15s var(--ease-out); }
+  .home-idea .idea-icon { width: 34px; height: 34px; display: grid; place-items: center; background: var(--surface-3); border-radius: 10px; color: var(--muted); }
+  .home-idea .idea-label { display: block; color: var(--fg); font-size: 13px; font-weight: 500; line-height: 1.35; }
+  .home-idea small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; line-height: 1.45; }
+  .home-idea .idea-go { margin-left: auto; color: var(--dim); }
+  .home-recent { margin-top: 32px; }
+  .home-recent:not(:has(.gen-card)) { margin-top: 18px; }
+  .home-recent .section-head { margin-bottom: 0; }
+  .home-recent-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .home-recent-head a { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 5px; font-size: 12.5px; color: var(--muted); border-radius: 8px; }
+  #home-recent .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #home-recent .gen-card { border-radius: 14px; }
 
-  .side-foot { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
-  .meter-card { border: 1px solid var(--border); background: var(--surface); border-radius: 11px; padding: 9px 10px 10px; margin-bottom: 2px; }
+  .side-foot { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; display: flex; flex-direction: column; gap: 2px; }
+  .meter-card { border: 1px solid var(--border); background: var(--surface); border-radius: 11px; padding: 11px 10px 12px; margin-bottom: 6px; }
   .meter-card .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .meter-card .lbl { font-size: 11px; color: var(--dim); display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
-  .meter-card .amt { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .meter { height: 5px; border-radius: 6px; background: var(--surface-3); overflow: hidden; margin-top: 8px; }
+  .meter-card .lbl { font-size: 10.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .meter-card .amt { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .meter { height: 4px; border-radius: 6px; background: var(--surface-3); overflow: hidden; margin-top: 8px; }
   .meter i { display: block; height: 100%; border-radius: 6px; background: var(--accent); transition: width .4s ease; }
   .meter.hot i { background: var(--red); }
-  .account { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 9px; border: 0; background: transparent; text-align: left; width: 100%; color: var(--muted); }
-  .account:hover { background: var(--surface-2); color: var(--fg); }
-  .avatar {
-    width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff;
-    background: linear-gradient(135deg, #e4e4e7, #a1a1aa);
-  }
+  .account { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 8px; border-radius: 9px; border: 0; background: transparent; text-align: left; width: 100%; color: var(--muted); }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #52525b, #232328); }
 
   /* ---------- main + topbar ---------- */
   .main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0;
@@ -311,18 +318,6 @@
   .pop-input:focus { border-color: var(--accent); box-shadow: var(--focus); }
   .pop-empty { padding: 8px; color: var(--dim); font-size: 12.5px; }
   .pop-foot { padding: 6px 8px 4px; font-size: 12px; color: var(--dim); border-top: 1px solid var(--border); margin-top: 4px; }
-
-  .idea-row { display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; margin: 18px auto 0; max-width: 860px; }
-  .idea-row .lbl { font-size: 12px; color: var(--dim); margin-right: 2px; }
-  .ws-stat .k { color: var(--dim); }
-  .idea {
-    display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; font-size: 12.5px;
-    border: 1px solid var(--border); background: rgba(17, 17, 19, .7); color: var(--muted); transition: background .15s var(--ease-out), color .15s var(--ease-out), border-color .15s var(--ease-out), transform .12s var(--ease-out);
-  }
-  .idea:hover { color: var(--fg); border-color: var(--border-strong); background: var(--surface-2); }
-  .home-foot { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 14px auto 0; font-size: 12px; color: var(--dim); flex-wrap: wrap; }
-  .home-foot span { display: inline-flex; align-items: center; gap: 6px; }
-  .home-foot b { color: var(--muted); font-weight: 600; }
 
   /* ---------- page headers / toolbars ---------- */
   .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
@@ -761,6 +756,9 @@
   @media (max-width: 1180px) {
     .grid.g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .setup-row { display: flex; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .setup-row::-webkit-scrollbar { display: none; }
+    .setup-chip { flex: 0 0 auto; }
   }
   @media (max-width: 1100px) {
     .studio { grid-template-columns: minmax(0, 390px) minmax(0, 1fr); gap: 16px; }
@@ -797,9 +795,9 @@
     .topbar .hide-sm { display: none; }
     .view { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); -webkit-overflow-scrolling: touch; }
     .view-inner { padding: 18px 16px 40px; }
-    .ws { padding: 22px 16px 40px; }
-    .ws-title { font-size: 22px; }
-    .ws-actions .btn { height: 42px; flex: 1 1 auto; }
+    .ws { padding: 26px 20px 36px; }
+    .home-intro { gap: 16px; margin-bottom: 18px; }
+    .ws-sub { font-size: 13px; }
     .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 140; background: rgba(10, 10, 12, .92); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
     .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border: 0; background: transparent; color: var(--dim); font-size: 10.5px; font-weight: 500; border-radius: 10px; }
     .tabbar button.active { color: var(--accent-text); }
@@ -834,18 +832,24 @@
     /* Phone composer: prompt and Generate first; the five setup chips live
        behind one Options row so they do not push the prompt off screen. */
     .composer-options { display: flex; }
+    .composer:not(.is-collapsed) .setup-row { grid-template-columns: 1fr; }
     .composer.is-collapsed .setup-row { display: none; }
     .composer.is-collapsed .setup-chip { min-height: 44px; }
-    /* Home on a phone: the three shortcuts are one compact row and the
-       Generate button sits directly under the prompt, above the secondary
-       control chips, so prompt, model and Generate are all on the first screen. */
-    .ws { padding: 14px 14px 32px; }
-    .ws-title { font-size: 20px; margin-bottom: 2px; }
+    /* Home on a phone: pick a workflow or add a scene, then keep the composer controls together. */
+    .ws { padding: 22px 14px 30px; }
+    .home-intro { flex-direction: column; align-items: stretch; gap: 16px; margin-bottom: 20px; }
+    .ws-title { font-size: 28px; }
     .ws-sub { display: none; }
-    .ws-actions { display: flex; flex-wrap: nowrap; gap: 6px; margin-bottom: 10px; flex-direction: row; }
-    .ws-actions .btn { display: inline-flex; }
-    .ws-actions .btn { height: 38px; width: auto; flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 12px; gap: 4px; }
-    .ws-actions .btn .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ws-action { padding: 10px; gap: 8px; min-height: 66px; border-radius: 14px; }
+    .home-idea { min-height: 68px; }
+    .home-recent { margin-top: 26px; }
+    .home-recent-head { margin-bottom: 12px; }
+    #home-recent .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .home-recent-head a { min-height: 44px; }
+  .composer .btn-generate { order: 0; align-self: flex-end; }
+    .composer #controls .ctl.model { order: 0; }
+    .composer .ctl.square { display: none; }
+    .composer .btn-generate .lbl { text-transform: none; }
     .composer { gap: 0; }
     .mode-tab { height: 36px; }
     .composer-body { padding: 4px 10px 10px; gap: 6px; }
@@ -853,7 +857,7 @@
     .prompt { min-height: 72px; padding: 10px 2px; }
     .composer-hint { font-size: 11px; gap: 6px; min-height: 16px; padding: 0 2px; }
     .controls .ctl.square { width: 40px; }
-    .composer .btn-generate { order: 1; margin-top: 2px; height: 46px; }
+    .composer .btn-generate { order: 1; margin-top: 2px; height: 46px; flex: 0 0 auto; margin-left: 0; justify-self: auto; align-self: stretch; }
     .composer #controls .ctl:not(.btn-generate) { order: 2; }
     .composer #controls .ctl.model { order: 0; flex: 1 1 0; min-width: 0; }
     .composer #controls { row-gap: 6px; }
@@ -864,8 +868,14 @@
     .prompt { font-size: 16px; min-height: 92px; }
     .controls { gap: 4px; }
     .ctl { height: 40px; }
-    .btn-generate { flex: 1 1 100%; margin-top: 0; height: 46px; font-size: 15px; order: 0; }
+    .composer .btn-generate { flex: 0 0 auto; margin-top: 2px; height: 46px; font-size: 15px; order: 1; margin-left: 0; align-self: auto; }
+    .composer #controls .ctl[data-action="cycle-duration"] { order: 2; }
     .controls .ctl.square { width: 40px; height: 40px; }
+  }
+  @media (max-width: 510px) {
+    .ws-action small { display: none; }
+    .ws-action { flex-direction: column; justify-content: center; gap: 6px; padding: 10px 8px; }
+    .ws-action .lbl { padding: 0 22px; }
   }
   @media (max-width: 720px) {
     .model-row { grid-template-columns: 1fr; gap: 8px; }
@@ -899,7 +909,6 @@
   @media (max-width: 420px) {
     .grid.g3, .grid.g2, .grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .gen-meta .prompt-line { min-height: 0; font-size: 12.5px; }
-    .ws-actions .btn { padding: 0 4px; font-size: 11.5px; height: 36px; }
   }
   /* Touch screens: hover styles would stick after a tap (there is no way to
      "un-hover" without tapping elsewhere), so neutralise the hover-only
@@ -925,19 +934,75 @@
     .toast-x, .attach-x, .menu-item, .pop-item { min-height: 44px; }
     #view select, #view textarea, #view input:not([type=file]):not([type=hidden]):not([type=checkbox]):not([type=radio]), select.select, input.input, textarea.input, textarea.textarea { min-height: 44px; font-size: 16px; }
     .btn { min-height: 44px; }
-    .idea { min-height: 44px; }
     .composer-options { min-height: 44px; }
-    .ws-actions .btn { min-height: 44px; }
   }
   @media (min-width: 1600px) {
-    .ws { max-width: 1180px; }
-    .composer { max-width: 1000px; }
+    .ws { max-width: 1044px; }
+    .composer { max-width: 100%; }
     .view-inner { max-width: 1480px; }
     .view-inner.narrow { max-width: 1240px; }
   }
+  /* Desktop navigation follows its content: tools scroll only when open, and the pinned utilities stay close. */
+  .shell { grid-template-columns: 232px minmax(0, 1fr); }
+  .sidebar { padding: 14px 12px 10px; }
+  .brand { padding: 4px 8px 16px; }
+  .sb-scroll, .sidebar.tools-closed .sb-scroll { flex: 0 1 auto; min-height: 0; padding-right: 4px; margin-right: 0; overscroll-behavior: contain; }
+  .sidebar:not(.tools-closed) .sb-scroll { max-height: calc(100vh - 310px); }
+  .sidebar .nav { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .nav-item.active .ic { color: var(--fg); }
+  .home-recent-head .section-label { font-size: 13px; margin: 0; }
+  .home-recent-head a, .home-recent-head button { display: inline-flex; align-items: center; gap: 5px; padding: 0 6px; min-height: 34px; font-size: 12.5px; color: var(--muted); border-radius: 8px; }
+  .home-idea .idea-label { font-weight: 600; }
+  .sidebar .side-utility .account .text { color: var(--fg); }
+  .side-foot { flex: none; margin-top: auto; padding-top: 10px; gap: 0; }
+  .side-utility { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+  .side-utility .account { flex: 1; width: auto; min-width: 0; }
+  .side-utility .nav-item { width: auto; gap: 6px; padding: 8px 6px; color: var(--muted); }
+  .side-utility .nav-item .ic { opacity: 1; }
+  .side-utility .nav-item:hover { color: var(--fg); background: var(--surface-2); }
+  .account .avatar { width: 24px; height: 24px; }
+  .side-utility + .nav-item { min-height: 34px; }
+  .home-ideas { margin-top: 0; }
+  .home-recent-head .btn { min-height: 34px; }
+  .composer .prompt { color: var(--fg); caret-color: #fff; }
+  .composer .prompt:focus-visible { text-shadow: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .nav-item:hover { background: var(--surface-2); color: var(--fg); }
+    .account:hover { background: transparent; color: var(--fg); }
+    .home-idea:hover { background: var(--surface-2); border-color: var(--border-strong); }
+    .ws-action:hover { background: var(--surface-2); border-color: #3f3f46; }
+    .ws-action.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .home-recent-head a:hover { background: var(--surface-2); color: var(--fg); }
+  }
+  @media (max-width: 980px) {
+    .composer .btn-generate { order: 0; }
+    .composer #controls .ctl.model { order: 0; }
+    .composer .ctl.square { display: none; }
+    .composer .btn-generate { width: auto; flex: 0 0 auto; margin-left: auto; padding: 0 20px; }
+    .composer #controls { position: relative; }
+    .composer #controls .ctl.model { max-width: 100%; min-width: 0; }
+  }
+  @media (max-width: 430px) {
+    .composer .btn-generate .est { display: none; }
+    .composer #controls .ctl.model { flex: 0 1 110px; }
+  }
+  @media (max-width: 840px) and (min-width: 641px) {
+    .home-intro { flex-direction: column; align-items: flex-start; }
+    .ws-action { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 10px; }
+    .ws-action .lbl { padding: 0; }
+    .home-recent-head { flex-wrap: wrap; }
+    .home-recent-head .section-label { flex: none; white-space: nowrap; }
+  }
+  @media (max-width: 700px) {
+    .home-ideas { grid-template-columns: 1fr; }
+    .home-idea { min-height: 60px; }
+  }
+  .home-idea:focus-visible, .ws-action:focus-visible { transform: none; }
+  @media (max-width: 420px) {
+    #home-recent .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  }
   @media (max-width: 360px) {
-    .ws-actions .btn.icon-only-xs .lbl { display: none; }
-    .ws-actions .btn.icon-only-xs { flex: 0 0 auto; padding: 0 12px; }
+    .ws-action .lbl { padding: 0 8px; }
   }
 
   /* generation cards, quiet gallery */
@@ -1945,6 +2010,7 @@
   }
   function cycleDuration() {
     var g = state.gen; var m = modelInfo(currentModelId('video'));
+    if (g.mode === 'image') { var counts = [1, 2, 4, 6]; var idx = counts.indexOf(num(g.n, 1)); g.n = counts[(idx + 1) % counts.length]; renderComposerDynamic(); return; }
     var durs = m && arr(m.durations).length ? arr(m.durations).map(Number).filter(function (d) { return isFinite(d) && d > 0; }) : DURATIONS;
     var i = durs.indexOf(Number(g.duration)); if (i < 0) i = -1;
     g.duration = durs[(i + 1) % durs.length];
@@ -1980,7 +2046,8 @@
     var sc = $('#sb-scroll');
     if (sc) {
       var html = '<nav class="nav" aria-label="Main">';
-      html += navItem('home', 'Home', 'home');
+      var onHome = state.view === 'home';
+      html += '<button type="button" class="nav-item' + (onHome ? ' active' : '') + '" data-nav="home" title="New generation" aria-current="' + (onHome ? 'page' : 'false') + '"><span class="ic">' + icon('plus', 16) + '</span><span class="text">New generation</span></button>';
       html += navItem('projects', 'Projects', 'folder');
       html += navItem('generations', 'Generations', 'images');
       html += navItem('assets', 'Assets', 'folder');
@@ -2015,20 +2082,22 @@
       var pct = cap > 0 ? Math.min(100, Math.max(0, (total / cap) * 100)) : 0;
       var hot = cap > 0 && pct >= 85;
       f.innerHTML =
+        '<div class="side-utility">' +
+          '<button type="button" class="account" data-action="account" title="Workspace info"><span class="avatar">' + icon('user', 13) + '</span><span class="acct-text"><span class="text trunc" style="display:block;font-size:12px;font-weight:500;color:var(--fg)">' + esc(accountLabel()) + '</span></span></button>' +
+          '<a class="nav-item" href="/guide" target="_blank" rel="noopener" title="Guide" aria-label="Guide"><span class="ic">' + icon('book', 15) + '</span><span class="text">Guide</span></a>' +
+        '</div>' +
+        navItem('providers', 'Providers', 'server') +
         '<button type="button" class="meter-card" data-nav="providers" style="width:100%;text-align:left;cursor:pointer" title="Spent so far">' +
           '<div class="row"><span class="lbl">' + icon('zap', 11) + 'Spend</span><span class="amt">' + esc(usd(total)) + (cap > 0 ? ' <span class="dim" style="font-weight:500">/ ' + esc(usd(cap)) + '</span>' : '') + '</span></div>' +
           '<div class="meter' + (hot ? ' hot' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
-        '</button>' +
-        navItem('providers', 'Providers', 'server') +
-        '<a class="nav-item" href="/guide" target="_blank" rel="noopener" title="Guide"><span class="ic">' + icon('book', 16) + '</span><span class="text">Guide</span></a>' +
-        '<button type="button" class="account" data-action="account" title="Workspace info"><span class="avatar">' + icon('user', 13) + '</span><span class="acct-text"><span style="display:block;font-size:12px;font-weight:500;color:var(--fg);line-height:1.2">' + esc(accountLabel()) + '</span><span style="display:block;font-size:11px;color:var(--dim)">Local workspace</span></span></button>';
+        '</button>';
     }
   }
   /* Phone navigation: a bottom tab bar with the places used most, and a
      sheet for everything else (Characters, Scripts, all tools, Providers). */
   function renderTabbar() {
     var bar = $('#tabbar'); if (!bar) return;
-    var tabs = [['home', 'Home', 'home'], ['projects', 'Projects', 'folder'], ['generations', 'Generations', 'images'], ['assets', 'Assets', 'clapper']];
+    var tabs = [['home', 'Create', 'plus'], ['projects', 'Projects', 'folder'], ['generations', 'Generations', 'images'], ['assets', 'Assets', 'clapper']];
     var toolOpen = STUDIO_LABELS[state.view] !== undefined;
     var moreActive = toolOpen || ['elements', 'cast', 'providers', 'favorites'].indexOf(state.view) >= 0;
     bar.innerHTML = tabs.map(function (t) {
@@ -2119,7 +2188,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modalStack.length) closeSheet(); });
 
   function navItem(view, label, ic) {
-    return '<button type="button" class="nav-item' + (state.view === view ? ' active' : '') + '" data-nav="' + view + '" title="' + esc(label) + '"><span class="ic">' + icon(ic, 16) + '</span><span class="text">' + esc(label) + '</span></button>';
+    return '<button type="button" class="nav-item' + (state.view === view ? ' active' : '') + '" data-nav="' + view + '" title="' + esc(label) + '"' + (state.view === view ? ' aria-current="page"' : '') + '><span class="ic">' + icon(ic, 16) + '</span><span class="text">' + esc(label) + '</span></button>';
   }
   function accountLabel() {
     return 'This device';
@@ -2127,7 +2196,7 @@
   function viewTitle() {
     var v = state.view;
     if (STUDIO_LABELS[v]) return STUDIO_LABELS[v];
-    var map = { home: 'Home', generations: 'Generations', assets: 'Assets', elements: 'Characters', favorites: 'Favorites', posts: 'Posts', 'social-accounts': 'Social accounts', projects: 'Projects', project: 'Project', spend: 'Spend', pricing: 'Spend', cast: 'Scripts & clips', providers: 'Providers' };
+    var map = { home: 'Create', generations: 'Generations', assets: 'Assets', elements: 'Characters', favorites: 'Favorites', posts: 'Posts', 'social-accounts': 'Social accounts', projects: 'Projects', project: 'Project', spend: 'Spend', pricing: 'Spend', cast: 'Scripts & clips', providers: 'Providers' };
     return map[v] || 'Home';
   }
   function syncViewTitle() {
@@ -2162,17 +2231,20 @@
   var DURATIONS = [5, 8, 10, 15];
   var VIDEO_RES = ['480p', '720p', '1080p', '4K'];
   var IDEAS = [
-    { label: 'Golden-hour portrait', icon: 'user', prompt: 'A close-up portrait of a young woman at golden hour, warm rim light, soft breeze moving her hair, shallow depth of field, 85mm lens, cinematic color grade', setup: { camera: 'Slow push-in', lighting: 'Golden hour', palette: 'Warm', film: 'Cinematic' }, mode: 'video', aspect: '9:16', duration: 8 },
-    { label: 'Product hero shot', icon: 'wand', prompt: 'A sleek ceramic coffee mug on a marble countertop, slow orbit revealing the glossy glaze, soft studio reflections, tiny steam rising, premium product commercial', setup: { camera: 'Orbit', lighting: 'Studio', palette: 'High-contrast', film: 'Product studio' }, mode: 'video', aspect: '16:9', duration: 8 },
-    { label: 'Neon night drive', icon: 'camera', prompt: 'A rainy neon-lit street at night seen through a taxi window, reflections of magenta and cyan signs on the wet asphalt, cinematic handheld feel', setup: { camera: 'Handheld', lighting: 'Neon', palette: 'Cool', film: 'Cinematic' }, mode: 'video', aspect: '16:9', duration: 10 },
-    { label: 'Street style edit', icon: 'image', prompt: 'A street style editorial photo of a confident young man in an oversized trench coat, overcast city crosswalk, film grain, flash photography, 35mm', setup: { lighting: 'Overcast', palette: 'Cool', film: 'Film 35mm' }, mode: 'image', aspect: '4:5' }
+    { label: 'Golden-hour portrait', detail: 'Warm rim light. 9:16 portrait. 8s video.', icon: 'user', prompt: 'A close-up portrait of a young woman at golden hour, warm rim light, soft breeze moving her hair, shallow depth of field, 85mm lens, cinematic color grade', setup: { camera: 'Slow push-in', lighting: 'Golden hour', palette: 'Warm', film: 'Cinematic' }, mode: 'video', aspect: '9:16', duration: 8 },
+    { label: 'Product hero shot', detail: 'Studio orbit. 16:9 landscape. 8s video.', icon: 'wand', prompt: 'A sleek ceramic coffee mug on a marble countertop, slow orbit revealing the glossy glaze, soft studio reflections, tiny steam rising, premium product commercial', setup: { camera: 'Orbit', lighting: 'Studio', palette: 'High-contrast', film: 'Product studio' }, mode: 'video', aspect: '16:9', duration: 8 },
+    { label: 'Neon night drive', detail: 'Handheld. 16:9 landscape. 10s video.', icon: 'camera', prompt: 'A rainy neon-lit street at night seen through a taxi window, reflections of magenta and cyan signs on the wet asphalt, cinematic handheld feel', setup: { camera: 'Handheld', lighting: 'Neon', palette: 'Cool', film: 'Cinematic' }, mode: 'video', aspect: '16:9', duration: 10 },
+    { label: 'Street style edit', detail: 'Film look. 4:5 still image.', icon: 'image', prompt: 'A street style editorial photo of a confident young man in an oversized trench coat, overcast city crosswalk, film grain, flash photography, 35mm', setup: { lighting: 'Overcast', palette: 'Cool', film: 'Film 35mm' }, mode: 'image', aspect: '4:5', duration: 5 }
   ];
 
   function renderHome() {
     return '<div class="ws">' +
-      '<h2 class="ws-title">Workspace</h2>' +
-      '<p class="ws-sub">What do you want to make? Describe a scene and generate, or pick a workflow.</p>' +
-      '<div class="ws-actions">' + btnHtml('New reel', 'primary', 'data-nav="ugc-reel"', 'film') + btnHtml('New project', 'icon-only-xs', 'data-action="new-project" aria-label="New project"', 'plus') + '</div>' +
+      '<div class="home-intro"><div><h2 class="ws-title">Make the next scene.</h2><p class="ws-sub">Describe a clip or still, or start with a reel or a project.</p></div>' +
+        '<div class="ws-actions">' +
+          '<button type="button" class="ws-action primary" data-nav="ugc-reel"><span class="ic">' + icon('film', 18) + '</span><span><span class="lbl">New reel</span><small>Script, shots and voice</small></span></button>' +
+          '<button type="button" class="ws-action" data-action="new-project"><span class="ic">' + icon('folder', 18) + '</span><span><span class="lbl">New project</span><small>Campaign or series</small></span></button>' +
+        '</div>' +
+      '</div>' +
       '<section class="composer" aria-label="Scene composer">' +
         '<div class="mode-tabs" role="tablist" aria-label="Output type">' +
           '<button type="button" role="tab" class="mode-tab" data-mode="video" aria-selected="false">' + icon('film', 15) + 'Video</button>' +
@@ -2182,16 +2254,17 @@
           '<button type="button" class="composer-options" id="composer-options" aria-expanded="false" aria-controls="setup-row">' + icon('sliders', 14) + '<span>Options</span><span class="opts-sum" id="composer-options-sum"></span><span class="chev">' + icon('chevDown', 13) + '</span></button>' +
           '<div class="setup-row" id="setup-row"></div>' +
           '<div class="attach-tray" id="attach-tray"></div>' +
-          '<textarea class="prompt" id="prompt" rows="3" spellcheck="true" aria-label="Scene prompt" placeholder="Describe the scene. Use @ to add an element. Drop an image here to reference it."></textarea>' +
+          '<textarea class="prompt" id="prompt" rows="3" spellcheck="true" aria-label="Scene prompt" placeholder="Describe a scene, a face, a feeling…"></textarea>' +
           '<input type="file" id="attach-file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/quicktime" multiple hidden />' +
           '<div class="composer-hint" id="composer-hint"></div>' +
           '<div class="controls" id="controls"></div>' +
         '</div>' +
       '</section>' +
-      '<div class="idea-row" id="idea-row"></div>' +
-      '<div class="home-foot" id="home-foot"></div>' +
-      '<div class="section-label" style="margin:30px 0 8px">Recent</div>' +
-      '<div id="home-recent"></div>' +
+      '<section class="home-recent" aria-labelledby="home-ideas-title">' +
+        '<div class="home-recent-head"><h3 class="section-label" id="home-ideas-title" style="margin:0">Start with an idea</h3><button type="button" class="btn sm ghost" data-action="idea" title="Shuffle a prompt idea">' + icon('sparkles', 14) + 'Surprise me</button></div>' +
+        '<div class="home-ideas" id="idea-row"></div>' +
+      '</section>' +
+      '<section class="home-recent" id="home-recent" aria-label="Recent generations"></section>' +
     '</div>';
   }
   function setupChips() {
@@ -2222,12 +2295,13 @@
     html += '<button type="button" class="ctl" data-action="cycle-res" title="Resolution, click to cycle"><span class="k">' + (isImage ? 'Size' : 'Res') + '</span>' + esc(g.resolution) + '</button>';
     html += '<button type="button" class="ctl" data-action="cycle-aspect" title="Aspect ratio, click to cycle"><span class="k">Ratio</span>' + esc(g.aspect) + '</button>';
     if (!isImage) html += '<button type="button" class="ctl" data-action="cycle-duration" title="Duration, click to cycle"><span class="k">Length</span>' + esc(g.duration + 's') + '</button>';
+    if (isImage) { var count = num(g.n, 1) || 1; html += '<button type="button" class="ctl" data-action="cycle-duration" title="Number of images, click to cycle"><span style="white-space:pre">' + esc(count + (count === 1 ? ' image' : ' images')) + '</span></button>'; }
     if (!isImage) {
       var audioSupported = !m || m.generate_audio !== false;
       html += '<button type="button" class="ctl' + (g.audio ? ' on' : '') + '" data-action="toggle-audio" title="' + (audioSupported ? 'Generate audio with the video' : (m && m.id ? shortModel(m.id) + ' does not support audio' : 'Audio toggle')) + '"' + (!audioSupported ? ' disabled style="opacity:.45;cursor:not-allowed"' : '') + '>' + icon('music', 14) + '<span class="k" style="color:inherit">Audio</span>' + (g.audio ? 'On' : 'Off') + '</button>';
     }
     var est = estimateCost();
-    html += '<button type="button" class="btn primary btn-generate" id="btn-generate" data-action="generate" title="Generate (Ctrl/⌘ + Enter)"><span class="spin"></span>' + icon('sparkles', 15) + '<span class="lbl">GENERATE</span><span class="est">' + esc(est) + '</span></button>';
+    html += '<button type="button" class="btn primary btn-generate" id="btn-generate" data-action="generate" title="Generate (' + (isMac() ? '⌘' : 'Ctrl') + ' + Enter)"><span class="spin"></span>' + icon('sparkles', 15) + '<span class="lbl">Generate ' + (isImage ? 'image' : 'video') + '</span><span class="est">' + esc(est) + '</span></button>';
     return html;
   }
   function attachTrayHtml() {
@@ -2261,14 +2335,13 @@
     var g = state.gen;
     var refs = g.setup.references;
     var parts = [];
-    parts.push('<span>' + icon('lock', 11) + ' You approve before anything spends</span>');
-    parts.push('<span class="sep kbd-sep">•</span>');
+    parts.push('<span title="If an action needs approval, you will be asked first">' + icon('lock', 11) + ' You approve paid actions</span>');
     parts.push('<span class="kbd-hint">Generate: <kbd>' + (isMac() ? '⌘' : 'Ctrl') + '</kbd> + <kbd>Enter</kbd></span>');
     var mods = [];
     if (refs) mods.push(refs + ' reference' + (refs === 1 ? '' : 's'));
     ['film', 'camera', 'palette', 'lighting'].forEach(function (k) { var v = g.setup[k]; if (v && v !== 'Auto') mods.push(v); });
     if (g.mode === 'video' && g.audio) mods.push('audio on');
-    if (mods.length) { parts.push('<span class="sep">•</span><span class="accent" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(mods.join(' · ')) + '</span>'); }
+    if (mods.length) { parts.push('<span class="accent" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(mods.join(' · ')) + '</span>'); }
     return parts.join('');
   }
   function isMac() { try { return /Mac|iPhone|iPad/.test(navigator.platform || ''); } catch (e) { return false; } }
@@ -2321,17 +2394,15 @@
     view.innerHTML = renderHome();
     renderComposerDynamic();
     var ideas = $('#idea-row');
-    if (ideas) ideas.innerHTML = '<span class="lbl">Try</span>' + IDEAS.map(function (it, i) { return '<button type="button" class="idea" data-idea="' + i + '">' + icon(it.icon, 13) + esc(it.label) + '</button>'; }).join('');
-    var foot = $('#home-foot');
-    if (foot) {
-      foot.innerHTML = '<span>' + icon('lock', 12) + 'Nothing spends without your approval</span><span>' + icon('shieldIcon', 12) + 'Runs on this machine</span>';
+    if (ideas) {
+      ideas.innerHTML = IDEAS.map(function (it, i) { return '<button type="button" class="home-idea" data-idea="' + i + '"><span class="idea-icon">' + icon(it.icon, 16) + '</span><span><span class="idea-label">' + esc(it.label) + '</span><small>' + esc(it.detail || '') + '</small></span><span class="idea-go">' + icon('arrowRight', 14) + '</span></button>'; }).join('');
     }
     var recent = $('#home-recent');
     if (recent) {
       var list = (state.assets || []).slice(0, 8);
       recent.innerHTML = list.length
-        ? '<div class="grid g4">' + list.map(function (a, i) { return genCardHtml(a, i, false); }).join('') + '</div>'
-        : '<div class="card" style="padding:16px;color:var(--muted);font-size:13px">Nothing generated yet. Your images, clips and renders will show up here.</div>';
+        ? '<div class="home-recent-head"><h3 class="section-label" style="margin:0">Recent</h3><button type="button" class="btn sm ghost" data-nav="generations">View all ' + icon('arrowRight', 13) + '</button></div><div class="grid">' + list.map(function (a, i) { return genCardHtml(a, i, false); }).join('') + '</div>'
+        : '';
     }
   }
   function openSetupPopover(key, owner) {
@@ -2459,7 +2530,7 @@
     var chosen = currentModelId(g.mode);
     var refs = (g.attachments || []).map(function (f) { return f.data_url; }).filter(Boolean);
     if (g.mode === 'image') {
-      var a = { prompt: prompt, aspect_ratio: g.aspect, resolution: g.resolution, n: 1 };
+      var a = { prompt: prompt, aspect_ratio: g.aspect, resolution: g.resolution, n: g.n || 1 };
       if (state.model && chosen) a.model = chosen; else if (state.model && !chosen) a.model = state.model;
       if (state.persona) a.persona = state.persona;
       if (refs.length) a.references = refs;
@@ -2511,7 +2582,7 @@
         refreshDataSilently();
       }
     } catch (e) { taskFinish(taskId, 'failed', e.message || String(e)); toast('err', 'Generation failed', e.message || String(e)); }
-    finally { state.loaders[key] = false; var b2 = $('#btn-generate'); setBusy(b2, false, 'GENERATE'); }
+    finally { state.loaders[key] = false; var b2 = $('#btn-generate'); setBusy(b2, false, 'Generate ' + (g.mode === 'image' ? 'image' : 'video')); }
   }
   function refreshDataSilently() {
     return Promise.all([loadAssets().catch(function () {}), loadLedger(), loadSession().catch(function () {}), loadRunsCache().catch(function () {})]).then(function () {
