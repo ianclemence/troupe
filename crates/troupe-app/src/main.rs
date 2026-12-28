@@ -59,17 +59,36 @@ fn configure_window_icon(builder: WindowBuilder) -> WindowBuilder {
 #[cfg(target_os = "windows")]
 fn refresh_window_icons(window: &tao::window::Window) {
     use tao::platform::windows::WindowExtWindows;
+    use windows::Win32::Foundation::WPARAM;
     use windows::Win32::UI::HiDpi::GetDpiForWindow;
     use windows::Win32::UI::WindowsAndMessaging::{
-        SendMessageW, ICON_SMALL, SM_CXICON, SM_CXSMICON, SM_CYICON, SM_CYSMICON, WM_SETICON,
+        LoadImageW, SendMessageW, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_LOADFROMFILE, SM_CXICON,
+        SM_CXSMICON, SM_CYICON, SM_CYSMICON, WM_SETICON,
     };
 
+    // Ship the sized icon next to the desktop executable. Passing an HICON makes
+    // the title bar and taskbar show the camera even when Windows does not
+    // inherit a resource icon for a Tao window created by WebView2.
+    let icon = std::env::current_exe().ok().and_then(|path| {
+        let path = path.with_file_name("troupe.ico");
+        let wide: Vec<u16> = path.to_string_lossy().encode_utf16().chain(Some(0)).collect();
+        Some((path, wide))
+    });
+    let Some((_, wide)) = icon else { return; };
     let hwnd = windows::Win32::Foundation::HWND(window.hwnd() as _);
     let dpi = unsafe { GetDpiForWindow(hwnd) };
-    // Tao sets the small slot only. Clearing it lets Windows choose a matching
-    // icon size at the taskbar's DPI, instead of resampling one RGBA bitmap.
-    if logical_icon_size(SM_CXSMICON, dpi) > 0 && logical_icon_size(SM_CYSMICON, dpi) > 0 {
-        unsafe { SendMessageW(hwnd, WM_SETICON, Some(windows::Win32::Foundation::WPARAM(ICON_SMALL as _)), None) };
+    for (slot, width, height) in [(ICON_SMALL, SM_CXSMICON, SM_CYSMICON), (ICON_BIG, SM_CXICON, SM_CYICON)] {
+        let (cx, cy) = (logical_icon_size(width, dpi), logical_icon_size(height, dpi));
+        if cx == 0 || cy == 0 {
+            continue;
+        }
+        if let Ok(handle) = unsafe {
+            LoadImageW(None, windows::core::PCWSTR(wide.as_ptr()), IMAGE_ICON, cx, cy, LR_LOADFROMFILE)
+        } {
+            // The window owns its HICON after WM_SETICON. Do not destroy it,
+            // including after replacing an icon on a later DPI change.
+            unsafe { SendMessageW(hwnd, WM_SETICON, Some(WPARAM(slot as _)), Some(windows::Win32::Foundation::LPARAM(handle.0 as _))) };
+        }
     }
 }
 
@@ -179,15 +198,17 @@ fn run() -> Result<(), TroupeError> {
         .unwrap_or((1360.0, 860.0, None, None, 1.0));
 
     let event_loop = EventLoop::new();
-    let mut builder = WindowBuilder::new()
+    let builder = WindowBuilder::new()
         .with_title("troupe")
         .with_inner_size(LogicalSize::new(saved_w.max(MIN_W), saved_h.max(MIN_H)))
         .with_min_inner_size(LogicalSize::new(MIN_W, MIN_H));
     #[cfg(target_os = "windows")]
-    let mut builder = configure_window_icon(builder);
-    if let (Some(x), Some(y)) = (saved_x, saved_y) {
-        builder = builder.with_position(PhysicalPosition::new(x, y));
-    }
+    let builder = configure_window_icon(builder);
+    let builder = if let (Some(x), Some(y)) = (saved_x, saved_y) {
+        builder.with_position(PhysicalPosition::new(x, y))
+    } else {
+        builder
+    };
     let window = match builder.build(&event_loop) {
         Ok(w) => w,
         Err(e) => {
@@ -221,6 +242,9 @@ fn run() -> Result<(), TroupeError> {
     };
     #[cfg(any(debug_assertions, not(target_os = "macos")))]
     let mut devtools_open = false;
+
+    #[cfg(target_os = "windows")]
+    refresh_window_icons(&window);
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;

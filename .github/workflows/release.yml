@@ -76,7 +76,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
           $stage = "dist\zip\troupe-$version-windows-x64"
           New-Item -ItemType Directory -Force $stage | Out-Null
-          Copy-Item target\release\troupe.exe, target\release\troupe-app.exe, LICENSE, README.md $stage
+          Copy-Item target\release\troupe.exe, target\release\troupe-app.exe, crates\troupe-app\icons\icon.ico, LICENSE, README.md $stage
           Compress-Archive -Path "$stage\*" -DestinationPath "dist\troupe-$version-windows-x64.zip" -Force
           Get-ChildItem dist
       - uses: actions/upload-artifact@v4
