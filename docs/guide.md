@@ -1,367 +1,328 @@
 # troupe guide
 
-troupe is a local AI studio for short-form video: UGC ads and reels, recurring creator characters, scripted clips, and vertical microdramas. You describe what you want, the studio drafts a plan, and **nothing spends money until you approve it**, unless you have deliberately turned on an automation's go mode.
+troupe is a local studio for making short videos and still images. You enter a description or a brief, choose a tool, and review the work before spending money. Some tools make a single image or clip. Others write a script, generate several pieces, and combine them into a reel or episode.
 
-This guide follows the order you will actually work in: start the app, connect a provider, make a first image, build a character, produce a reel, script a series, then automate it. Every example can be typed as written.
-
-```mermaid
-flowchart LR
-  A[Brief or prompt] --> B[Plan + estimate]
-  B --> C{You approve}
-  C -->|yes| D[Generate / edit]
-  D --> E[Render + QA]
-  E --> F[Download & share]
-  E --> G[Publish / schedule]
-  G --> H[Posts + analytics]
-  C -->|no| I[Declined, recorded]
-```
-
-> [!TIP] New here? Do the first three sections only, start the app, add a key, make one image. Everything else is optional depth you can come back to.
+This guide starts with installation and your first image. Later sections explain characters, reels, project planning, edits, automation, billing, and troubleshooting. The interface steps use the names you see in the app. Newer versions may change these names; check the screen if a button has moved.
 
 ## Start troupe
 
-Install troupe from the [latest release](https://github.com/ianclemence/troupe/releases): a per-user installer on Windows, a drag-to-Applications disk image on macOS, or a `.deb` / tarball on Linux. Then start it one of two ways:
+Install troupe from the [latest release](https://github.com/ianclemence/troupe/releases). Choose the Windows installer, the macOS disk image (`.dmg`), or the Linux package (`.deb` or `.tar.gz`). The Windows installer does not require administrator access.
+
+After installation, open a terminal and start one of the two versions of the app:
 
 ```bash
-troupe web    # the app in your browser (recommended)
-troupe app    # the same app in its own desktop window
+troupe web    # Open the app in a web browser.
+troupe app    # Open the app in its own desktop window.
 ```
 
-`troupe web` prints the address to open, by default it is reachable from your phone or another device on the same network or tailnet. To keep it on this computer only:
+The desktop window saves its size, position, and page zoom. Only one desktop window runs at a time. Use `Ctrl+Q` on Windows and Linux or `Cmd+Q` on macOS to quit it. Use `Ctrl` or `Cmd` with `+`, `-`, or `0` to zoom in, zoom out, or reset zoom.
 
-```bash
-troupe web --no-lan
-```
+`troupe web` prints two addresses: one for this computer and one for devices on the same network. Open the address printed by the command. If `--no-lan` is included, only this computer can connect. A phone can use the web app in its browser; troupe does not need to be installed on the phone. Each browser has its own settings, so a page can look different from the desktop window.
 
-The desktop window remembers its size, position, and page zoom between launches, and only one window runs at a time. Keyboard: `Cmd/Ctrl+Q` quits, `Cmd/Ctrl` + `+` / `-` / `0` zooms.
+### Where your files live
 
-All of your work, characters, assets, projects, spend ledger, lives in one folder you can back up as a whole:
+troupe saves your characters, assets, project data, and spend records in one folder. The table below gives the default folder for each operating system.
 
-| Platform | Where troupe stores your work |
+| Operating system | Folder |
 | --- | --- |
-| Linux, macOS | `~/.local/share/troupe` |
 | Windows | `%LOCALAPPDATA%\troupe` |
-| Anywhere (override) | Set `TROUPE_HOME` before starting troupe |
+| Linux and macOS | `~/.local/share/troupe` |
 
-Not sure everything is in place? Ask the doctor:
+To use a different location, set `TROUPE_HOME` before starting troupe. Copy a backup while the app is closed so that related files are captured together. The folder contains private data, including provider keys. Do not upload or share it as a backup.
+
+To check your setup, run:
 
 ```bash
 troupe doctor
 ```
 
-It reports whether your provider key is set, whether `ffmpeg` (needed to render reels) and the browser tool are on your PATH, and the current model settings.
+The report checks the provider key, model settings, `ffmpeg`, and the browser tool. `ffmpeg` is a separate program needed to assemble videos and take previews from scripts. The browser tool is used for some web tasks. A missing optional tool does not necessarily prevent you from making images or simple clips.
 
-## Connect your provider
+## Connect a provider
 
-Nothing generates until a provider key exists. troupe talks to two, and the
-order below is the order on the Providers page.
+A provider is the service that generates images, video, or speech when you request them. You need an account and an API key from the provider before you can use its generation tools. For example, an image provider sends a generated image back to troupe; a speech provider returns audio.
 
-**BeatAPI** is the default for talking-character video. The mini studio uses
-it for talking-anchor clips in **Scripts & clips** whenever a script calls
-for one. Create a key at [beatapi.io](https://beatapi.io) under
-**Dashboard → API Keys**, paste it into the BeatAPI card, and press
-**Save key**. A new BeatAPI account starts on free credit; a top-up unlocks
-the paid video models. If it is not connected, anchor beats fall back to
-stills.
+Open **Providers** to see the accounts available on this computer. To add a key, create it on the provider's website, return to troupe, and paste it into that provider's card. Press **Save key**.
 
-**OpenRouter** is the provider behind everything else, writing, images,
-generated video, voice, and every creative tool, from one key:
+Keys are stored in `settings.toml` in the troupe folder, with permissions for the owner. The app shows only part of a saved key. It sends the key to the provider it belongs to when making a request. Do not paste keys into prompts, scripts, screenshots, or a shared troupe folder.
 
-1. Go to [openrouter.ai](https://openrouter.ai), sign in, and open **Settings → API Keys → Create key**.
-2. In troupe, open **Providers** and paste the key into the OpenRouter card.
-3. Press **Save key**. It is written to `settings.toml` in your troupe folder with owner-only permissions; the app only ever shows a masked hint afterwards.
-4. Add credit under **Settings → Credits** on OpenRouter. A key with no credit fails every call.
+**OpenRouter** is the main provider for writing, images, video, and speech. Create a key on its dashboard, save it in troupe, and add credit to the account if needed. A key without credit may still be valid when tested; a paid job can then fail with an insufficient-balance error.
 
-Press **Test providers** after saving a key. troupe asks each provider for
-its model list and reports the count. This costs nothing.
+**BeatAPI** is an optional provider, used for some scripted clips with talking characters. Add its key if you plan to use those clips. Check its dashboard for the price of the model you select. Saving a key does not add credit to the provider account.
 
-> [!NOTE] Keys stay on this computer. troupe never sends them anywhere
-> except the provider they belong to, and they are never written into the
-> database.
+Press **Test providers** after saving a key. The result shows whether troupe found a usable configuration. Testing does not prove you can afford a specific generation, so also check the estimate and account balance before approving paid work.
 
-## Choose the model for each job
+### Choose models
 
-Below the provider cards, the **Which model does which work** table sets the default model for five jobs. Sensible first choices:
+The **Which model does which work** section assigns a model to each kind of work:
 
-| Job | What it powers | Recommended first choice |
-| --- | --- | --- |
-| Text | Scripts, hooks, captions, series plans | `deepseek/deepseek-chat` |
-| Image | Stills, edits, upscales, angles, effects | `bytedance-seed/seedream-4.5` |
-| Video | Generated clips and talking anchors | `bytedance/seedance-2.0` |
-| Speech | Voiceover and narration | `elevenlabs/eleven-v3` |
-| Voice | Default voice id | `af_bella` |
+- **Text** writes scripts, hooks, captions, and plans.
+- **Image** generates stills and powers several image-editing tools.
+- **Speech** makes voiceover and narration.
+- **Voice** selects a default voice for speech.
+- **Video** generates clips and some talking-character footage.
 
-Type a model slug or pick from the suggestions, then press **Save**. Defaults live in `settings.toml` and apply everywhere at once.
+A model name identifies the provider's model. To choose one, type its full name, such as `bytedance/seedance-2.0`, and press **Save** for that row. Not every model supports every setting or output type. Check the provider's model details if the menu rejects a needed option. The choices on this page are defaults; a tool's **Model** menu can select one model for that run. **Test providers** checks the connection and, where the provider reports it, the number of available models. That list can include models that need an input image or do not work for a particular task.
 
-Each generation tool also has its own **Model** menu, that choice applies to that one run only and resets next time. Change the default in Providers to change every tool; change it inside a tool to experiment once.
+The models and prices available from a provider can change independently of troupe. Use the estimate in the confirmation dialog and the provider's current pricing to decide whether to proceed.
 
-### The spend cap
+### Understand the spending limit
 
-The **Limit in dollars** field is a hard cap on total spend across all providers. When the ledger reaches it, troupe refuses every further paid call *before* it can spend. Set it to `0` to remove the cap. Your running total is always visible in the sidebar (**Spend**) and in detail under Providers.
+**Limit in dollars** sets a cap for troupe's recorded spending. It is not a deposit in your provider account. Setting it to `0` turns the limit off. The sidebar shows the running total. Check the balance on the provider's website too. Your provider sets a separate limit on how much credit you have.
 
-## Make your first image or video
+Several actions can be approved before the provider reports their final charge. Set a limit that leaves room for those charges, especially when automatic work is enabled.
 
-Open **Home**. The composer is the fastest path to a single image or clip:
+## Make your first image or clip
 
-1. Choose **Video** or **Image** in the segmented control at the top of the composer.
-2. Describe the scene. For example: `A close-up portrait of a young woman at golden hour, warm rim light, soft breeze moving her hair, 85mm lens`.
-3. Leave the five setup chips (**References, Film setup, Camera, Color palette, Lighting**) on **Auto** unless you have a look in mind. Auto lets the model decide. On a phone these live behind the **Options** row, collapsed by default.
-4. Set model, resolution, ratio, and length in the bottom row.
-5. Press **Generate**.
+Open **Create**. The composer is the form used to describe what you want. It can make an image or a short video; scripted reels and longer productions use their own tools.
 
-The price estimate sits on the Generate button (for example `+ ~$0.50`). Pressing **Generate** opens the approval dialog: what will happen, step by step, with the estimated cost. Nothing is charged until you press **Approve & run**.
+1. Select **Image** or **Video**.
+2. Describe the subject, setting, and style. For example: “A close portrait of a woman in warm evening light, a light breeze moving her hair, shallow background blur.” If you want a particular camera look, describe it too.
+3. Leave **Options** at **Auto** if you do not have a preferred lighting, camera move, or style.
+4. Select the model and settings. Video settings include resolution, aspect ratio, and length; image settings include the number of images and resolution.
+5. Press **Generate image** or **Generate video**.
 
-- **Images** appear in the dialog and in **Generations** moments later.
-- **Video** is asynchronous: the job is submitted, the pill at the bottom right tracks it (`Review` appears there when something needs you), and you can start other work. When the clip finishes, a message tells you and it lands in **Generations**.
+The estimate appears beside the Generate button. After you press it, a dialog explains what will run and shows the cost. Review it and press **Approve & run**. If you decline, the request is recorded and nothing is generated. Estimated costs are not a promise that the provider will charge exactly that amount.
 
-### References: `@` and attachments
+Generated images appear in the dialog and in **Generations**. Video generation can take longer. You can continue using troupe after submitting a video; the task indicator shows its progress. If troupe cannot refresh a video's status, it can still show the run as waiting for the provider. Check the job later using the same ID rather than generating the video again.
 
-- Type `@` in the prompt and pick a character, troupe attaches that character’s identity photos.
-- Drag an image onto the composer or press the paperclip to attach up to six reference files. They are saved to **Assets** first, shown as thumbnails, and removed with the × on each thumbnail.
+### Add reference photos
 
-## Your Assets library
+A reference photo is a source image you want the generation to follow. You can drag an image onto the composer or use the paperclip button. The files are saved in **Assets** and appear as thumbnails; use the × on a thumbnail to remove it from that prompt. A reference adds source information to the request, but it does not guarantee that the result will look exactly alike.
 
-**Assets** is your shared shelf: every photo, clip, and voice file you upload once and reuse in any tool or project.
+## Use the Assets library
 
-- **Add files** with **Upload** on the Assets page, or drop files anywhere on the page. Accepted: PNG, JPG, WebP, GIF, MP4, MOV, MP3, WAV.
-- **Rename** by clicking a card’s name. **Tag** by typing in the `+ tag` box and pressing Enter; search finds tags, names, and kinds.
-- **Delete** with the trash icon on a card (with confirmation). Uploaded files are yours to remove; generated files live in **Generations**.
+**Assets** is the shared library for files you want to use in multiple tools. Upload a photo, video, or audio file to make it available without pasting its local path every time.
 
-Every image tool reads from Assets: press **Choose image** and pick a card, **Upload** to add one, or paste a public `https://` link for images hosted elsewhere.
+1. Open **Assets** and press **Upload files**. Choose supported media files. The picker accepts common image, video, and audio formats such as PNG, JPEG, WebP, MP4, and MP3.
+2. Edit a file's title or add tags to help find it. Use the search field to find files by name, tag, or kind.
+3. Use the file from a tool's image picker or reference-photo form. Generated files appear in **Generations**. A file that you uploaded can also be used there without making a new generation.
 
-## Characters
+Deleting an uploaded asset removes its file after confirmation. **Generations** and **Assets** are different collections: making a new image adds a generation; uploading a file adds an asset.
 
-A character is a person the studio keeps consistent, the same face, voice, and tone in every image, clip, and episode. Open **Characters** to see all of them, your own elements and the shipped packs together.
+A tool can accept a local image, a photo from the library, or a link to an image on another site. If a remote provider cannot read your local file, use the tool's upload or picker. The form will tell you if an image is missing or unsupported.
 
-troupe ships with two pack characters, **Margo** and **Dev**. A pack character is a folder in `characters/<id>/` with a `character.json` and reference photos; you edit its description and looks there. Pack characters can’t be deleted from the app.
+## Use characters consistently
 
-### Make a new character
+A character, also called an element in older parts of the interface, is a named set of identity information: a handle, reference images, voice, tone, and optional brand colors. You can reuse that information in prompts, casts, and video tools.
 
-Press **New character** and fill in the form:
+Open **Characters** to review the characters available on this computer. The built-in packs are stored as character folders. A character saved from the app is stored as a reusable element. Pack characters can be renamed or edited in their source files; the app does not let you delete a shipped pack as if it were a personal element.
 
-- [ ] **Name** and **Handle**, for example `Maya` and `@maya.makes`
-- [ ] **Reference photos**, five to twenty clear photos of the same face: front, three-quarter left, three-quarter right, a smile, a profile. Upload them, pick them from Assets, or paste public links, one per line
-- [ ] **Voice id** and **Tone**, a voice id the provider knows (for example `af_bella` or `alloy`) and a few words of tone, such as `warm, casual, friend-next-door`
-- [ ] **Palette**, optional brand hex codes, for example `#1f6feb, #0a0f1a`
+### Create a character
 
-Press **Create character**. From then on:
+Press **New character**. Enter:
 
-- Type `@maya` in any Home prompt to bind her identity photos to that generation.
-- Cast her from her card with **Cast in a reel**.
-- Open her card to review photos and voice, or delete her (your own characters only).
+- **Name**: the name you will recognize in menus.
+- **Handle**: the short name shown with the character, if you use one.
+- **Reference photos**: clear photos of the same face from several viewpoints. Front, left and right angled views, a profile, and a smile are useful. Add files from Assets or paste one public image link per line.
+- **Voice id**: the identifier for a voice available from your speech provider.
+- **Tone**: a short description of how the character speaks, such as “relaxed, clear, conversational.”
+- **Palette**: optional color values for brand styling.
 
-> [!TIP] The **Identity refs** tool under Tools does the same job in one flow, name, photos, voice, tone, then **Train identity**, and creates the character for you.
+Press **Create character**. Use **@** in the Create prompt or select the character in a cast field to give a generation its reference information.
+
+To change a character, open its details and choose **Edit**. If you enter the name of another existing character, use a different name before saving. Removing a character from the list does not delete its generated images and videos that are saved elsewhere.
+
+The **Identity refs** tool under **Tools** creates or updates a character from the same kinds of information. Its **Save identity** button saves the character and its reference photos. It does not train a model. Using a character as a reference does not guarantee that every generated image, voice, or likeness will match exactly.
 
 ## Make a UGC reel
 
-The **UGC Reel** tool builds a complete short video from a brief: script, visual, voiceover, and caption.
+A UGC reel is a short-framed video with a script, visual shots, and usually a voiceover. The **UGC Reel** tool makes these pieces from a brief.
 
-1. Choose the **Character** who stars.
-2. Type the **Product or topic** and a short **Brief**, for example product `Glow Ritual vitamin-C serum`, brief `30-something creator, skeptical about serums, won over by the glow`.
-3. Pick **Platform** (TikTok, Reels, and Shorts are all vertical) and **Seconds**.
-4. Pick **Video** for generated clips or **Image stills** for a slideshow.
-5. Press **Produce reel** and approve the plan.
+1. Select the **Character** who appears in the reel.
+2. Enter the **Product or topic** and a short **Brief** describing the audience, message, and manner.
+3. Choose the **Platform** (TikTok, Reels, or Shorts), the **Duration**, and whether you want generated video clips or image stills.
+4. Press **Produce reel** and approve the paid work.
 
-troupe writes the script, generates the visual, records the voiceover in the character’s voice, and drafts the caption. A single generated clip is at most 15 seconds, so a longer reel is made as **several shots**, each is generated and joined when you render, never silently shortened.
+troupe writes the script, generates the chosen visual elements, prepares the voiceover where requested, and drafts a caption. A long reel can contain several shots. Review the script and clips before rendering.
 
-Press **Render reel** to join the assets into one vertical MP4. Then either:
+Press **Render reel** to combine the visual shots and available audio into an MP4. If a clip is not ready, wait for it before rendering. Rendering does not start another generation for assets that are already available.
 
-- **Download** the clip and share it yourself, the caption, including its `#ai-generated` label when disclosure is on, is copied with it, or
-- **Publish** it from the reel (see below).
+When the reel is ready, you can download the MP4 and copy the caption separately. A download requires a rendered video, not just a script or a visual preview. If the download option is missing, open the reel and check whether the final video was produced. **Share** copies the caption when a file or download is not available.
 
-### Publishing, honestly
+### Publish after rendering
 
-Publishing is a separate step and always needs your approval. It only works when the platform’s environment variables are set (`TIKTOK_ACCESS_TOKEN`; `YOUTUBE_ACCESS_TOKEN`; `IG_ACCESS_TOKEN` + `IG_USER_ID` + a public `IG_VIDEO_URL` for Instagram), and the defaults are conservative:
+Publishing is separate from generating. It requires a connected account and the platform access described in [Social accounts and publishing](social.md). Open **Social accounts** and choose TikTok, YouTube, or Instagram. Enter a label if you want to tell several accounts apart, then follow the card's steps to provide the account's access token. Save secrets only in the account form or your secure local configuration; do not include them in a reel caption.
 
-| Platform | What troupe posts by default |
-| --- | --- |
-| TikTok | Visible only to you (`SELF_ONLY`) until you change it in the TikTok app |
-| YouTube | Private until you change it in YouTube Studio |
-| Instagram | Needs the clip at a public `https://` URL first |
+TikTok and YouTube can upload directly from a local file when their credentials allow it. Instagram video publishing needs a public link to the file, because its publishing service must be able to download it. A link to a file on this computer will not work for Instagram.
 
-Platforms are not sent a separate AI-disclosure flag, so with disclosure on (the default) the label `#ai-generated` is written into the caption text itself when the reel is produced. `studio.publish` and `studio.reel` require an idempotency key in API/CLI use, so a retried request can never post or spend twice.
+Press **Publish** from a reel or asset, select the connected account or accounts, and review the destination before approving. You can choose a scheduled time in the publish form. **Posts** keeps the scheduled and completed items so you can see what remains to be sent. Default privacy depends on the platform and your account. Check the visibility options before marking a clip public.
 
-### Marketing, ad variants, and faceless
+The disclosure setting adds the `#ai-generated` label to the caption text. It is not a separate disclosure switch provided to every social platform. You are still responsible for following that platform's disclosure requirements, including requirements outside troupe.
 
-- **Marketing** turns a product into a platform-ready UGC ad from a hook format: pick the hook, describe the product, press **Create ad reel**.
-- **Ad variants** produces several complete reels for one product, each with a different opening hook, compare them and publish the winner.
-- **Faceless** makes a narrated explainer with nobody on camera: topic in, narration script, stills, and a rendered reel out.
+## Use the other studios
 
-## Edit and restyle an image
+### Marketing, Ad variants, and Faceless
 
-Six tools work from an image you choose from Assets, upload, or link:
+- **Marketing** makes an ad reel from a product description and a chosen opening style. Use **Create ad reel** to start.
+- **Ad variants** makes several versions from the same product brief. Each version uses a different opening hook so that you can compare them before choosing one to render or publish.
+- **Faceless** makes a narrated video without an on-camera presenter. Enter a topic and brief, then build the narration, visuals, and final render.
 
-| Tool | What it does | Tip |
+These tools make different pieces of a production. Producing the script does not automatically publish it. Check that the visual shots and audio are ready before rendering the final clip.
+
+### Edit, restyle, and upscale photos
+
+Image tools use an edit model to make changes. They do not provide a brush, selection mask, or layered editor. Tell the model what to keep and what to change.
+
+| Tool | Work that it can do | What to check |
 | --- | --- | --- |
-| Edit image | Change anything by instruction, e.g. “Replace the background with a sunlit kitchen, keep the subject and lighting” | Be specific about what must *not* change |
-| Upscale | Restore detail, enlarge to 2K or 4K | The model is asked for 4K output; results depend on it |
-| Face swap | Put one face onto another photo, keeping pose, clothing, light, and background | Clean, well-lit faces read best |
-| Angles | The same subject from several camera angles at once | Pick front, three-quarter, and profile for a reusable set |
-| Effects | A named look: golden hour, film grain, anime, claymation, watercolor, vintage | None |
-| Mixed media / Remove background | Collage/comic/pixel remixes, or a transparent cutout PNG | None |
+| **Edit image** | Change the background or specific elements according to a written instruction | Keep identity, pose, lighting, and details that should stay the same in the instruction |
+| **Upscale** | Request a larger image, with 2K or 4K output options | The source must have useful detail; scaling up can make blur or mistakes more visible |
+| **Face swap** | Put a supplied face onto another image | Use clear faces from suitable viewpoints, and check that you have permission to edit and use the image and likeness |
+| **Angles** | Generate different viewpoints of a subject from a reference | Compare faces, clothing, and objects between views; not every model preserves them |
+| **Effects** | Apply a named visual look from a written prompt | Review whether the effect preserves the product or person |
+| **Mixed media** | Remix an image with a described texture or style | Check that the result still shows the subject clearly |
+| **Remove background** | Request a transparent background | Inspect edges and confirm that the output has transparency where needed |
 
-These are edit-model prompts, not dedicated models, there is no brush, mask, layer stack, or video face swap. Describe the change in words.
+These results depend on the model and on the instruction. A result may need another attempt. A retry creates another generation and may cost money. Check the result before choosing to try again.
 
-**Audio** speaks text through the speech model. Music and sound effects are not wired; the tool refuses those kinds instead of pretending.
+**Audio** makes a spoken voice clip from text. It does not produce music or sound effects. For voiceover, enter the text, use the available model and default voice, then press **Generate speech** and approve the request. Play the result before using it in a reel. To use a different voice, change the speech voice setting in **Providers**.
 
-## Scripted clips and the mini studio
+## Build scripted clips
 
-**Scripts & clips** renders a different kind of production: a beat script for one character, built beat by beat, a look, timed lines, on-screen text, and an optional promo moment.
+**Scripts & clips** is the tool for a more detailed sequence. A script is divided into short sections called beats. A beat describes a point in the video, the visual to show, and optionally a line to say or text to place over it. The studio keeps the character, voice, visual, and timing information together.
 
-- Press **Render preview** to build the whole clip from the character’s own photos with **no provider calls and no spend**, check timing, captions, and layout first.
-- A **live render** generates stills/anchors and voice through providers and asks for approval first.
-- Every render runs QA checks (duration, hook, claims, identity references). A clip that fails is saved as `qa_failed.mp4` and never enters your library as finished work.
-- **Re-rendering the same clip does not re-spend.** The generated visuals and voice from the previous run are reused, so fixing a failed check costs nothing again, only genuinely new generation is charged.
+Choose **Render preview** to make a local preview from the character's photos. A preview helps you review the sequence without paying a generation provider. It may use placeholder or still visuals in place of generated footage, so its appearance can differ from a live render.
 
-Cost per clip is itemised in the result and in `data/cost_log.csv` under your troupe folder; `troupe beat cost` reads it back.
+A **live render** can generate the visuals and speech that are missing. It asks for approval before using a paid provider. After rendering, check the timing and each visual. Some checks produce a failed quality report even when a video file exists. A failed check is not finished work: open the report, fix the described problem, and render again.
 
-## Hooks
+Previously generated files can be reused. Re-rendering after a quality check failure should not mean paying again for the same assets. Check what the render result says was newly generated or reused. Cost records are saved in the local troupe folder; use **Spend** in the app or the CLI to review them.
 
-A hook is the first line of a short video, the difference between a skip and a watch. **Hook formats** ships ten built-in formats drawn from real high performers (POV, Before and After, Day N, Ranking by Tier…). Each card shows the fill-in template, real examples, the first visual beat, and the reach multiple observed in the source sample, a historical signal, not a prediction for your video.
+## Work with hook formats
 
-- **Fill this template** turns blanks like `[your product]` into a spoken opening line.
-- **Recommend a format**: describe what you’re making, `hair oil UGC for dry frizzy hair`, `booktok review of a mystery novel`, and troupe returns the three best-fitting formats with a line on why each was picked.
-- **Add your own format** with a name, a `[bracketed]` template, an example, and tags. Yours are recommended, filled, and deletable like the built-ins.
+A hook is the opening line or visual that gives the viewer a reason to keep watching. **Hook formats** provides fill-in-the-blank structures for writing those openings.
 
-## Microdramas and series
+1. Open a format and replace the bracketed slots with your product, subject, or opinion.
+2. Try a different format if the first does not fit. The same idea can sound very different with a comparison, a story, or a question.
+3. Use **Recommend** to describe what you are making and get suggestions. Recommendations are suggestions for a first draft, not a promise of performance.
+4. Use **Add format** to save your own structure. Use an unmistakable bracket for every blank, for example “[product]” and “[problem]”.
 
-A **project** is a production, a campaign, a series, or a microdrama. Projects hold episodes, episodes hold scenes, and scenes hold shots.
+The reach figures shown with some formats come from the sample used when the format was collected. They are not measured results for your video, and they do not predict what your audience will watch.
 
-### Start a project
+## Plan a project or series
 
-Open **Projects → New project** and give it a title, a kind (UGC, Series, Microdrama, Campaign), and a brief. For example:
+A **project** organizes a larger production. A single campaign might have one or more episodes. A series or microdrama can use the same project structure for several episodes. An episode contains scenes, and each scene contains one or more shots. A shot is one visual to generate or edit. Dialogue can be included at scene level.
 
-- Title: `The Midnight Bakery`
-- Kind: `Microdrama`
-- Brief: `A vertical microdrama about a baker who inherits a cursed recipe. Warm, cosy, a little eerie.`
+1. Open **Projects** and press **New project**.
+2. Choose a title, a kind such as **UGC**, **Series**, or **Microdrama**, and enter a brief. Include the audience, tone, and what happens. The brief is the main input used to plan the story.
+3. Open the project. The **What is next** panel shows the next available step.
+4. Choose **Plan the series** to create episodes, scenes, and shots. Review the outline before spending on visuals and speech.
+5. Choose **Produce & render** for an episode, or **Render episode** when its pieces already exist. Use the overflow menu for **Produce all** on a phone and the desktop **Produce all** button when offered.
 
-### Always know what’s next
+Planning another series adds a new set of episodes. It does not replace the previous set. Cancelling a plan leaves its structure out of your project; later changes may still require a review of what already exists. Producing visuals does not publish the episode.
 
-The top of a project always offers the next move:
+Deleting a project removes its episodes, scenes, and shots from the project. Generated files that were saved separately stay available. The app asks for confirmation before deleting a project.
 
-| Project state | What troupe offers |
-| --- | --- |
-| No episodes yet | **Plan the series**, the writing model turns the brief into episodes, scenes, and shots |
-| An episode is planned | **Produce & render**, shots and dialogue voiceover are generated, then joined into one vertical video |
-| An episode is produced | **Render episode**, assemble the finished episode |
-| Every episode rendered | **Plan next episode**, the story continues |
+## Run a project on a schedule
 
-A progress bar counts rendered episodes; **Produce all** runs every unrendered episode in one go, and each episode also has its own **Produce episode** button. Rename from the project header; **Delete** removes the project’s structure (your generated files stay in Generations and Assets) and always asks first.
+Automation is optional. It lets troupe choose the next task from the project's current state and work on that project without you sending a new prompt each time. The project reports a run's error when it fails. Review **Approvals** to see requests that still need a decision.
 
-## Automation
+Open a project and find **Automation**. Enter a schedule, choose a mode and limits, then press **Turn on automation**. A schedule can be a fixed interval, a daily time, or named weekdays. For example, `daily 09:00` means 09:00 in the troupe server's local time, not the time on a phone connected from another time zone. Keep troupe running for scheduled work; closing the app stops the background checker.
 
-Automation keeps a project moving on a schedule, the director checks what the project needs next and either queues a plan for your approval or, in go mode, produces it within strict limits. Publishing is never automatic in either mode. The full rules live in [Automation](automation.md).
+There are two modes:
 
-Turn it on inside a project under **Automation**:
+- **Stop at a plan for my approval** is the safer choice. When work is due, troupe prepares the plan and waits. Review **Approvals**, then approve or decline it. An older unapproved plan for the same automation can be replaced by a newer plan.
+- **Director goes ahead within limits** spends without waiting for you to review each piece of work. It requires a positive budget. The automation can use only the smaller of its own budget and the per-day limit shown in the app. The general spending cap also applies.
 
-- [ ] **Schedule**, written the way you say it: `every 6h`, `daily 09:00`, `weekdays 09:00`, `mon,wed,fri 18:00`
-- [ ] **When it runs**, **Stop at a plan for my approval** (plan-first, the default) or **Director goes ahead within limits** (go mode)
-- [ ] **Max runs per day**, default 3
-- [ ] **Budget**, required for go mode; a cap on this automation’s own spend
-- [ ] **Visuals**, video clips or image stills
-- [ ] **Pause after failures**, default 2 consecutive failures
+Set **Max runs per day**, **Budget**, and **Pause after failures** to values you can afford to lose. If a run is already in progress, a due run waits. Repeated failures can pause the automation. Publishing is never enabled by choosing this mode: it still requires its own approval.
 
-| Mode | Behaviour |
-| --- | --- |
-| Plan-first | Each run ends in `waiting_for_approval`. If a plan is still unapproved when the next run is due, it is **replaced** (`superseded`), approvals never pile up. |
-| Go | Produces immediately within limits. Requires a positive budget, and one automation can spend at most **the smaller of its budget and $2.00 per UTC day** of its own runs. |
+See [Automation](automation.md) for exact limits and how future runs skip work that is already finished.
 
-Limits that always apply (unless you run a manual tick with `respect_limits: false`):
+## Review approvals and track work
 
-| Limit | Rule |
-| --- | --- |
-| One at a time | No new run while the previous automation run is still going |
-| Daily runs | At most `max_runs_per_day`, counting only this automation’s own runs |
-| Budget | Estimate + spend must fit the automation budget (its own runs) and the settings cap (all spend) |
-| Failures | At `max_failures` in a row the automation pauses itself that same tick and marks the run failed with the reason |
+Paid generation, publishing, and destructive actions ask for review before they run. Open the **Approvals** button at the top of the app or use **Review** in the task indicator. The dialog lists the proposed steps and the estimate. **Approve & run** starts that request; **Cancel** declines it. Approving does not make the provider's final charge known in advance.
 
-> [!WARNING] Go mode spends real money with nobody in the loop. The required budget plus the $2/day ceiling are the guardrails, set the budget to what a wasted day would cost you, not what a good day earns.
+A connection from an AI agent uses the same boundary. An agent can ask troupe to perform a task, but a person must approve paid or destructive work. Approval tokens are intended for one request. Do not give a person's approval token to an agent or assume that approving one script approves later changes.
 
-## Approvals and background work
+You can leave a generation screen while a local render or remote job is still active. The task indicator shows work while troupe is tracking it and can bring you back to its result. A remote job can later fail for reasons outside troupe, such as a provider error or insufficient credit. If a video remains pending after the indicator disappears, ask the CLI to check its job ID with `troupe call media.job job_id=<job-id>`. That command checks the existing job; it does not start another generation.
 
-Paid and destructive actions never run on an agent’s say-so. When one is queued, the pill at the bottom right shows what is waiting and offers **Review**; the same list is under the **Approvals** button at the top right.
+## Find generated files and favorites
 
-The approval dialog shows the exact plan, steps in order and the estimated cost, before anything runs. **Approve & run** replays precisely that request; **Cancel** declines it and records the refusal. There is no undo for a spent generation, which is why the estimate is always on the button and in the dialog.
+**Generations** collects generated and rendered work, including images, videos, audio, and clips. Filter by type, search by prompt or model, and switch between grid and list. Open a generation to play or view it, read its details, download a file, or use its available actions.
 
-Background work queues, meanwhile: submit a video, start a reel, open another tool, the pill tracks progress on every screen and clears itself when the work lands in **Generations**. An approval token is single-use; an agent can request work but can never approve its own.
+**Favorites** is a subset of Generations marked with a star. Removing a favorite from that list does not delete the file. Use the generation's details or overflow menu for its other actions. The more-options button opens actions for a single item; it does not select all the items in the library.
 
-## Generations and Favorites
+## Connect troupe with an agent
 
-**Generations** collects every image, video, audio clip, render, and upload you have made. Filter by kind with the pills at the top, search by prompt or model, and switch between grid and list layouts. Press a card to open it: play the video, read or copy the prompt, open the file, download it, or star it.
+You can use troupe from its graphical interface, its command line, or an agent that supports the Model Context Protocol (MCP). MCP is a connection format for agents and other applications. It does not change troupe's spending rules.
 
-**Favorites** is the starred subset, star what you reuse and find it in one place.
-
-## Bring other tools to an agent
-
-troupe is built to be driven by an AI agent, with the same approval rules as for a person:
+To start an MCP connection over standard input and output, run:
 
 ```bash
-troupe mcp    # serve every troupe capability over MCP (stdio)
+troupe mcp
 ```
 
-An agent sees each capability’s plan, and paid or destructive calls still wait for your approval token. You can also connect troupe to *other* MCP servers: add one, test it, then set its trust level yourself:
+Your agent can inspect what troupe can do and prepare a request. Paid and destructive requests still need a person's approval. See [MCP and agents](mcp.md) to configure a connection and [Skills](skills.md) to install reusable instructions for an agent. Review a skill before installing it, just as you would check a script before running it.
 
-| Trust level | Meaning |
-| --- | --- |
-| `ask` | Every call from that server needs a person’s approval |
-| `allow` | Trusted path, an agent may call it directly |
-| `deny` | Refused entirely |
+## Use commands when you want more control
 
-The [MCP & agents](mcp.md) page covers the protocol details; [Skills](skills.md) covers installing reusable agent skills into a project.
-
-## Command line quick reference
+The app does not cover every command-line operation. These commands are useful when you already know the name of a setting, project, or operation.
 
 | Command | What it does |
 | --- | --- |
-| `troupe web` | Start the app in a browser (LAN-reachable by default; `--no-lan` for loopback) |
-| `troupe app` | Open the desktop window |
-| `troupe doctor` | Check keys, ffmpeg, browser tool, and settings |
-| `troupe capabilities` | List every capability the registry exposes |
-| `troupe describe <id>` | Show one capability’s arguments and tier |
-| `troupe call <id> key=value` | Run any capability directly (`--yes` approves as the person at the terminal) |
-| `troupe approvals pending` | List waiting approvals |
-| `troupe approvals approve <token>` | Approve one |
-| `troupe ledger` | See recorded spend |
+| `troupe web` | Start the web app. `--no-lan` limits access to this computer. |
+| `troupe app` | Open the desktop app. |
+| `troupe doctor` | Check the local setup and print the results. |
+| `troupe capabilities` | List the operations troupe can perform. |
+| `troupe describe media.image` | Show the inputs for one operation. |
+| `troupe call project.list` | List projects without making changes. |
+| `troupe ledger` | Review recorded spending. |
+| `troupe --help` | Show the top-level command help. |
 
-Every setting, environment variable, and capability is in the [Reference](reference.md).
+Some operations spend money or change stored data. Inspect their inputs before using `troupe call` with them. The CLI does not ask for an approval interactively by default. A person can authorize a specific command by adding `--yes`; that flag permits the request in that command, so do not put it in an automated script that runs without a person reviewing what will happen.
 
-## Cost, kept honest
+The [command and capability reference](reference.md) lists settings, environment variables, operation names, and arguments.
 
-Every paid call shows its estimate before it runs and records the provider’s actual charge when reported. The sidebar **Spend** figure and the Providers ledger are a running tally from those records, your provider account has the final numbers.
+## Track spending and estimates
 
-An example month, by job (illustrative, your numbers will differ):
+troupe records the estimated cost before paid work and records the provider's reported charge when available. The **Spend** page and `troupe ledger` show those records. The provider's billing page remains the authority for the amount you actually owe. Repeated local renders and previews may have no provider charge; uploading and generating new material can have one.
+
+An example of how a small set of work can be distributed across categories:
 
 ```chart
-{"title": "Example month by job (USD)", "unit": "$", "labels": ["Text", "Images", "Video", "Speech"], "values": [2, 18, 42, 6], "caption": "Video dominates when every reel is generated; previews and image mode are where the savings hide."}
+{"title":"Example monthly costs (illustrative only)","unit":"$","labels":["Text","Images","Video","Speech"],"values":[2,18,42,6],"caption":"Illustrative figures, not a quote or a typical bill. Video generation usually costs more per finished clip than a written draft."}
 ```
 
-Ways to keep spend low, in order of impact:
+The three checks in troupe do different things. A **dry run** in the command line shows intended steps. A local **preview** in Scripts & clips uses the character's photos instead of paid generation. **Test providers** checks the configuration. Test providers does not make a paid generation; check the instructions for a command before adding any flag that permits spending.
 
-1. Keep the text model on a cheap, capable model such as `deepseek/deepseek-chat`.
-2. Preview scripted clips before any live render (previews spend nothing).
-3. Use image mode when a clip isn’t needed, and check the estimate on the approval dialog before approving.
-4. Give automations small budgets, go mode stops at the smaller of its budget and $2/day automatically.
+## When something does not work
 
-## Troubleshooting
+### The provider test fails or a generation cannot start
 
-**`troupe doctor` says the key is missing.** Add it in **Providers** and press **Test providers**. If calls still fail, check credit on the provider’s own settings page, a key with no credit fails every call.
+Check that the key was copied from the correct provider account and saved on the correct card. Check the provider's balance and whether the selected model is available to that account. If the provider's service is down, troupe can show a server or network error; retrying immediately may produce the same result.
 
-**Rendering says ffmpeg is missing.** Install ffmpeg and make sure it is on your PATH, then restart troupe. Nothing renders without it; generation itself does not need it.
+### A client says it cannot open troupe
 
-**An approval seems stuck.** Open **Approvals** (top right) or the pill’s **Review**. In plan-first automation, a stale plan is replaced by the next run, if yours was superseded, approve the newest token instead.
+If a phone cannot open the web address, use the address printed by `troupe web` rather than another device's localhost address. The phone must be on the same reachable network or private connection. If you start with `--no-lan`, only this computer is allowed to connect.
 
-**A video job is still running.** The run is left `video_pending` with its job id in the error. Poll it with `media.job` using that id; when it completes, the clip is already in Generations and the run can be rendered.
+### An image or character looks different
 
-**QA failed (`qa_failed.mp4`).** Read `qa.json` next to the clip, fix the named checks (claims wording, duration, missing identity references), and render the same clip again, the previous run’s generated visuals and voice are reused, so the re-render does not pay for them twice.
+An identity reference helps a model keep the subject recognizable, but it is not a copy. For better results, attach clear photos of the same subject, describe what must stay the same, and check the generated result. Bright lighting, a face turned away, a costume mismatch, or conflicting instructions can produce drift. If the provider rejected a reference or link, check that the file or page is accessible to it.
 
-**The app is unreachable from your phone.** `troupe web` binds all interfaces by default and prints the address; use that exact address (including the port) from a device on the same network or tailnet. Restart with `troupe web --no-lan` only if you want this computer alone to reach it.
+### A video is still processing
 
-## Where to go next
+A submitted job is not necessarily a finished render. Use the status shown in the task indicator or run details. If troupe reports that a run is still waiting for a video provider, checking the same job later does not create another paid generation. If the provider reports a failure, retrying may create a new job and charge again.
 
-- [Automation](automation.md), schedules, modes, limits, and failure behaviour in full
-- [Social accounts & publishing](social.md), connecting accounts, posting, scheduling, and analytics
-- [Mini studio](mini-studio.md), character packs, beat scripts, routing, and QA
-- [Projects & series](projects.md), episodes, scenes, shots, and production
-- [Hooks](hooks.md), formats, recommendations, and reach data
-- [Reference](reference.md), every capability, setting, and environment variable
-- [Architecture](architecture.md), how the registry, approvals, and budget enforcement work underneath
+Look for the job or run ID in the details and keep it when contacting support. Do not send a provider key, password, or unredacted publishing token along with the ID.
+
+### A reel has a quality failure or an empty output
+
+A quality check can find an unsuitable shot, missing audio, or a timing problem even when the render process finished. Read the checks in the result and the local quality report. Fix the script or the named asset, then render again. If the message says a generated clip is still pending, wait for that clip before rendering. You can review whether the previous assets will be reused in the new run.
+
+### An approval is waiting or no longer applies
+
+Use **Approvals** or **Review** to find the current request. If a newer run for an automation replaced a stale plan, approve the newer request only after checking what it will do.
+
+### The app looks out of place on a phone
+
+Use a current mobile browser and the address supplied by troupe. Scroll the page to see content below the visible area. If the on-screen keyboard covers a field, scroll the form until the field is in view. Do not zoom out to work around a layout issue; report it if a control remains hard to reach. Reload the page if it appears stalled. A generation that is still running on the server may take time to appear after the reload.
+
+## Related guides
+
+- [Automation](automation.md): schedules, approvals, limits, and failure handling.
+- [Projects and series](projects.md): how projects store episodes, scenes, and shots.
+- [Social accounts and publishing](social.md): platform requirements, posting, and scheduling.
+- [Scripted clips](mini-studio.md): character packs, beats, local previews, and quality checks.
+- [Hook formats](hooks.md): fill-in structures and historical reach figures.
+- [Reference](reference.md): all settings and capabilities.
+- [Architecture](architecture.md): storage and enforcement details for people working on troupe itself.

@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.9] - 2026-12-28
+
+### Fixed
+
+- **Web layout on phones and narrow windows:** The sidebar no longer forces the page
+  to render at its desktop width. Forms, cards, and project dialogs keep their text
+  and controls inside the screen. Long pages scroll vertically, and the menus stay
+  anchored to the controls you open them from.
+- **Guide reader:** Keep the contents menu usable on a phone and restore focus when
+  it closes. Render the guide's links, numbered steps, and code examples correctly.
+  The old reader repeated the guide link in each page menu and dropped some code
+  formatting.
+
+### Changed
+
+- **Guide:** Rewrite the main guide in plain language. Explain providers, assets,
+  characters, credits, approvals, and publishing before the steps that use them.
+  Show the current controls and clarify what costs money. Windows installer and
+  desktop-app guidance are easier to follow.
+
 ## [0.1.8] - 2026-12-28
 
 ### Changed

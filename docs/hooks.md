@@ -1,15 +1,14 @@
 # Hooks
 
-The hook is the first one or two seconds: the opening line, the first-frame caption and the
-first visual beat. troupe carries ten built-in hook formats as fill-in templates, each with a
-description, example lines, a first visual beat and a benchmark observed on the source cards.
-The formats live in `crates/troupe-skills/src/hook_formats.rs`; the capabilities that read
-them are `hooks.formats` and `hooks.fill`; the pipeline that turns hooks into reels is
-`studio.hooks`.
+A hook is the opening of a video: the first line, the text on the first frame, and the first visual.
+It gives a viewer a reason to continue watching. troupe has ten built-in hook formats with fill-in-the-blank templates.
+Each format includes an explanation, example lines, an opening visual and a historical reach figure.
+Use **Hook formats** in the app to pick and fill a format. The rest of this page explains the data behind the form,
+the [CLI operations](#capabilities), and the reel pipeline for developers and advanced users.
 
 ## The ten formats
 
-Ordered by the observed median reach multiple. The benchmark column shows the reach multiple
+The table is ordered by the observed median reach multiple. The **Benchmark** column shows the reach multiple
 (`reach_multiple`), then the card's breakout-post count (`breakout_posts`) and unique-account
 count (`unique_accounts`).
 
@@ -140,19 +139,11 @@ observed reach multiple. Each result carries `why` (for example `suits: book, ug
 Up to ten hooks are produced per `studio.hooks` call; `count` is clamped to 1–10, and a plan
 estimates about $0.60 per variant (the full reel: script, visual, voiceover, caption).
 
-## The workflow: pick → fill → open with it
+## Fill a format and turn it into a reel
 
-1. **Pick a format** that fits the product and the job: `pov-relatable` or `i-did-this` suit a
-   creator talking or faceless hands; `before-after` a visible transformation; `ranking-tier`
-   or `nobody-tells-you` a faceless explainer; `item-under-price` a product presentation.
-2. **Fill the slots** with `hooks.fill`, or with the examples and the description as guides,
-   and make the promise truthful: the outcome the hook shows must be one the product delivers.
-   Avoid fabricated testimonials and label AI presenters and ads where required.
-3. **Use the line as the opening** of a `studio.reel` brief, or pass several lines to
-   `studio.hooks` so that each variant is built on one hook. Keep the persona, product and
-   brief the same across variants so the hook is the main thing that differs, remember that
-   each variant is generated separately, so the rest of the reel is not frozen and identical.
-4. **Render the winner** (`render.reel`) and review it; publishing stays a human decision.
+1. **Pick a format** that fits the product and the job. `pov-relatable` or `i-did-this` suit a presenter or a view of someone's hands; `before-after` suits a visible change; `ranking-tier` or `nobody-tells-you` suits an explainer; `item-under-price` suits a product presentation.
+2. **Fill the slots** with `hooks.fill` in the CLI, or with the **Fill this template** form in the app. Check the examples when a slot is unclear. The opening promise should match something the product or story can show. Do not invent customer testimonials; label AI presenters and ads where required.
+3. **Use the line as the opening** in a `studio.reel` brief, or pass several lines to `studio.hooks` so that each variant begins with a different hook. Keep the persona, product and brief the same when comparing variants. Each variant is generated separately, so the rest of the script and visuals can differ too.
+4. **Render the reel** (`render.reel`), watch it, and decide whether to publish. Publishing is a separate, human-approved step.
 
-The formats and this workflow are adapted from research on viral hook formats, which notes
-that hooks work best with product context; a hook is not a script by itself.
+A hook is not a script by itself. It sets up a viewer's expectation, and the rest of the reel needs to answer it.

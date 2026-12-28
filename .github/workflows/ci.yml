@@ -29,6 +29,8 @@ jobs:
             libwayland-dev libxcb1-dev libx11-xcb-dev libfontconfig-dev pkg-config
       - name: Test the workspace
         run: cargo test --workspace --no-fail-fast
+      - name: Test the narrow-screen layout rules
+        run: node --test tests/mobile.mjs
       - name: Build the CLI and the desktop app
         run: cargo build --release -p troupe-cli -p troupe-app
       - name: Run what was built

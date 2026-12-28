@@ -106,6 +106,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/social/tiktok.png", get(social_icon_tiktok))
         .route("/social/youtube.svg", get(social_icon_youtube))
         .route("/guide-assets/mermaid.min.js", get(mermaid_js))
+        .route("/guide-assets/troupe.svg", get(guide_icon))
         .route("/guide/:name", get(guide_doc))
         .route("/api/session", get(api_session))
         .route("/api/capabilities", get(api_capabilities))
@@ -256,6 +257,10 @@ async fn guide_doc(Path(name): Path<String>) -> Response {
         _ => return (StatusCode::NOT_FOUND, "no such guide page").into_response(),
     };
     axum::response::Html(GUIDE_APP.replace("__GUIDE__", &serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into()))).into_response()
+}
+
+async fn guide_icon() -> impl IntoResponse {
+    ([(axum::http::header::CONTENT_TYPE, "image/svg+xml"), (axum::http::header::CACHE_CONTROL, "public, max-age=86400")], include_bytes!("../web/guide-assets/troupe.svg"))
 }
 
 async fn mermaid_js() -> impl IntoResponse {
